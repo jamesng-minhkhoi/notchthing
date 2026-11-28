@@ -58,13 +58,19 @@ struct SpotlightTrackRow: View {
     }
 
     private func rowArtwork(isMissing: Bool) -> some View {
-        RoundedRectangle(cornerRadius: MagnetiteRadius.sm, style: .continuous)
-            .fill(Color.white.opacity(0.06))
-            .overlay(
-                Image(systemName: isMissing ? "folder.badge.questionmark" : "music.note")
-                    .font(.system(size: 12))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
-            )
-            .frame(width: 30, height: 30)
+        Group {
+            if isMissing {
+                RoundedRectangle(cornerRadius: MagnetiteRadius.sm, style: .continuous)
+                    .fill(Color.white.opacity(0.06))
+                    .overlay(
+                        Image(systemName: "folder.badge.questionmark")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MagnetiteColor.textSecondary)
+                    )
+                    .frame(width: 30, height: 30)
+            } else {
+                NotchArtworkTile(size: 30, radius: MagnetiteRadius.sm, artworkURLString: track.artworkURLString)
+            }
+        }
     }
 }

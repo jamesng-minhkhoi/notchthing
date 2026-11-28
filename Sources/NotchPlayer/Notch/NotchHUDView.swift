@@ -45,7 +45,7 @@ struct NotchHUDView: View {
 
     private var collapsedNotch: some View {
         HStack(spacing: 12) {
-            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs)
+            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: playback.currentTrack?.artworkURLString)
                 .matchedGeometryEffect(id: "art", in: morphNS)
             Spacer().frame(width: 112)
             FourBarEqualizer(isPlaying: playback.isPlaying, isDimmed: playback.status == .mirroringExternal)
@@ -60,7 +60,7 @@ struct NotchHUDView: View {
 
     private var collapsedPill: some View {
         HStack(spacing: 10) {
-            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs)
+            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: playback.currentTrack?.artworkURLString)
                 .matchedGeometryEffect(id: "art", in: morphNS)
             Text(playback.currentTrack?.title ?? playback.externalMirrorTitle ?? "Notch Player")
                 .font(MagnetiteFont.rowSub)
@@ -118,7 +118,7 @@ struct NotchHUDView: View {
     private var playerStage: some View {
         VStack(spacing: MagnetiteSpace.s3) {
             HStack(spacing: 14) {
-                NotchArtworkTile(size: 64, radius: MagnetiteRadius.art)
+                NotchArtworkTile(size: 64, radius: MagnetiteRadius.art, artworkURLString: playback.currentTrack?.artworkURLString)
                     .matchedGeometryEffect(id: "art", in: morphNS)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(playback.currentTrack?.title ?? playback.externalMirrorTitle ?? "Drop a link or audio file")

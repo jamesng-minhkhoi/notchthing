@@ -19,10 +19,12 @@ final class PlaybackEngine: NSObject {
     private(set) var externalMirrorTitle: String?
     private(set) var externalMirrorArtist: String?
 
-    private var avPlayer: AVPlayer?
-    private var timeObserver: Any?
+    var avPlayer: AVPlayer?
+    var timeObserver: Any?
+    private var webTimerTask: Task<Void, Never>?
     private var sleepTimerTask: Task<Void, Never>?
     var webHostPanel: NSPanel?
+    var webDelegate: WebPlaybackDelegate?
     private(set) var webView: WKWebView?
     let enableSystemAdapters: Bool
 
@@ -59,6 +61,7 @@ final class PlaybackEngine: NSObject {
             return
         }
 
+        TraceLog.write("Playback", "play source=\(track.source.rawValue) title='\(track.title)' url=\(track.urlString)")
         switch track.source {
         case .local:
             playLocal(track)
@@ -173,32 +176,6 @@ final class PlaybackEngine: NSObject {
         }
     }
 
-    func playLocal(_ track: TrackRecord) {
-        let fallback = URL(string: track.urlString)?.path ?? track.urlString
-        let resolved = BookmarkStore.resolve(bookmarkData: track.bookmarkData, fallbackPath: fallback)
-        guard let fileURL = resolved.url else {
-            status = .error(resolved.health == .tccDenied ? "Folder access needed" : "File moved")
-            return
-        }
-        _ = fileURL.startAccessingSecurityScopedResource()
-        let item = AVPlayerItem(url: fileURL)
-        let player = AVPlayer(playerItem: item)
-        self.avPlayer = player
-        let interval = CMTime(seconds: 0.2, preferredTimescale: 600)
-        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.elapsedSeconds = time.seconds.isFinite ? time.seconds : 0
-                if let dur = player.currentItem?.duration.seconds, dur.isFinite, dur > 0 {
-                    self.durationSeconds = dur
-                }
-            }
-        }
-        player.play()
-        player.rate = Float(playbackSpeed)
-        status = .playing
-    }
-
     func ensureWebView() -> WKWebView {
         if let webView {
             attachWebViewToHostPanelIfNeeded(webView)
@@ -210,15 +187,42 @@ final class PlaybackEngine: NSObject {
         let safariUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
             + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
         wv.customUserAgent = safariUA
+        let delegate = WebPlaybackDelegate(engine: self)
+        wv.navigationDelegate = delegate
+        self.webDelegate = delegate
         self.webView = wv
         attachWebViewToHostPanelIfNeeded(wv)
         return wv
     }
 
-    func markPlaying() { status = .playing }
-    func markError(_ message: String) { status = .error(message) }
+    func markPlaying() {
+        status = .playing
+        startWebProgressPolling()
+    }
+
+    func markError(_ message: String) {
+        TraceLog.write("Playback", "error='\(message)'")
+        status = .error(message)
+    }
+
+    func updateWebProgress(elapsed: Double, duration: Double) {
+        if elapsed.isFinite, elapsed >= 0 { elapsedSeconds = elapsed }
+        if duration.isFinite, duration > 0 { durationSeconds = duration }
+    }
+
+    private func startWebProgressPolling() {
+        webTimerTask?.cancel()
+        webTimerTask = Task { [weak self] in
+            while let self, !Task.isCancelled, self.status == .playing {
+                try? await Task.sleep(for: .milliseconds(500))
+                self.pollWebMediaState()
+            }
+        }
+    }
 
     private func stopCurrentAdapters() {
+        webTimerTask?.cancel()
+        webTimerTask = nil
         if let obs = timeObserver {
             avPlayer?.removeTimeObserver(obs)
             timeObserver = nil

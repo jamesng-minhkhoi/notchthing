@@ -124,9 +124,19 @@ final class AppCoordinator {
             case .duplicate: return .skipped
             case .freeCapReached: return .capReached
             }
-        case .playlist(let source, let cleanURL, _):
-            let meta = await MetadataResolver.resolve(url: cleanURL, source: source)
-            let res = library.addTrack(title: meta.title, artist: meta.artist, source: source, url: cleanURL, folderName: folder)
+        case .playlist(let source, let cleanURL, let isInfiniteMix):
+            let resolvedURL: URL = {
+                if isInfiniteMix, source == .youtube, let vid = DropParser.youtubeVideoID(from: cleanURL),
+                   let single = URL(string: "https://www.youtube.com/watch?v=\(vid)") {
+                    return single
+                }
+                return cleanURL
+            }()
+            let meta = await MetadataResolver.resolve(url: resolvedURL, source: source)
+            let res = library.addTrack(
+                title: meta.title, artist: meta.artist, source: source,
+                url: resolvedURL, artworkURLString: meta.artworkURLString, folderName: folder
+            )
             return res == .freeCapReached ? .capReached : .added(meta.title)
         case .unsupported:
             return .skipped

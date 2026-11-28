@@ -190,19 +190,35 @@ struct SoftPillButton: View {
 struct NotchArtworkTile: View {
     let size: CGFloat
     let radius: CGFloat
+    var artworkURLString: String?
 
     var body: some View {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(Color(red: 20 / 255, green: 20 / 255, blue: 24 / 255))
-            .overlay(
-                Image(systemName: "music.note")
-                    .font(.system(size: size * 0.42))
-                    .foregroundStyle(Color.white.opacity(0.24))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
-            )
-            .frame(width: size, height: size)
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Color(red: 20 / 255, green: 20 / 255, blue: 24 / 255))
+            if let str = artworkURLString, let url = URL(string: str) {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        fallbackIcon
+                    }
+                }
+            } else {
+                fallbackIcon
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+        )
+    }
+
+    private var fallbackIcon: some View {
+        Image(systemName: "music.note")
+            .font(.system(size: size * 0.42))
+            .foregroundStyle(Color.white.opacity(0.24))
     }
 }
