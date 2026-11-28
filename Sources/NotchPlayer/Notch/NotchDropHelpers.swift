@@ -107,6 +107,13 @@ enum NotchDropLoader {
                         Task { @MainActor in onLoaded([url], folder) }
                     }
                 }
+            } else if provider.hasItemConformingToTypeIdentifier(UTType.utf8PlainText.identifier) {
+                provider.loadItem(forTypeIdentifier: UTType.utf8PlainText.identifier) { item, _ in
+                    let text: String? = (item as? String) ?? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
+                    if let text, let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                        Task { @MainActor in onLoaded([url], folder) }
+                    }
+                }
             }
         }
     }
