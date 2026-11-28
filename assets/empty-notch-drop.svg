@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="84" viewBox="0 0 168 84" fill="none">
+  <defs>
+    <linearGradient id="artG" x1="57" y1="59" x2="69" y2="71" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#DB2777"/>
+    </linearGradient>
+  </defs>
+  <!-- Mini MacBook top bezel -->
+  <rect x="8" y="4" width="152" height="58" rx="10" fill="#07080B" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+  <!-- Hardware Notch -->
+  <path d="M58 4H110V15C110 18.3137 107.314 21 104 21H64C60.6863 21 58 18.3137 58 15V4Z" fill="#000000" stroke="rgba(255,255,255,0.14)" stroke-width="0.75"/>
+  <!-- Drop Arrow -->
+  <path d="M84 52V28M84 28L77 35M84 28L91 35" stroke="#EDEDEF" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Floating Mini Track Card -->
+  <rect x="52" y="54" width="64" height="22" rx="6" fill="#14161D" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+  <rect x="57" y="59" width="12" height="12" rx="3" fill="url(#artG)"/>
+  <rect x="74" y="61" width="32" height="3" rx="1.5" fill="#EDEDEF" fill-opacity="0.8"/>
+  <rect x="74" y="67" width="20" height="2.5" rx="1.25" fill="#8E8E93" fill-opacity="0.6"/>
+</svg>
