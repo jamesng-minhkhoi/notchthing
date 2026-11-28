@@ -5,27 +5,15 @@ import WebKit
 extension PlaybackEngine {
     func playYouTubeEmbed(_ track: TrackRecord) {
         guard let url = URL(string: track.urlString),
-              let videoID = DropParser.youtubeVideoID(from: url) else {
+              let videoID = DropParser.youtubeVideoID(from: url),
+              let embedURL = URL(string: "https://www.youtube.com/embed/\(videoID)?autoplay=1&playsinline=1&enablejsapi=1") else {
             markError("Invalid YouTube ID")
             return
         }
         let embedView = ensureWebView()
-        let html = """
-        <!doctype html><html><body style="margin:0;background:#000;overflow:hidden;">
-        <iframe id="yt" width="100%" height="100%"
-          src="https://www.youtube.com/embed/\(videoID)?autoplay=1&enablejsapi=1&playsinline=1"
-          frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-        <script>
-          function send(cmd,args){var f=document.getElementById('yt');if(f&&f.contentWindow){
-            f.contentWindow.postMessage(JSON.stringify({event:'command',func:cmd,args:args||[]}),'*');}}
-          window.nmpPlay=function(){send('playVideo');};
-          window.nmpPause=function(){send('pauseVideo');};
-          window.nmpSeek=function(s){send('seekTo',[s,true]);};
-          window.nmpSpeed=function(r){send('setPlaybackRate',[r]);};
-        </script></body></html>
-        """
-        // baseURL prevents YouTube Error 150/153 from about:blank/file:// origins
-        embedView.loadHTMLString(html, baseURL: URL(string: "https://www.youtube.com"))
+        var request = URLRequest(url: embedURL)
+        request.setValue("https://www.youtube.com/", forHTTPHeaderField: "Referer")
+        embedView.load(request)
         markPlaying()
     }
 

@@ -1,4 +1,33 @@
 import SwiftUI
+import WebKit
+
+struct WebPlayerHostView: NSViewRepresentable {
+    let webView: WKWebView
+
+    func makeNSView(context: Context) -> NSView {
+        let container = NSView()
+        attach(webView, to: container)
+        return container
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if webView.superview !== nsView {
+            attach(webView, to: nsView)
+        }
+    }
+
+    private func attach(_ wv: WKWebView, to container: NSView) {
+        wv.removeFromSuperview()
+        wv.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(wv)
+        NSLayoutConstraint.activate([
+            wv.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            wv.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            wv.topAnchor.constraint(equalTo: container.topAnchor),
+            wv.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+    }
+}
 
 struct NotchLyricsSubView: View {
     let title: String
@@ -29,14 +58,15 @@ struct NotchVideoSubView: View {
     var body: some View {
         VStack(spacing: MagnetiteSpace.s2) {
             ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
-                    .fill(Color.black)
-                    .frame(height: 185)
-                    .overlay(
-                        Text("YouTube Video Active")
-                            .font(MagnetiteFont.rowSub)
-                            .foregroundStyle(MagnetiteColor.textSecondary)
-                    )
+                if let webView = playback.webView {
+                    WebPlayerHostView(webView: webView)
+                        .frame(height: 185)
+                        .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous))
+                } else {
+                    RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
+                        .fill(Color.black)
+                        .frame(height: 185)
+                }
                 SoftPillButton(title: "Hide Video", action: onHide)
                     .padding(8)
             }

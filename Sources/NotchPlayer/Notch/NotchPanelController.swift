@@ -51,7 +51,10 @@ final class NotchPanelController: NSObject {
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             panel = p
         }
-        panel?.contentView = NSHostingView(rootView: rootView)
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.wantsLayer = true
+        hosting.layer?.backgroundColor = NSColor.clear.cgColor
+        panel?.contentView = hosting
         repositionPanels()
         panel?.orderFrontRegardless()
     }
@@ -128,6 +131,7 @@ final class NotchPanelController: NSObject {
             )
             mp.isOpaque = false
             mp.backgroundColor = .clear
+            mp.hasShadow = false
             mp.level = .floating
             mp.isMovableByWindowBackground = true
             mp.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

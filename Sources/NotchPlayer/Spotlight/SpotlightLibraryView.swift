@@ -27,11 +27,16 @@ final class SpotlightPanelController {
             )
             p.isOpaque = false
             p.backgroundColor = .clear
+            p.hasShadow = false
             p.level = .floating
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             panel = p
         }
-        panel?.contentView = NSHostingView(rootView: rootView)
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = MagnetiteRadius.overlay
+        hosting.layer?.masksToBounds = true
+        panel?.contentView = hosting
         if let screen = NSScreen.main ?? NSScreen.screens.first {
             let x = screen.visibleFrame.midX - 280
             let y = screen.visibleFrame.midY - 220 + 40
@@ -86,7 +91,10 @@ struct SpotlightLibraryView: View {
         .background(
             MagnetiteMotion.reduceTransparency
                 ? AnyView(Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255))
-                : AnyView(ZStack { VisualEffectBackdrop(material: .hudWindow); MagnetiteColor.spotlight })
+                : AnyView(ZStack {
+                    VisualEffectBackdrop(material: .hudWindow, cornerRadius: MagnetiteRadius.overlay)
+                    MagnetiteColor.spotlight
+                })
         )
         .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous))
         .overlay(

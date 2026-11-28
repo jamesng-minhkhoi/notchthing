@@ -79,7 +79,7 @@ struct NotchHUDBackground: View {
             LinearGradient(colors: [MagnetiteColor.hudTop, MagnetiteColor.hudBottom], startPoint: .top, endPoint: .bottom)
         } else {
             ZStack {
-                VisualEffectBackdrop(material: .hudWindow)
+                VisualEffectBackdrop(material: .hudWindow, cornerRadius: MagnetiteRadius.hud)
                 LinearGradient(colors: [MagnetiteColor.hudTop, MagnetiteColor.hudBottom], startPoint: .top, endPoint: .bottom)
             }
         }
