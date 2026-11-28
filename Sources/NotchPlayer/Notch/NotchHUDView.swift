@@ -31,13 +31,6 @@ struct NotchHUDView: View {
             } else {
                 collapsedPill
             }
-            if let webView = playback.webView, playback.activeSubView != .video {
-                // Keep WKWebView attached to live NSWindow so WebKit plays background audio
-                WebPlayerHostView(webView: webView)
-                    .frame(width: 1, height: 1)
-                    .opacity(0.001)
-                    .allowsHitTesting(false)
-            }
             Spacer(minLength: 0)
         }
         .frame(width: 410, alignment: .top)

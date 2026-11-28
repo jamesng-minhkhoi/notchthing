@@ -69,6 +69,32 @@ extension PlaybackEngine {
         }
     }
 
+    func attachWebViewToHostPanelIfNeeded(_ wv: WKWebView) {
+        guard activeSubView != .video else { return }
+        if webHostPanel == nil {
+            let host = NSPanel(
+                contentRect: NSRect(x: 0, y: 0, width: 320, height: 220),
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            host.isOpaque = false
+            host.alphaValue = 0.01
+            host.ignoresMouseEvents = true
+            host.hasShadow = false
+            host.level = .normal
+            host.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
+            host.orderBack(nil)
+            webHostPanel = host
+        }
+        if wv.superview !== webHostPanel?.contentView {
+            wv.removeFromSuperview()
+            wv.frame = NSRect(x: 0, y: 0, width: 320, height: 220)
+            webHostPanel?.contentView?.addSubview(wv)
+        }
+        webHostPanel?.orderBack(nil)
+    }
+
     func updateNowPlayingInfo() {
         guard enableSystemAdapters, let track = currentTrack else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [

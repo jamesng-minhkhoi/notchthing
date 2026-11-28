@@ -22,6 +22,7 @@ final class PlaybackEngine: NSObject {
     private var avPlayer: AVPlayer?
     private var timeObserver: Any?
     private var sleepTimerTask: Task<Void, Never>?
+    var webHostPanel: NSPanel?
     private(set) var webView: WKWebView?
     let enableSystemAdapters: Bool
 
@@ -86,7 +87,7 @@ final class PlaybackEngine: NSObject {
 
     func pause() {
         avPlayer?.pause()
-        webView?.evaluateJavaScript("if(window.nmpPause) window.nmpPause();")
+        webView?.evaluateJavaScript("document.querySelector('video')?.pause();")
         status = .paused
         updateNowPlayingInfo()
     }
@@ -94,7 +95,7 @@ final class PlaybackEngine: NSObject {
     func resume() {
         avPlayer?.play()
         avPlayer?.rate = Float(playbackSpeed)
-        webView?.evaluateJavaScript("if(window.nmpPlay) window.nmpPlay();")
+        webView?.evaluateJavaScript("document.querySelector('video')?.play();")
         status = .playing
         updateNowPlayingInfo()
     }
@@ -114,7 +115,7 @@ final class PlaybackEngine: NSObject {
         if let avPlayer {
             avPlayer.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
         }
-        webView?.evaluateJavaScript("if(window.nmpSeek) window.nmpSeek(\(clamped));")
+        webView?.evaluateJavaScript("var v=document.querySelector('video');if(v)v.currentTime=\(clamped);")
         updateNowPlayingInfo()
     }
 
@@ -124,12 +125,15 @@ final class PlaybackEngine: NSObject {
         if status == .playing {
             avPlayer?.rate = Float(speed)
         }
-        webView?.evaluateJavaScript("if(window.nmpSpeed) window.nmpSpeed(\(speed));")
+        webView?.evaluateJavaScript("var v=document.querySelector('video');if(v)v.playbackRate=\(speed);")
     }
 
     func setSubView(_ view: HUDSubView) {
         if view == .video && currentTrack?.source != .youtube { return }
         activeSubView = view
+        if view != .video, let webView {
+            attachWebViewToHostPanelIfNeeded(webView)
+        }
     }
 
     func toggleLoop() { loopEnabled.toggle() }
@@ -196,11 +200,18 @@ final class PlaybackEngine: NSObject {
     }
 
     func ensureWebView() -> WKWebView {
-        if let webView { return webView }
+        if let webView {
+            attachWebViewToHostPanelIfNeeded(webView)
+            return webView
+        }
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
-        let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 410, height: 231), configuration: config)
+        let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 320, height: 220), configuration: config)
+        let safariUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        wv.customUserAgent = safariUA
         self.webView = wv
+        attachWebViewToHostPanelIfNeeded(wv)
         return wv
     }
 
