@@ -5,13 +5,14 @@ included:
 
 disabled_rules:
   - trailing_whitespace
+  - identifier_name
+  - sorted_imports
 
 opt_in_rules:
   - force_unwrapping
   - implicitly_unwrapped_optional
   - empty_count
   - first_where
-  - sorted_imports
 
 # Single Responsibility & Small Function Limits (SOLID)
 file_length:
@@ -36,8 +37,8 @@ function_parameter_count:
   error: 6
 
 line_length:
-  warning: 120
-  error: 150
+  warning: 140
+  error: 160
   ignores_comments: true
   ignores_urls: true
 

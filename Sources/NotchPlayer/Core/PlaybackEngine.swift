@@ -1,0 +1,219 @@
+import AVFoundation
+import Foundation
+import MediaPlayer
+import Observation
+import WebKit
+
+@Observable
+final class PlaybackEngine: NSObject {
+    private(set) var currentTrack: TrackRecord?
+    private(set) var status: PlaybackStatus = .stopped
+    private(set) var elapsedSeconds: Double = 0
+    private(set) var durationSeconds: Double = 0
+    private(set) var playbackSpeed: Double = 1.0
+    private(set) var sleepTimerRemaining: TimeInterval?
+    private(set) var stopAfterCurrentTrack: Bool = false
+    private(set) var loopEnabled: Bool = false
+    private(set) var shuffleEnabled: Bool = false
+    private(set) var activeSubView: HUDSubView = .player
+    private(set) var externalMirrorTitle: String?
+    private(set) var externalMirrorArtist: String?
+
+    private var avPlayer: AVPlayer?
+    private var timeObserver: Any?
+    private var sleepTimerTask: Task<Void, Never>?
+    private(set) var webView: WKWebView?
+    let enableSystemAdapters: Bool
+
+    var supportsSpeedControl: Bool {
+        guard let source = currentTrack?.source else { return false }
+        return source == .local || source == .youtube
+    }
+
+    var isPlaying: Bool { status == .playing }
+
+    init(enableSystemAdapters: Bool = true) {
+        self.enableSystemAdapters = enableSystemAdapters
+        super.init()
+        if enableSystemAdapters {
+            setupRemoteCommands()
+        }
+    }
+
+    func play(_ track: TrackRecord) {
+        stopCurrentAdapters()
+        currentTrack = track
+        externalMirrorTitle = nil
+        externalMirrorArtist = nil
+        elapsedSeconds = 0
+        durationSeconds = track.durationSeconds ?? 0
+        status = .loading
+
+        if track.source != .youtube && activeSubView == .video {
+            activeSubView = .player
+        }
+
+        if !enableSystemAdapters {
+            status = .playing
+            return
+        }
+
+        switch track.source {
+        case .local:
+            playLocal(track)
+        case .youtube:
+            playYouTubeEmbed(track)
+        case .soundcloud:
+            playSoundCloudEmbed(track)
+        case .spotify:
+            playSpotifyBridge(track)
+        }
+        updateNowPlayingInfo()
+    }
+
+    func togglePlayPause() {
+        switch status {
+        case .playing:
+            pause()
+        case .paused:
+            resume()
+        case .stopped:
+            if let track = currentTrack { play(track) }
+        default:
+            break
+        }
+    }
+
+    func pause() {
+        avPlayer?.pause()
+        webView?.evaluateJavaScript("if(window.nmpPause) window.nmpPause();")
+        status = .paused
+        updateNowPlayingInfo()
+    }
+
+    func resume() {
+        avPlayer?.play()
+        avPlayer?.rate = Float(playbackSpeed)
+        webView?.evaluateJavaScript("if(window.nmpPlay) window.nmpPlay();")
+        status = .playing
+        updateNowPlayingInfo()
+    }
+
+    func stop() {
+        stopCurrentAdapters()
+        status = .stopped
+        elapsedSeconds = 0
+        if enableSystemAdapters {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        }
+    }
+
+    func seek(to seconds: Double) {
+        let clamped = max(0, min(seconds, max(durationSeconds, 1)))
+        elapsedSeconds = clamped
+        if let avPlayer {
+            avPlayer.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
+        }
+        webView?.evaluateJavaScript("if(window.nmpSeek) window.nmpSeek(\(clamped));")
+        updateNowPlayingInfo()
+    }
+
+    func setSpeed(_ speed: Double) {
+        guard supportsSpeedControl else { return }
+        playbackSpeed = speed
+        if status == .playing {
+            avPlayer?.rate = Float(speed)
+        }
+        webView?.evaluateJavaScript("if(window.nmpSpeed) window.nmpSpeed(\(speed));")
+    }
+
+    func setSubView(_ view: HUDSubView) {
+        if view == .video && currentTrack?.source != .youtube { return }
+        activeSubView = view
+    }
+
+    func toggleLoop() { loopEnabled.toggle() }
+    func toggleShuffle() { shuffleEnabled.toggle() }
+
+    func setSleepTimer(minutes: Int?) {
+        sleepTimerTask?.cancel()
+        guard let minutes else {
+            sleepTimerRemaining = nil
+            return
+        }
+        sleepTimerRemaining = TimeInterval(minutes * 60)
+        sleepTimerTask = Task { [weak self] in
+            while let self, let rem = self.sleepTimerRemaining, rem > 0, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self.sleepTimerRemaining = max(0, rem - 1)
+                if self.sleepTimerRemaining == 0 {
+                    self.pause()
+                    self.sleepTimerRemaining = nil
+                    break
+                }
+            }
+        }
+    }
+
+    func updateExternalMirror(title: String?, artist: String?, isExternalPlaying: Bool) {
+        // Preemption rule: never hijack if stash is playing or paused; only when stopped
+        guard status == .stopped || status == .mirroringExternal else { return }
+        if isExternalPlaying, let title, !title.isEmpty {
+            externalMirrorTitle = title
+            externalMirrorArtist = artist ?? "External App"
+            status = .mirroringExternal
+        } else if status == .mirroringExternal {
+            externalMirrorTitle = nil
+            externalMirrorArtist = nil
+            status = .stopped
+        }
+    }
+
+    func playLocal(_ track: TrackRecord) {
+        let fallback = URL(string: track.urlString)?.path ?? track.urlString
+        let resolved = BookmarkStore.resolve(bookmarkData: track.bookmarkData, fallbackPath: fallback)
+        guard let fileURL = resolved.url else {
+            status = .error(resolved.health == .tccDenied ? "Folder access needed" : "File moved")
+            return
+        }
+        _ = fileURL.startAccessingSecurityScopedResource()
+        let item = AVPlayerItem(url: fileURL)
+        let player = AVPlayer(playerItem: item)
+        self.avPlayer = player
+        let interval = CMTime(seconds: 0.2, preferredTimescale: 600)
+        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.elapsedSeconds = time.seconds.isFinite ? time.seconds : 0
+                if let dur = player.currentItem?.duration.seconds, dur.isFinite, dur > 0 {
+                    self.durationSeconds = dur
+                }
+            }
+        }
+        player.play()
+        player.rate = Float(playbackSpeed)
+        status = .playing
+    }
+
+    func ensureWebView() -> WKWebView {
+        if let webView { return webView }
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 410, height: 231), configuration: config)
+        self.webView = wv
+        return wv
+    }
+
+    func markPlaying() { status = .playing }
+    func markError(_ message: String) { status = .error(message) }
+
+    private func stopCurrentAdapters() {
+        if let obs = timeObserver {
+            avPlayer?.removeTimeObserver(obs)
+            timeObserver = nil
+        }
+        avPlayer?.pause()
+        avPlayer = nil
+        webView?.loadHTMLString("", baseURL: nil)
+    }
+}
