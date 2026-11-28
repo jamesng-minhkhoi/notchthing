@@ -13,8 +13,15 @@ final class WebPlaybackDelegate: NSObject, WKNavigationDelegate {
         (function(){
           var v=document.querySelector('video');
           var err=document.querySelector('.ytp-error-content-wrap-reason')?.innerText || '';
-          if(v && v.paused){ v.muted=false; v.play().catch(function(e){}); }
-          return JSON.stringify({hasVideo:!!v, paused:v?v.paused:null, err:err, title:document.title});
+          if(v){
+            v.muted=false;
+            v.volume=1.0;
+            if(v.paused){ v.play().catch(function(e){}); }
+          }
+          return JSON.stringify({
+            hasVideo:!!v, paused:v?v.paused:null, muted:v?v.muted:null,
+            vol:v?v.volume:null, t:v?v.currentTime:0, d:v?v.duration:0, err:err
+          });
         })();
         """
         webView.evaluateJavaScript(probeJS) { res, error in
@@ -120,13 +127,23 @@ extension PlaybackEngine {
         (function(){
           var v=document.querySelector('video,audio');
           if(!v) return null;
-          return {t:v.currentTime||0, d:v.duration||0, p:v.paused, m:v.muted, rs:v.readyState};
+          if(v.muted){ v.muted=false; v.volume=1.0; }
+          var muteBtn=document.querySelector('.ytp-mute-button');
+          if(muteBtn && muteBtn.getAttribute('data-title-no-tooltip')==='Unmute'){ muteBtn.click(); }
+          return {t:v.currentTime||0, d:v.duration||0, p:v.paused, m:v.muted, vol:v.volume, rs:v.readyState};
         })();
         """
         webView.evaluateJavaScript(js) { [weak self] res, _ in
             guard let dict = res as? [String: Any] else { return }
             let elapsed = dict["t"] as? Double ?? 0
             let dur = dict["d"] as? Double ?? 0
+            let muted = dict["m"] as? Bool ?? false
+            let paused = dict["p"] as? Bool ?? false
+            if Int(elapsed) % 3 == 0 {
+                let elStr = String(format: "%.1f", elapsed)
+                let durStr = String(format: "%.1f", dur)
+                TraceLog.write("WebPoll", "t=\(elStr) d=\(durStr) paused=\(paused) muted=\(muted)")
+            }
             MainActor.assumeIsolated {
                 self?.updateWebProgress(elapsed: elapsed, duration: dur)
             }
