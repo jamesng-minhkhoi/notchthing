@@ -4,12 +4,18 @@ struct SpotlightTrackRow: View {
     let track: TrackRecord
     let isCurrent: Bool
     let isPlaying: Bool
+    let isAdPlaying: Bool
     let isSelected: Bool
+    let folders: [FolderRecord]
+    let isPro: Bool
     let onPlay: () -> Void
     let onEnqueueNext: () -> Void
     let onToggleFavorite: () -> Void
+    let onMoveToFolder: (String) -> Void
     let onRemove: () -> Void
     let onLocate: () -> Void
+
+    @State private var isHovered = false
 
     var body: some View {
         let localStatus: TrackHealthStatus = track.source == .local
@@ -36,8 +42,23 @@ struct SpotlightTrackRow: View {
             Spacer()
             if localStatus == .missingFile {
                 SoftPillButton(title: "Locate…", action: onLocate)
+            } else if isCurrent && isPlaying {
+                HStack(spacing: 8) {
+                    if isAdPlaying {
+                        Text("AD")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(MagnetiteColor.warning)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(Capsule(style: .continuous).fill(MagnetiteColor.warning.opacity(0.16)))
+                    }
+                    FourBarEqualizer(
+                        isPlaying: true,
+                        tint: isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.textPrimary
+                    )
+                }
             } else {
-                Text(isCurrent && isPlaying ? "Playing" : PrecisionPillScrub.formatTime(track.durationSeconds ?? 0))
+                Text(PrecisionPillScrub.formatTime(track.durationSeconds ?? 0))
                     .font(MagnetiteFont.timestamp)
                     .foregroundStyle(isCurrent ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
             }
@@ -46,12 +67,21 @@ struct SpotlightTrackRow: View {
         .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
-                .fill(isSelected || isCurrent ? MagnetiteColor.rowActive : .clear)
+                .fill(isSelected || isCurrent ? MagnetiteColor.rowActive : (isHovered ? Color.white.opacity(0.04) : .clear))
         )
+        .onHover { isHovered = $0 }
         .contextMenu {
             Button("Play", action: onPlay)
             Button("Play Next", action: onEnqueueNext)
             Button(track.isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
+            if isPro && !folders.isEmpty {
+                Menu("Move to Folder") {
+                    Button(LibraryStore.defaultFolder) { onMoveToFolder(LibraryStore.defaultFolder) }
+                    ForEach(folders) { folder in
+                        Button(folder.name) { onMoveToFolder(folder.name) }
+                    }
+                }
+            }
             Divider()
             Button("Remove", role: .destructive, action: onRemove)
         }
@@ -69,8 +99,96 @@ struct SpotlightTrackRow: View {
                     )
                     .frame(width: 30, height: 30)
             } else {
-                NotchArtworkTile(size: 30, radius: MagnetiteRadius.sm, artworkURLString: track.artworkURLString)
+                ZStack {
+                    NotchArtworkTile(size: 30, radius: MagnetiteRadius.sm, artworkURLString: track.artworkURLString)
+                    if isHovered {
+                        Button(action: onPlay) {
+                            RoundedRectangle(cornerRadius: MagnetiteRadius.sm, style: .continuous)
+                                .fill(Color.black.opacity(0.65))
+                                .overlay(
+                                    Image(systemName: isCurrent && isPlaying ? "pause.fill" : "play.fill")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(MagnetiteColor.textPrimary)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: 30, height: 30)
+                    }
+                }
             }
+        }
+    }
+}
+
+struct SpotlightEmptyTabView: View {
+    let query: String
+    let selectedTab: String
+
+    var body: some View {
+        VStack(spacing: MagnetiteSpace.s2) {
+            Spacer()
+            Image(systemName: iconName)
+                .font(.system(size: 22, weight: .light))
+                .foregroundStyle(MagnetiteColor.textSecondary)
+            Text(titleText)
+                .font(MagnetiteFont.rowTitle)
+                .foregroundStyle(MagnetiteColor.textPrimary)
+            Text(subtitleText)
+                .font(MagnetiteFont.rowSub)
+                .foregroundStyle(MagnetiteColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 280)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var iconName: String {
+        if !query.isEmpty { return "magnifyingglass" }
+        if selectedTab == "Favorites" { return "heart" }
+        if selectedTab == "Up Next" { return "text.line.first.and.arrowtriangle.forward" }
+        return "folder"
+    }
+
+    private var titleText: String {
+        if !query.isEmpty { return "No matching tracks" }
+        if selectedTab == "Favorites" { return "No favorites yet" }
+        if selectedTab == "Up Next" { return "Up Next is empty" }
+        return "\(selectedTab) is empty"
+    }
+
+    private var subtitleText: String {
+        if !query.isEmpty { return "Try a different title, artist, or #tag." }
+        if selectedTab == "Favorites" { return "Click ♥ in the HUD or right-click a track to favorite." }
+        if selectedTab == "Up Next" { return "Select a track and press ⌘↵ to queue it next." }
+        return "Drag a link or move tracks here from context menu."
+    }
+}
+
+struct KeycapBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10, weight: .regular))
+            .foregroundStyle(MagnetiteColor.textMuted)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 0.5))
+    }
+}
+
+struct KeycapHint: View {
+    let key: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            KeycapBadge(text: key)
+            Text(label)
+                .font(MagnetiteFont.caption)
+                .foregroundStyle(MagnetiteColor.textMuted.opacity(0.85))
         }
     }
 }

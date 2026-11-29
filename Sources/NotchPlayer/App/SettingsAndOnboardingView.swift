@@ -10,6 +10,9 @@ struct SettingsAndLicenseView: View {
     @AppStorage("nmp.telemetryOptIn") private var telemetryOptIn = false
     @AppStorage("nmp.mirrorExternal") private var mirrorExternal = true
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
+    @AppStorage("nmp.hoverToExpand") private var hoverToExpand = true
+    @AppStorage("nmp.notchStyle") private var notchStyle = "auto"
+    @AppStorage("nmp.closeSpotlightOnOutsideClick") private var closeSpotlightOnOutsideClick = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var licenseInput = ""
     @State private var licenseFeedback: String?
@@ -22,6 +25,7 @@ struct SettingsAndLicenseView: View {
         }
         .padding(20)
         .frame(width: 480, height: 320)
+        .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
     }
 
     private var generalTab: some View {
@@ -34,6 +38,13 @@ struct SettingsAndLicenseView: View {
                         try? SMAppService.mainApp.unregister()
                     }
                 }
+            Picker("Collapsed Style", selection: $notchStyle) {
+                Text("Auto (Match Screen)").tag("auto")
+                Text("Notch (iPhone X)").tag("notch")
+                Text("Floating Pill").tag("pill")
+            }
+            Toggle("Expand Notch on Hover (off = click to open)", isOn: $hoverToExpand)
+            Toggle("Close Spotlight when clicking outside", isOn: $closeSpotlightOnOutsideClick)
             Toggle("Mirror System Now Playing when Stash is Idle", isOn: $mirrorExternal)
             Toggle("Two-Finger Trackpad Swipe to Skip", isOn: $twoFingerSwipe)
             Toggle("Share anonymous error & source telemetry (no PII)", isOn: $telemetryOptIn)

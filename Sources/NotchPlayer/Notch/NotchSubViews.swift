@@ -3,17 +3,24 @@ import WebKit
 
 struct WebPlayerHostView: NSViewRepresentable {
     let webView: WKWebView
+    let isVideoActive: Bool
+    let onDismantle: () -> Void
 
     func makeNSView(context: Context) -> NSView {
         let container = NSView()
-        attach(webView, to: container)
+        if isVideoActive { attach(webView, to: container) }
         return container
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        if webView.superview !== nsView {
+        if isVideoActive, webView.superview !== nsView {
             attach(webView, to: nsView)
         }
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: ()) {
+        // Re-attach happens via NotchHUDView / setSubView(.player); ensure subview is clean
+        nsView.subviews.forEach { $0.removeFromSuperview() }
     }
 
     private func attach(_ wv: WKWebView, to container: NSView) {
@@ -59,9 +66,14 @@ struct NotchVideoSubView: View {
         VStack(spacing: MagnetiteSpace.s2) {
             ZStack(alignment: .topTrailing) {
                 if let webView = playback.webView {
-                    WebPlayerHostView(webView: webView)
-                        .frame(height: 185)
-                        .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous))
+                    WebPlayerHostView(
+                        webView: webView,
+                        isVideoActive: playback.activeSubView == .video,
+                        onDismantle: { playback.attachWebViewToHostPanelIfNeeded(webView) }
+                    )
+                    .frame(height: 185)
+                    .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous))
+                    .onDisappear { playback.attachWebViewToHostPanelIfNeeded(webView) }
                 } else {
                     RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
                         .fill(Color.black)
@@ -79,50 +91,6 @@ struct NotchVideoSubView: View {
     }
 }
 
-struct NotchOutputToolsPopover: View {
-    let playback: PlaybackEngine
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MagnetiteSpace.s2) {
-            Text("Output Device")
-                .font(MagnetiteFont.rowSub)
-                .foregroundStyle(MagnetiteColor.textSecondary)
-            ForEach(AudioOutputSwitcher.availableOutputDevices()) { dev in
-                Button { AudioOutputSwitcher.setDefaultOutputDevice(dev.id) } label: {
-                    HStack {
-                        Text(dev.name).font(MagnetiteFont.rowTitle).foregroundStyle(MagnetiteColor.textPrimary)
-                        Spacer()
-                        if dev.isDefault { Image(systemName: "checkmark").foregroundStyle(MagnetiteColor.textPrimary) }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
-            }
-            Divider().background(MagnetiteColor.borderDivider)
-            HStack(spacing: 6) {
-                Text("Speed").font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
-                Spacer()
-                ForEach([0.75, 1.0, 1.25, 1.5], id: \.self) { rate in
-                    SoftPillButton(title: "\(rate)×", isSelected: playback.playbackSpeed == rate) {
-                        playback.setSpeed(rate)
-                    }
-                    .disabled(!playback.supportsSpeedControl)
-                }
-            }
-            HStack(spacing: 6) {
-                Text("Sleep").font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
-                Spacer()
-                ForEach([15, 30, 60], id: \.self) { mins in
-                    SoftPillButton(title: "\(mins)m") { playback.setSleepTimer(minutes: mins) }
-                }
-            }
-        }
-        .padding(14)
-        .frame(width: 260)
-        .background(MagnetiteColor.spotlight)
-    }
-}
-
 struct DetachedMiniPlayerView: View {
     let playback: PlaybackEngine
     let onNext: () -> Void
@@ -130,10 +98,7 @@ struct DetachedMiniPlayerView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
-                .fill(Color(red: 20 / 255, green: 20 / 255, blue: 24 / 255))
-                .overlay(Image(systemName: "music.note").foregroundStyle(Color.white.opacity(0.24)))
-                .frame(width: 44, height: 44)
+            NotchArtworkTile(size: 44, radius: MagnetiteRadius.md, artworkURLString: playback.currentTrack?.artworkURLString)
             VStack(alignment: .leading, spacing: 2) {
                 Text(playback.currentTrack?.title ?? "Idle")
                     .font(MagnetiteFont.rowTitle)
@@ -160,7 +125,7 @@ struct DetachedMiniPlayerView: View {
         .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous)
-                .strokeBorder(MagnetiteColor.borderRim, lineWidth: 0.5)
+                .strokeBorder(MagnetiteColor.borderRim, lineWidth: 1)
         )
     }
 }

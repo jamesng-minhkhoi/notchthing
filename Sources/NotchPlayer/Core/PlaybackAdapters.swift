@@ -8,33 +8,53 @@ final class WebPlaybackDelegate: NSObject, WKNavigationDelegate {
     init(engine: PlaybackEngine) { self.engine = engine }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
-        TraceLog.write("WKWebView", "didFinish url=\(webView.url?.absoluteString ?? "nil")")
+        let currentURL = webView.url?.absoluteString ?? "nil"
+        TraceLog.write("WKWebView", "didFinish url=\(currentURL)")
         let probeJS = """
         (function(){
+          if(location.hostname.includes('youtube.com') && location.pathname === '/watch'){
+            var st=document.getElementById('np-yt-style')||document.createElement('style');
+            st.id='np-yt-style';
+            st.textContent='#masthead-container,#secondary,#below,#comments{display:none!important;}'
+              +'#movie_player{position:fixed!important;inset:0!important;'
+              +'width:100vw!important;height:100vh!important;z-index:9999!important;}';
+            document.head&&document.head.appendChild(st);
+          }
           var v=document.querySelector('video');
-          var err=document.querySelector('.ytp-error-content-wrap-reason')?.innerText || '';
+          var errEl=document.querySelector('.ytp-error-content-wrap-reason,.ytp-error-content-wrap');
+          var err=errEl?errEl.innerText.trim():'';
           if(v){
             v.muted=false;
             v.volume=1.0;
             if(v.paused){ v.play().catch(function(e){}); }
           }
+          var auto=document.querySelector('.ytp-autonav-toggle-button');
+          if(auto && auto.getAttribute('aria-checked')==='true'){ auto.click(); }
           return JSON.stringify({
             hasVideo:!!v, paused:v?v.paused:null, muted:v?v.muted:null,
-            vol:v?v.volume:null, t:v?v.currentTime:0, d:v?v.duration:0, err:err
+            vol:v?v.volume:null, rs:v?v.readyState:null, t:v?v.currentTime:0, d:v?v.duration:0, err:err
           });
         })();
         """
-        webView.evaluateJavaScript(probeJS) { res, error in
+        webView.evaluateJavaScript(probeJS) { [weak self] res, error in
             TraceLog.write("WKWebView", "didFinish probe=\(String(describing: res)) jsErr=\(String(describing: error))")
+            if let jsonStr = res as? String,
+               let data = jsonStr.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let errText = obj["err"] as? String, !errText.isEmpty {
+                MainActor.assumeIsolated { self?.engine?.markError(errText) }
+            }
         }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
+        if (error as NSError).code == NSURLErrorCancelled { return }
         TraceLog.write("WKWebView", "didFail error=\(error.localizedDescription)")
         engine?.markError(error.localizedDescription)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: Error) {
+        if (error as NSError).code == NSURLErrorCancelled { return }
         TraceLog.write("WKWebView", "didFailProvisional error=\(error.localizedDescription)")
         engine?.markError(error.localizedDescription)
     }
@@ -61,6 +81,17 @@ extension PlaybackEngine {
                 self.updateWebProgress(elapsed: el, duration: dur.isFinite ? dur : 0)
             }
         }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.didNotifyTrackEnd else { return }
+                self.didNotifyTrackEnd = true
+                self.onTrackEnded?()
+            }
+        }
         player.play()
         player.rate = Float(playbackSpeed)
         markPlaying()
@@ -69,15 +100,13 @@ extension PlaybackEngine {
     func playYouTubeEmbed(_ track: TrackRecord) {
         guard let url = URL(string: track.urlString),
               let videoID = DropParser.youtubeVideoID(from: url),
-              let embedURL = URL(string: "https://www.youtube.com/embed/\(videoID)?autoplay=1&playsinline=1&enablejsapi=1") else {
+              let watchURL = URL(string: "https://www.youtube.com/watch?v=\(videoID)") else {
             markError("Invalid YouTube ID")
             return
         }
         let embedView = ensureWebView()
-        var request = URLRequest(url: embedURL)
-        request.setValue("https://www.youtube.com/", forHTTPHeaderField: "Referer")
-        TraceLog.write("YouTube", "loading embedURL=\(embedURL.absoluteString)")
-        embedView.load(request)
+        TraceLog.write("YouTube", "loading watchURL=\(watchURL.absoluteString)")
+        embedView.load(URLRequest(url: watchURL))
         markPlaying()
     }
 
@@ -99,12 +128,13 @@ extension PlaybackEngine {
     }
 
     func playSpotifyBridge(_ track: TrackRecord) {
-        let script = "tell application \"Spotify\" to play track \"\(track.urlString)\""
+        let spotifyURI = Self.spotifyURI(from: track.urlString) ?? track.urlString
+        let script = "tell application \"Spotify\" to play track \"\(spotifyURI)\""
         if let appleScript = NSAppleScript(source: script) {
             var errorInfo: NSDictionary?
             appleScript.executeAndReturnError(&errorInfo)
             if errorInfo == nil {
-                TraceLog.write("Spotify", "AppleScript played url=\(track.urlString)")
+                TraceLog.write("Spotify", "AppleScript played uri=\(spotifyURI)")
                 markPlaying()
                 return
             }
@@ -121,8 +151,51 @@ extension PlaybackEngine {
         }
     }
 
+    private static func spotifyURI(from urlString: String) -> String? {
+        guard let url = URL(string: urlString),
+              let host = url.host?.lowercased(), host.contains("spotify.com") else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        guard parts.count >= 2 else { return nil }
+        return "spotify:\(parts[0]):\(parts[1])"
+    }
+
+    func skipYouTubeAd() {
+        guard let webView else { return }
+        let js = """
+        (function(){
+          var sels='.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,button[id^="skip-button"]';
+          var b=document.querySelector(sels);
+          if(!b) return null;
+          var r=b.getBoundingClientRect();
+          b.click();
+          return {x:r.left+r.width/2, y:r.top+r.height/2, w:r.width, h:r.height};
+        })();
+        """
+        webView.evaluateJavaScript(js) { res, _ in
+            guard let dict = res as? [String: Any],
+                  let x = dict["x"] as? Double, let y = dict["y"] as? Double,
+                  let win = webView.window else { return }
+            let ptInWeb = NSPoint(x: x, y: webView.isFlipped ? y : webView.bounds.height - y)
+            let ptInWin = webView.convert(ptInWeb, to: nil)
+            if let down = NSEvent.mouseEvent(
+                with: .leftMouseDown, location: ptInWin, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ), let up = NSEvent.mouseEvent(
+                with: .leftMouseUp, location: ptInWin, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 0
+            ) {
+                webView.mouseDown(with: down)
+                webView.mouseUp(with: up)
+            }
+            TraceLog.write("YouTube", "skipAd nativeClick x=\(Int(x)) y=\(Int(y))")
+        }
+    }
+
     func pollWebMediaState() {
         guard let webView else { return }
+        let expectedGen = playbackGeneration
         let js = """
         (function(){
           var v=document.querySelector('video,audio');
@@ -130,7 +203,14 @@ extension PlaybackEngine {
           if(v.muted){ v.muted=false; v.volume=1.0; }
           var muteBtn=document.querySelector('.ytp-mute-button');
           if(muteBtn && muteBtn.getAttribute('data-title-no-tooltip')==='Unmute'){ muteBtn.click(); }
-          return {t:v.currentTime||0, d:v.duration||0, p:v.paused, m:v.muted, vol:v.volume, rs:v.readyState};
+          var autoBtn=document.querySelector('.ytp-autonav-toggle-button');
+          if(autoBtn && autoBtn.getAttribute('aria-checked')==='true'){ autoBtn.click(); }
+          var isAd=!!document.querySelector('#movie_player.ad-showing,.ad-interrupting');
+          var skipSel='.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,button[id^="skip-button"]';
+          var skipBtn=document.querySelector(skipSel);
+          var skipTxt=skipBtn?(skipBtn.innerText||'').trim():'';
+          var canSkip=!!(isAd && skipBtn && skipBtn.offsetParent!==null && !skipBtn.disabled && !/^\\d+$/.test(skipTxt));
+          return {t:v.currentTime||0, d:v.duration||0, p:v.paused, m:v.muted, vol:v.volume, rs:v.readyState, ad:isAd, skip:canSkip};
         })();
         """
         webView.evaluateJavaScript(js) { [weak self] res, _ in
@@ -139,13 +219,18 @@ extension PlaybackEngine {
             let dur = dict["d"] as? Double ?? 0
             let muted = dict["m"] as? Bool ?? false
             let paused = dict["p"] as? Bool ?? false
+            let rs = dict["rs"] as? Int ?? -1
+            let isAd = dict["ad"] as? Bool ?? false
+            let canSkip = dict["skip"] as? Bool ?? false
             if Int(elapsed) % 3 == 0 {
                 let elStr = String(format: "%.1f", elapsed)
                 let durStr = String(format: "%.1f", dur)
-                TraceLog.write("WebPoll", "t=\(elStr) d=\(durStr) paused=\(paused) muted=\(muted)")
+                TraceLog.write("WebPoll", "t=\(elStr) d=\(durStr) paused=\(paused) muted=\(muted) rs=\(rs) ad=\(isAd)")
             }
             MainActor.assumeIsolated {
-                self?.updateWebProgress(elapsed: elapsed, duration: dur)
+                guard let self, self.playbackGeneration == expectedGen, self.status == .playing else { return }
+                self.updateAdState(isAd: isAd, canSkip: canSkip)
+                self.updateWebProgress(elapsed: elapsed, duration: dur)
             }
         }
     }
@@ -169,6 +254,7 @@ extension PlaybackEngine {
         }
         if wv.superview !== webHostPanel?.contentView {
             wv.removeFromSuperview()
+            wv.translatesAutoresizingMaskIntoConstraints = true
             wv.frame = NSRect(x: 0, y: 0, width: 320, height: 220)
             webHostPanel?.contentView?.addSubview(wv)
         }

@@ -9,12 +9,12 @@
 | Token | Value / Rule | Usage |
 |---|---|---|
 | `surface.notch` | `#000000` (100% opaque) | Collapsed hardware notch wings (zero seam against bezel) |
-| `surface.hud` | `linear-gradient(180deg, rgba(5,5,7,0.98) 0%, rgba(13,14,18,0.95) 100%)` + `NSVisualEffectView` (`.hudWindow`) | Locked `410pt` Expanded Notch HUD, Drag Toast, Folder Hold bar |
-| `surface.spotlight` | `rgba(12, 12, 16, 0.94)` + `NSVisualEffectView` (`.hudWindow`) | Centered `⌘K` Spotlight Library overlay, Detached Mini-Player |
-| `surface.pill` | `rgba(10, 10, 13, 0.94)` | Non-notch / external display collapsed floating pill |
+| `surface.hud` | `linear-gradient(180deg, rgba(5,5,7,0.86) 0%, rgba(13,14,18,0.80) 100%)` + `NSVisualEffectView` (`.hudWindow`) | Locked `410pt` Expanded Notch HUD (in `470×310pt` shadow frame), Drag Toast, Folder Hold bar |
+| `surface.spotlight` | `rgba(12, 12, 16, 0.82)` + `NSVisualEffectView` (`.hudWindow`) | Centered `⌥Space` / `⌘K` Spotlight Library overlay, Detached Mini-Player |
+| `surface.pill` | `rgba(10, 10, 13, 0.82)` | Non-notch / external display collapsed floating pill |
 | `surface.halo` | `rgba(255, 255, 255, 0.10)` (hover only) | Borderless circular hover halo behind SF Symbol controls |
 | `surface.rowActive` | `rgba(255, 255, 255, 0.08)` | Selected Spotlight row |
-| `border.rim` | `0.5px` `rgba(255, 255, 255, 0.14)` + `inset 0 -0.5px 0 rgba(255, 255, 255, 0.14)` | Refractive specular bottom/edge rim on HUD & Spotlight |
+| `border.rim` | `1px` `rgba(255, 255, 255, 0.14)` (`inset(by: 0.5)` on artwork tiles) | Refractive specular edge rim on HUD, Spotlight & Artwork |
 | `border.divider` | `0.5px` `rgba(255, 255, 255, 0.08)` | Spotlight search input & tab dividers |
 | `text.primary` | `#EDEDEF` (Silver Mist) | Track titles, active lyrics line, scrub fill, 4-bar equalizer |
 | `text.secondary` | `#8E8E93` | Artist/channel, source label, inactive lyrics, aux icons |
@@ -26,7 +26,7 @@
 
 ---
 
-## 2. Typography Scale (SF Pro & SF Mono)
+## 2. Typography Scale (SF Pro + Tabular Digits)
 
 | Token | Font & Weight | Size / Line Height | Tracking | Color | Usage |
 |---|---|---|---|---|---|

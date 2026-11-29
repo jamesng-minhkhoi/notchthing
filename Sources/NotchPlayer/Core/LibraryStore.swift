@@ -106,7 +106,8 @@ final class LibraryStore {
     func createFolder(named rawName: String) -> FolderRecord? {
         guard isPro else { return nil }
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, name != Self.defaultFolder, !folders.contains(where: { $0.name == name }) else {
+        let reserved = [Self.defaultFolder, "All", "Up Next", "Favorites"]
+        guard !name.isEmpty, !reserved.contains(name), !folders.contains(where: { $0.name == name }) else {
             return nil
         }
         let folder = FolderRecord(name: name, sortOrder: folders.count)
@@ -168,6 +169,24 @@ final class LibraryStore {
         let minOrder = (upNextQueue.first?.queueOrder ?? 0) - 1
         tracks[idx].queueOrder = minOrder
         save()
+    }
+
+    func popNextQueuedTrack() -> TrackRecord? {
+        guard let first = upNextQueue.first,
+              let idx = tracks.firstIndex(where: { $0.id == first.id }) else { return nil }
+        tracks[idx].queueOrder = nil
+        save()
+        return tracks[idx]
+    }
+
+    func updateDuration(for trackID: UUID, seconds: Double) {
+        guard seconds.isFinite, seconds > 1,
+              let idx = tracks.firstIndex(where: { $0.id == trackID }) else { return }
+        let existing = tracks[idx].durationSeconds ?? 0
+        if abs(existing - seconds) > 1 {
+            tracks[idx].durationSeconds = seconds
+            save()
+        }
     }
 
     func moveQueueItem(fromOffsets: IndexSet, toOffset: Int) {

@@ -34,6 +34,7 @@ enum HUDSubView: Equatable, Sendable {
     case player
     case lyrics
     case video
+    case output
 }
 
 struct FolderRecord: Identifiable, Codable, Equatable, Sendable {

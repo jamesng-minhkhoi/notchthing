@@ -1,56 +1,6 @@
 import AppKit
 import SwiftUI
 
-final class SpotlightPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-}
-
-final class SpotlightPanelController {
-    private var panel: SpotlightPanel?
-
-    func toggle<Content: View>(rootView: Content) {
-        if let panel, panel.isVisible {
-            close()
-            return
-        }
-        show(rootView: rootView)
-    }
-
-    func show<Content: View>(rootView: Content) {
-        if panel == nil {
-            let p = SpotlightPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 560, height: 440),
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            p.isOpaque = false
-            p.backgroundColor = .clear
-            p.hasShadow = false
-            p.level = .floating
-            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-            panel = p
-        }
-        let hosting = NSHostingView(rootView: rootView)
-        hosting.wantsLayer = true
-        hosting.layer?.cornerRadius = MagnetiteRadius.overlay
-        hosting.layer?.masksToBounds = true
-        panel?.contentView = hosting
-        if let screen = NSScreen.main ?? NSScreen.screens.first {
-            let x = screen.visibleFrame.midX - 280
-            let y = screen.visibleFrame.midY - 220 + 40
-            panel?.setFrameOrigin(NSPoint(x: x, y: y))
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        panel?.makeKeyAndOrderFront(nil)
-    }
-
-    func close() {
-        panel?.orderOut(nil)
-    }
-}
-
 struct SpotlightLibraryView: View {
     let library: LibraryStore
     let playback: PlaybackEngine
@@ -61,7 +11,9 @@ struct SpotlightLibraryView: View {
     @State private var query = ""
     @State private var selectedTab = "All"
     @State private var selectedTrackID: UUID?
-    @State private var isClearing = false
+    @State private var showNewFolder = false
+    @State private var newFolderName = ""
+    @FocusState private var isSearchFocused: Bool
     @Namespace private var tabNS
 
     private var tabs: [String] {
@@ -82,6 +34,8 @@ struct SpotlightLibraryView: View {
             underlineTabs
             if library.tracks.isEmpty && query.isEmpty {
                 emptyState
+            } else if displayedTracks.isEmpty {
+                SpotlightEmptyTabView(query: query, selectedTab: selectedTab)
             } else {
                 trackList
             }
@@ -99,36 +53,42 @@ struct SpotlightLibraryView: View {
         .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous)
-                .strokeBorder(MagnetiteColor.borderRim, lineWidth: 0.5)
+                .strokeBorder(MagnetiteColor.borderRim, lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.85), radius: 28, y: 14)
+        .focusEffectDisabled()
+        .onAppear {
+            isSearchFocused = true
+            if selectedTrackID == nil { selectedTrackID = displayedTracks.first?.id }
+        }
+        .onChange(of: query) { _, _ in
+            selectedTrackID = displayedTracks.first?.id
+        }
+        .onChange(of: library.folders) { _, _ in
+            if !tabs.contains(selectedTab) { selectedTab = "All" }
+        }
+        .onKeyPress(.downArrow) { moveSelection(delta: 1); return .handled }
+        .onKeyPress(.upArrow) { moveSelection(delta: -1); return .handled }
+        .onKeyPress(keys: [.return]) { press in handleReturn(modifiers: press.modifiers) }
+        .onKeyPress(.delete) { handleDelete() }
         .onExitCommand(perform: onClose)
     }
 
     private var searchBar: some View {
         HStack(spacing: MagnetiteSpace.s3) {
-            Image(systemName: "magnifyingglass").foregroundStyle(MagnetiteColor.textSecondary)
-            TextField("Search tracks, folders, or #tags…", text: $query)
-                .textFieldStyle(.plain)
-                .font(MagnetiteFont.spotlightInput)
-                .foregroundStyle(MagnetiteColor.textPrimary)
-                .opacity(isClearing ? 0 : 1)
-                .offset(y: isClearing ? 10 : 0)
-            if !query.isEmpty {
-                Button {
-                    withAnimation(MagnetiteMotion.primitive) { isClearing = true }
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(160))
-                        query = ""
-                        isClearing = false
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(MagnetiteColor.textSecondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+            AnimatedSearchField(
+                text: $query,
+                placeholder: "Search tracks, folders, or #tags…",
+                isFocused: $isSearchFocused
+            )
+            KeycapBadge(text: "⌘K")
+            Button(action: onUnlockPro) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
             }
-            Text("⌘K").font(MagnetiteFont.timestamp).foregroundStyle(MagnetiteColor.textMuted)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open Settings")
         }
         .padding(.horizontal, MagnetiteSpace.s4)
         .padding(.vertical, 12)
@@ -158,6 +118,18 @@ struct SpotlightLibraryView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                if library.isPro {
+                    Button { showNewFolder.toggle() } label: {
+                        Image(systemName: "folder.badge.plus")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MagnetiteColor.textSecondary)
+                            .padding(.bottom, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .popover(isPresented: $showNewFolder, arrowEdge: .bottom) {
+                        newFolderPopover
+                    }
+                }
             }
             .padding(.horizontal, MagnetiteSpace.s4)
             .padding(.top, MagnetiteSpace.s2)
@@ -172,15 +144,20 @@ struct SpotlightLibraryView: View {
                     track: track,
                     isCurrent: playback.currentTrack?.id == track.id,
                     isPlaying: playback.isPlaying,
+                    isAdPlaying: playback.isAdPlaying,
                     isSelected: selectedTrackID == track.id,
-                    onPlay: { playback.play(track) },
+                    folders: library.folders,
+                    isPro: library.isPro,
+                    onPlay: { toggleOrPlay(track) },
                     onEnqueueNext: { library.enqueueNext(track) },
                     onToggleFavorite: { library.toggleFavorite(track) },
-                    onRemove: { library.removeTrack(track) },
+                    onMoveToFolder: { folder in library.moveTrack(track, toFolder: folder) },
+                    onRemove: { removeAndSync(track) },
                     onLocate: onImportFiles
                 )
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
+                .moveDisabled(selectedTab != "Up Next")
                 .onTapGesture(count: 2) { playback.play(track) }
             }
             .onMove { offsets, dest in
@@ -212,12 +189,16 @@ struct SpotlightLibraryView: View {
         }
         .padding(MagnetiteSpace.s6)
     }
+}
 
-    private var footerBar: some View {
+private extension SpotlightLibraryView {
+    var footerBar: some View {
         HStack {
-            Text("↵ Play · ⌘↵ Next · ⌫ Del")
-                .font(MagnetiteFont.timestamp)
-                .foregroundStyle(MagnetiteColor.textMuted)
+            HStack(spacing: 10) {
+                KeycapHint(key: "↵", label: "Play")
+                KeycapHint(key: "⌘↵", label: "Next")
+                KeycapHint(key: "⌫", label: "Del")
+            }
             Spacer()
             if !library.isPro {
                 Button(action: onUnlockPro) {
@@ -236,5 +217,79 @@ struct SpotlightLibraryView: View {
         .padding(.vertical, 9)
         .background(Color.white.opacity(0.03))
         .overlay(alignment: .top) { Rectangle().fill(MagnetiteColor.borderDivider).frame(height: 0.5) }
+    }
+
+    var newFolderPopover: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("New Folder")
+                .font(MagnetiteFont.rowSub)
+                .foregroundStyle(MagnetiteColor.textSecondary)
+            TextField("Folder name", text: $newFolderName)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 170)
+                .onSubmit { createFolderAndClose() }
+            HStack {
+                Spacer()
+                SoftPillButton(title: "Create") { createFolderAndClose() }
+            }
+        }
+        .padding(12)
+        .background(MagnetiteColor.spotlight)
+    }
+
+    func createFolderAndClose() {
+        if let created = library.createFolder(named: newFolderName) {
+            selectedTab = created.name
+        }
+        newFolderName = ""
+        showNewFolder = false
+    }
+
+    func toggleOrPlay(_ track: TrackRecord) {
+        if playback.currentTrack?.id == track.id && playback.status != .stopped {
+            playback.togglePlayPause()
+        } else {
+            playback.play(track)
+        }
+    }
+
+    func moveSelection(delta: Int) {
+        let items = displayedTracks
+        guard !items.isEmpty else { return }
+        if let id = selectedTrackID, let idx = items.firstIndex(where: { $0.id == id }) {
+            let next = max(0, min(items.count - 1, idx + delta))
+            selectedTrackID = items[next].id
+        } else {
+            selectedTrackID = items.first?.id
+        }
+    }
+
+    func handleReturn(modifiers: EventModifiers) -> KeyPress.Result {
+        guard let target = displayedTracks.first(where: { $0.id == selectedTrackID }) ?? displayedTracks.first else {
+            return .ignored
+        }
+        if modifiers.contains(.command) {
+            library.enqueueNext(target)
+        } else {
+            toggleOrPlay(target)
+        }
+        return .handled
+    }
+
+    func handleDelete() -> KeyPress.Result {
+        guard query.isEmpty, let target = displayedTracks.first(where: { $0.id == selectedTrackID }) else {
+            return .ignored
+        }
+        removeAndSync(target)
+        selectedTrackID = displayedTracks.first?.id
+        return .handled
+    }
+
+    func removeAndSync(_ track: TrackRecord) {
+        let wasCurrent = playback.currentTrack?.id == track.id
+        library.removeTrack(track)
+        if wasCurrent {
+            playback.clearCurrentTrack()
+        }
     }
 }

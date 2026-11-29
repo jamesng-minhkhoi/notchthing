@@ -1,5 +1,15 @@
 import SwiftUI
 
+private struct PressedScaleButtonStyle: ButtonStyle {
+    let pressedScale: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1.0)
+            .animation(MagnetiteMotion.primitive, value: configuration.isPressed)
+    }
+}
+
 struct IconHaloButton: View {
     let systemName: String
     let label: String
@@ -9,38 +19,35 @@ struct IconHaloButton: View {
     let action: () -> Void
 
     @State private var isHovered = false
-    @State private var isPressed = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(isActive ? Color.white : tint)
-                .contentTransition(.symbolEffect(.replace))
+                .contentTransition(.symbolEffect(.replace.downUp))
+                .symbolEffect(.bounce, value: isActive)
                 .frame(width: 30, height: 30)
                 .background(
                     Circle()
                         .fill(isActive ? MagnetiteColor.haloActive : (isHovered ? MagnetiteColor.haloHover : .clear))
                 )
-                .scaleEffect(isPressed ? 0.86 : (isHovered && !MagnetiteMotion.reduceMotion ? 1.08 : 1.0))
+                .scaleEffect(isHovered && !MagnetiteMotion.reduceMotion ? 1.08 : 1.0)
                 .rotationEffect(.degrees(isHovered && !MagnetiteMotion.reduceMotion && systemName == "quote.bubble" ? -6 : 0))
+                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedScaleButtonStyle(pressedScale: 0.86))
         .accessibilityLabel(label)
         .onHover { hovering in
             withAnimation(MagnetiteMotion.snap) { isHovered = hovering }
         }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in withAnimation(MagnetiteMotion.snap) { isPressed = true } }
-                .onEnded { _ in withAnimation(MagnetiteMotion.snap) { isPressed = false } }
-        )
     }
 }
 
 struct FourBarEqualizer: View {
     let isPlaying: Bool
     var isDimmed: Bool = false
+    var tint: Color = MagnetiteColor.textPrimary
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.12, paused: !isPlaying || MagnetiteMotion.reduceMotion)) { timeline in
@@ -49,7 +56,7 @@ struct FourBarEqualizer: View {
                 ForEach(0..<4, id: \.self) { idx in
                     let h: CGFloat = isPlaying ? CGFloat(5 + 8 * abs(sin(t * 4.2 + Double(idx) * 0.9))) : 4
                     Capsule(style: .continuous)
-                        .fill(MagnetiteColor.textPrimary.opacity(isDimmed ? 0.65 : 1.0))
+                        .fill(tint.opacity(isDimmed ? 0.65 : 1.0))
                         .frame(width: 2.5, height: h)
                         .animation(.easeOut(duration: 0.22), value: isPlaying)
                 }
@@ -62,6 +69,7 @@ struct FourBarEqualizer: View {
 struct PrecisionPillScrub: View {
     let elapsed: Double
     let duration: Double
+    var isAd: Bool = false
     let onSeek: (Double) -> Void
 
     @State private var isHovering = false
@@ -87,7 +95,7 @@ struct PrecisionPillScrub: View {
                         .fill(Color.white.opacity(0.12))
                         .frame(height: isHovering || dragFraction != nil ? 7 : 4)
                     Capsule(style: .continuous)
-                        .fill(MagnetiteColor.textPrimary)
+                        .fill(isAd ? MagnetiteColor.warning : MagnetiteColor.textPrimary)
                         .frame(width: fillW, height: isHovering || dragFraction != nil ? 7 : 4)
                     if isHovering || dragFraction != nil {
                         Circle()
@@ -139,7 +147,6 @@ struct PrecisionPillScrub: View {
 struct PrimaryPillButton: View {
     let title: String
     let action: () -> Void
-    @State private var isPressed = false
 
     var body: some View {
         Button(action: action) {
@@ -149,14 +156,8 @@ struct PrimaryPillButton: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .background(Capsule(style: .continuous).fill(MagnetiteColor.textPrimary))
-                .scaleEffect(isPressed ? 0.97 : 1.0)
         }
-        .buttonStyle(.plain)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in withAnimation(MagnetiteMotion.primitive) { isPressed = true } }
-                .onEnded { _ in withAnimation(MagnetiteMotion.primitive) { isPressed = false } }
-        )
+        .buttonStyle(PressedScaleButtonStyle(pressedScale: 0.97))
     }
 }
 
@@ -212,7 +213,8 @@ struct NotchArtworkTile: View {
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                .inset(by: 0.5)
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
         )
     }
 

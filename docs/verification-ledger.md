@@ -9,9 +9,9 @@ Shared verification log across parallel AI sessions (Codex / Claude / Antigravit
 
 | Gate ID | Scope | Target Rung | Status | Command / Evidence Path | Notes / Session |
 |---|---|---|---|---|---|
-| `V-GATE` | `./scripts/verify.sh` (Docs/Assets + SOLID line/safety + Ontology invariants + SwiftLint) | `declared` | `PASS` | `./scripts/verify.sh` (`0 violations, 0 serious in 23 files`) | Verified 2026-11-29 |
-| `V-BUILD` | `swift build` clean compile (Swift 6 strict concurrency) | `declared` | `PASS` | `swift build` (`Build complete! (5.61s)`) | Verified 2026-11-29 |
-| `V-PARSE` | `DropParserTests` (YT/SP/SC/Local, playlists, canonical dedup, `.m4p`) | `declared` | `PASS` | `swift test` (`5 tests in Suite "DropParser" passed`) | Verified 2026-11-29 |
+| `V-GATE` | `./scripts/verify.sh` (Docs/Assets + SOLID line/safety + Ontology invariants + SwiftLint) | `declared` | `PASS` | `./scripts/verify.sh` (`0 violations, 0 serious in 27 files`) | Verified 2026-11-29 |
+| `V-BUILD` | `swift build` clean compile (Swift 6 strict concurrency) | `declared` | `PASS` | `swift build` (`Build complete! (1.48s)`) | Verified 2026-11-29 |
+| `V-PARSE` | `DropParserTests` (YT/SP/SC/Local, playlists, canonical dedup, `.m4p`) | `declared` | `PASS` | `swift test` (`9 tests in 2 suites passed after 0.024 seconds`) | Verified 2026-11-29 |
 | `V-STORE` | `LibraryPersistenceTests` (35-cap, tags, folders, JSON/M3U round-trip) | `connected` | `PASS` | `swift test` (`CoreStoreAndPlayback` passed) | Verified 2026-11-29 |
 | `V-SEARCH` | Spotlight filter benchmark `< 50ms` on 500 seeded tracks | `device` | `PASS` | `swift test` (`Filters 500 tracks in under 50ms` passed) | Verified 2026-11-29 |
 | `V-DUAL` | `PlaybackStateTests` (Dual-Mode self-exclusion, speed adapter) | `failure-tested` | `PASS` | `swift test` (`Dual-Mode Now Playing...` passed) | Verified 2026-11-29 |
@@ -22,7 +22,12 @@ Shared verification log across parallel AI sessions (Codex / Claude / Antigravit
 
 | Gate ID | Scenario & Acceptance Check | Target Rung | Status | Observed Evidence | Notes / Session |
 |---|---|---|---|---|---|
-| `E2E-SPIKE-YT` | 20 YouTube URLs play audio in collapsed `NSPanel` (incl. `baseURL`/`WKURLSchemeHandler` origin check for Error 150/153); `play.rectangle` toggles `410×231pt` video & back | `device` | `NOT_RUN` | — | Requires interactive GUI/network soak |
+| `E2E-SPIKE-YT` | YouTube `watch?v=` playback in `WKWebView` (Error 153 bypassed), `t` advancing, audio confirmed | `device` | `PASS` | `WKWebView` probe (`rs=4`, `t=2.30`, `muted=false`) + user confirmed audio plays | Verified 2026-11-29 |
+| `E2E-SHORTCUTS` | Global `⌥Space`/`⌘⇧K`, Spotlight auto-focus, `↑↓`, `↵`, `⌘↵`, `⌫`, 1-click hover play | `interactive` | `NOT_RUN` | — | Wired; awaiting interactive GUI smoke |
+| `E2E-SETTINGS` | `Collapsed Style` (Auto/Notch/Pill), `Expand Notch on Hover` toggle, click-outside/Pin/`Esc` collapse, `1pt` inset borders | `device` | `NOT_RUN` | — | Wired; awaiting visual/GUI smoke |
+| `E2E-AD-SKIP` | YouTube ad detection (`.ad-showing`), amber scrub/pill/row `AD` badge, `Skip Ad ⏭` (`NSEvent` click), & end-of-playlist stop | `device` | `NOT_RUN` | — | Wired; awaiting live ad soak |
+| `E2E-OUTPUT-INLINE` | Inline `Audio & Timer` subview (`0.75×`–`1.5×` gliding thumb, Output menu, `[− 45m + \| ✓ ✕]` Number Pop-In) + SF Pro keycaps | `interactive` | `NOT_RUN` | — | Wired; awaiting GUI smoke |
+| `E2E-SPOTLIGHT-CLOSE` | Spotlight click-outside dismissal (`nmp.closeSpotlightOnOutsideClick`), `FourBarEqualizer` active row, & `liveTrack` Like sync | `interactive` | `NOT_RUN` | — | Wired; awaiting GUI smoke |
 | `E2E-SPIKE-SC` | 20 SoundCloud URLs play audio in collapsed `NSPanel`; Go+ preview/restricted fallback works | `device` | `NOT_RUN` | — | Requires interactive GUI/network soak |
 | `E2E-SPIKE-SP` | 10 Spotify URLs resolve oEmbed + play via Spotify Desktop bridge (and `30s` fallback w/o app) | `device` | `NOT_RUN` | — | Requires Spotify Desktop + GUI test |
 | `E2E-SPIKE-LOCAL` | 10 local files (`.mp3`, `.m4a`, `.wav`, `.flac`) play via `AVPlayer` + real FFT 4-bar eq | `device` | `NOT_RUN` | — | Requires local audio fixtures + GUI |

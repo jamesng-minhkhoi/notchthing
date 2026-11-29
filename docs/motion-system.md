@@ -8,11 +8,11 @@
 
 | Token | Curve / Timing | Where Used | Verification Rule |
 |---|---|---|---|
-| `motion.expand` | `interpolatingSpring(stiffness: 260, damping: 22)` + `matchedGeometryEffect` | Collapsed notch -> `410pt` Magnetite HUD | Elastic settle with slight organic bounce; zero text clipping |
-| `motion.collapse` | `interpolatingSpring(stiffness: 320, damping: 26)` | Expanded HUD -> collapsed notch | Tighter return than expand; never leaves stale frame |
-| `motion.subviewSlide` | `spring(response: 0.36, dampingFraction: 0.76)` + `14pt` X-offset | Player <-> Lyrics <-> Video <-> Output | Directional horizontal slide |
+| `motion.expand` | `spring(response: 0.24, dampingFraction: 0.84)` + `matchedGeometryEffect` | Collapsed notch -> `410pt` Magnetite HUD | Crisp snap open; zero text clipping |
+| `motion.collapse` | `spring(response: 0.18, dampingFraction: 0.94)` | Expanded HUD -> collapsed notch | Fast-exit collapse; never leaves stale frame |
+| `motion.subviewSlide` | `spring(response: 0.36, dampingFraction: 0.76)` + `BlurDissolveModifier` (`opacity 0->1`, `blur 5->0`, `scale 0.97->1.0`) | Player <-> Lyrics <-> Video <-> Audio & Timer | Symmetric blur-dissolve crossfade; zero edge clipping |
 | `motion.snap` | `spring(response: 0.24, dampingFraction: 0.68)` | Jiggicons hover/tap, scrub thumb pop, like burst | Snappy tactile bounce; settles `< 300ms` |
-| `motion.primitive` | `spring(response: 0.24, dampingFraction: 0.92)` | Buttons, Folder/Tag Pills, Text Inputs, Toggles | Critically damped, zero overshoot; `0.97×` press scale |
+| `motion.primitive` | `spring(response: 0.24, dampingFraction: 0.92)` (`PressedScaleButtonStyle`) | Buttons, Folder/Tag Pills, Text Inputs, Toggles | Critically damped, zero overshoot; `0.86×` / `0.97×` press scale without gesture conflicts |
 | `motion.overlay` | `spring(response: 0.30, dampingFraction: 0.78)` | Centered Spotlight (`⌘K`) & Detached Mini-Player | Scale `0.95 -> 1.0` + opacity `0 -> 1` |
 | `motion.scrub` | `interactiveSpring(response: 0.14, dampingFraction: 0.90)` | Precision Pill Scrub tracking cursor | 1:1 cursor tracking with zero lag |
 | `motion.toast` | `motion.snap` in -> `2.0s` hold -> `180ms` easeOut fade | Quick-drop `Added to Inbox` toast | Auto-dismisses; tap or new drop interrupts cleanly |
@@ -23,7 +23,7 @@
 
 | # | `transitions.dev` Pattern | App Component & State | SwiftUI / macOS Adaptation & Verification |
 |---|---|---|---|
-| 1 | `number-pop-in` | Typed chars in Search/Rename Inputs, Track counts (`All (42)`), `35 / 35 Free` | **Option 1 Crisp Pop-In (`260ms`)**: `+0.52em` rise, `scale(0.70 -> 1.03 -> 1.0)`, `blur(1.6px -> 0)` |
+| 1 | `number-pop-in` | Typed chars in `AnimatedSearchField`, Custom Sleep `[− 45m +]` stepper/input | **Option 1 Crisp Pop-In (`260ms`)**: `+6–8pt` rise, `scale(0.70 -> 1.0)`, `blur(1.6px -> 0)` |
 | 2 | `texts-reveal` | Empty Stash headline/sub, Lyrics lines reveal | Staggered `40ms` per-line blurred rise (`opacity 0->1`, `blur 2px->0`, `Y +6pt->0`) |
 | 3 | `avatar-group-hover` | Folder Hold Pills (`Inbox`, `Chill`, `Work`), Tag Chips row | Distance-falloff lift (`-3pt` Y on hovered pill, `-1.5pt` neighbors) + spring return |
 | 4 | `input-clear-with-dissolve` | Spotlight (`⌘K`) Search Input `×` Clear | `340ms` downward fly-out + `blur(2px)` + Mist screen glow; placeholder drops in from above |
@@ -46,7 +46,7 @@
 
 ## 3. Timing, Gestures & Accessibility Gates
 
-- **Hover Intent:** `200ms` dwell before `motion.expand`; **Drag-Over:** `0ms` instant expand; **Collapse Grace:** `280ms`; **Folder Hold Reveal:** `500ms`.
+- **Hover Intent:** `300ms` dwell (exact notch/pill shape only, opt-out via `nmp.hoverToExpand`); **Drag-Over:** `0ms` instant expand; **Collapse Grace:** `280ms` (disabled when pinned or hover-off); **Folder Hold Reveal:** `500ms`.
 - **Two-Finger Swipe:** `deltaX > 24pt` triggers track skip once per gesture.
 - **Reduce Motion (`accessibilityDisplayShouldReduceMotion`):** Degrades all elastic springs, smoky dissolves, particle bursts, and per-char pops to `150ms` opacity crossfades (`easeOut`).
 - **Frame Budget (`device`):** 60fps (120fps ProMotion) across all 18 transitions, `< 2%` idle CPU.

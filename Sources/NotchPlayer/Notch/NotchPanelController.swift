@@ -13,8 +13,11 @@ final class NotchWindowState {
     var showFolderHold: Bool = false
     var toastMessage: String?
     var toastSubtitle: String?
+    var toastTrack: TrackRecord?
     var isMiniPlayerDetached: Bool = false
     var hasHardwareNotch: Bool = false
+    var isInteractionLocked: Bool = false
+    var isPinnedOpen: Bool = false
 }
 
 final class NotchPanelController: NSObject {
@@ -24,6 +27,9 @@ final class NotchPanelController: NSObject {
     private var hoverTimer: Task<Void, Never>?
     private var collapseTimer: Task<Void, Never>?
     private var folderHoldTimer: Task<Void, Never>?
+    private var toastTask: Task<Void, Never>?
+    private var outsideClickMonitor: Any?
+    private var localClickMonitor: Any?
 
     init(windowState: NotchWindowState) {
         self.windowState = windowState
@@ -39,7 +45,7 @@ final class NotchPanelController: NSObject {
     func showNotchPanel<Content: View>(rootView: Content) {
         if panel == nil {
             let p = NotchPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 410, height: 240),
+                contentRect: NSRect(x: 0, y: 0, width: 470, height: 310),
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
                 defer: false
@@ -57,20 +63,55 @@ final class NotchPanelController: NSObject {
         panel?.contentView = hosting
         repositionPanels()
         panel?.orderFrontRegardless()
+        installOutsideClickMonitorIfNeeded()
+    }
+
+    func collapseNotch() {
+        hoverTimer?.cancel()
+        collapseTimer?.cancel()
+        withAnimation(MagnetiteMotion.collapse) {
+            windowState.isPinnedOpen = false
+            windowState.isExpanded = false
+        }
+    }
+
+    private func installOutsideClickMonitorIfNeeded() {
+        if outsideClickMonitor == nil {
+            outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                Task { @MainActor in self?.handleOutsideClickIfNeeded() }
+            }
+        }
+        if localClickMonitor == nil {
+            localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+                Task { @MainActor in self?.handleOutsideClickIfNeeded() }
+                return event
+            }
+        }
+    }
+
+    @MainActor
+    private func handleOutsideClickIfNeeded() {
+        guard windowState.isExpanded, !windowState.isPinnedOpen, !windowState.isInteractionLocked else { return }
+        let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
+        guard !hoverEnabled else { return }
+        if let frame = panel?.frame, frame.contains(NSEvent.mouseLocation) { return }
+        collapseNotch()
     }
 
     func handleHoverChanged(_ hovering: Bool) {
         hoverTimer?.cancel()
         collapseTimer?.cancel()
+        let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
         if hovering {
+            guard hoverEnabled else { return }
             hoverTimer = Task {
-                try? await Task.sleep(for: .milliseconds(200))
+                try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 withAnimation(MagnetiteMotion.expand) {
                     windowState.isExpanded = true
                 }
             }
-        } else if !windowState.isDraggingOver {
+        } else if !windowState.isDraggingOver && !windowState.isInteractionLocked && !windowState.isPinnedOpen && hoverEnabled {
             collapseTimer = Task {
                 try? await Task.sleep(for: .milliseconds(280))
                 guard !Task.isCancelled else { return }
@@ -88,14 +129,6 @@ final class NotchPanelController: NSObject {
             windowState.isDraggingOver = true
             windowState.isExpanded = true
         }
-        folderHoldTimer?.cancel()
-        folderHoldTimer = Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, windowState.isDraggingOver else { return }
-            withAnimation(MagnetiteMotion.snap) {
-                windowState.showFolderHold = true
-            }
-        }
     }
 
     func handleDragExited() {
@@ -106,16 +139,20 @@ final class NotchPanelController: NSObject {
         }
     }
 
-    func showToast(title: String, subtitle: String? = nil) {
+    func showToast(title: String, subtitle: String? = nil, track: TrackRecord? = nil) {
+        toastTask?.cancel()
         withAnimation(MagnetiteMotion.snap) {
             windowState.toastMessage = title
             windowState.toastSubtitle = subtitle
+            windowState.toastTrack = track
         }
-        Task {
-            try? await Task.sleep(for: .seconds(2))
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.18)) {
                 windowState.toastMessage = nil
                 windowState.toastSubtitle = nil
+                windowState.toastTrack = nil
             }
         }
     }
@@ -140,7 +177,11 @@ final class NotchPanelController: NSObject {
             }
             miniPanel = mp
         }
-        miniPanel?.contentView = NSHostingView(rootView: rootView)
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = MagnetiteRadius.overlay
+        hosting.layer?.masksToBounds = true
+        miniPanel?.contentView = hosting
         clampMiniPlayerToVisibleBounds()
         miniPanel?.orderFrontRegardless()
     }
@@ -154,8 +195,8 @@ final class NotchPanelController: NSObject {
         guard let screen = activeScreen(), let panel else { return }
         let hasNotch = screen.safeAreaInsets.top > 0
         windowState.hasHardwareNotch = hasNotch
-        let width: CGFloat = 410
-        let height: CGFloat = 250
+        let width: CGFloat = 470
+        let height: CGFloat = 310
         let x = screen.frame.midX - width / 2
         let y = screen.frame.maxY - height
         panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)

@@ -8,5 +8,7 @@ Read these before editing any file:
 
 ## Mandatory Gates
 - Keep code lean (`ponytail` mindset): smallest complete diff, native macOS 14.2+ APIs first, SOLID single-responsibility (`<= 450` lines/file, no `try!`/`as!`).
+- **Spike OS/external boundaries first:** Before building UI around `WKWebView`, `NSPanel`, `NSItemProvider`, or global hotkeys, run a minimal live probe on macOS to verify headers, UTIs, clipping, and `1pt` inset borders.
+- **Wire every advertised affordance:** Every shortcut, button, and state badge shown in UI copy (e.g. `↵ Play · ⌘↵ Next · ⌫ Del`) must have a wired handler and interaction contract (hover vs. tap-to-open, dismiss/pin, loading, error, track-end).
 - Run `./scripts/verify.sh` before finishing (also enforced by `.githooks/pre-commit`).
 - Log every verified gate and observed evidence in [docs/verification-ledger.md](docs/verification-ledger.md); never mark unobserved work as `PASS`.

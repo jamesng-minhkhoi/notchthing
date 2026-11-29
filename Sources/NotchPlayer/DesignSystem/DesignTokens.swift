@@ -3,10 +3,10 @@ import SwiftUI
 
 enum MagnetiteColor {
     static let notch = Color.black
-    static let hudTop = Color(red: 5 / 255, green: 5 / 255, blue: 7 / 255).opacity(0.98)
-    static let hudBottom = Color(red: 13 / 255, green: 14 / 255, blue: 18 / 255).opacity(0.95)
-    static let spotlight = Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255).opacity(0.94)
-    static let pill = Color(red: 10 / 255, green: 10 / 255, blue: 13 / 255).opacity(0.94)
+    static let hudTop = Color(red: 5 / 255, green: 5 / 255, blue: 7 / 255).opacity(0.86)
+    static let hudBottom = Color(red: 13 / 255, green: 14 / 255, blue: 18 / 255).opacity(0.80)
+    static let spotlight = Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255).opacity(0.82)
+    static let pill = Color(red: 10 / 255, green: 10 / 255, blue: 13 / 255).opacity(0.82)
     static let haloHover = Color.white.opacity(0.10)
     static let haloActive = Color.white.opacity(0.16)
     static let rowActive = Color.white.opacity(0.08)
@@ -32,7 +32,8 @@ enum MagnetiteFont {
     static let chip = Font.system(size: 11.5, weight: .medium)
     static let lyricsActive = Font.system(size: 13.5, weight: .semibold)
     static let lyricsInactive = Font.system(size: 12.5, weight: .regular)
-    static let timestamp = Font.system(size: 10.5, weight: .regular, design: .monospaced).monospacedDigit()
+    static let timestamp = Font.system(size: 10.5, weight: .regular).monospacedDigit()
+    static let caption = Font.system(size: 10.5, weight: .regular)
 }
 
 enum MagnetiteSpace {
@@ -63,10 +64,10 @@ enum MagnetiteMotion {
     }
 
     static var expand: Animation {
-        reduceMotion ? .easeOut(duration: 0.15) : .interpolatingSpring(stiffness: 260, damping: 22)
+        reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.24, dampingFraction: 0.84)
     }
     static var collapse: Animation {
-        reduceMotion ? .easeOut(duration: 0.15) : .interpolatingSpring(stiffness: 320, damping: 26)
+        reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.18, dampingFraction: 0.94)
     }
     static var subviewSlide: Animation {
         reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.76)
@@ -79,6 +80,16 @@ enum MagnetiteMotion {
     }
     static var overlay: Animation {
         reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.30, dampingFraction: 0.78)
+    }
+}
+
+struct BlurDissolveModifier: ViewModifier {
+    let opacity: Double
+    let blur: CGFloat
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content.opacity(opacity).blur(radius: blur).scaleEffect(scale)
     }
 }
 
