@@ -6,7 +6,7 @@ MACOS_DIR="$ROOT_DIR/apps/macos"
 cd "$ROOT_DIR"
 
 APP_NAME="NotchThing"
-BIN_NAME="NotchPlayer"
+BIN_NAME="NotchThing"
 DISPLAY_NAME="NotchThing"
 BUNDLE_ID="${BUNDLE_ID:-com.notchthing.app}"
 VERSION="${VERSION:-1.0.0}"

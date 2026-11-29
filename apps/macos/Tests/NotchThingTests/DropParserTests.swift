@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import NotchPlayer
+@testable import NotchThing
 
 @Suite("DropParser")
 struct DropParserTests {

@@ -2,23 +2,23 @@
 import PackageDescription
 
 let package = Package(
-    name: "NotchPlayer",
+    name: "NotchThing",
     platforms: [
         .macOS("14.2")
     ],
     products: [
-        .executable(name: "NotchPlayer", targets: ["NotchPlayer"])
+        .executable(name: "NotchThing", targets: ["NotchThing"])
     ],
     targets: [
         .executableTarget(
-            name: "NotchPlayer",
+            name: "NotchThing",
             swiftSettings: [
                 .defaultIsolation(MainActor.self)
             ]
         ),
         .testTarget(
-            name: "NotchPlayerTests",
-            dependencies: ["NotchPlayer"],
+            name: "NotchThingTests",
+            dependencies: ["NotchThing"],
             swiftSettings: [
                 .defaultIsolation(MainActor.self)
             ]

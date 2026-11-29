@@ -44,8 +44,8 @@ if [[ -d "$MACOS_DIR/Sources" ]]; then
   done < <(find "$MACOS_DIR/Sources" -name "*.swift" -print0)
 
   # Ontology NEVER invariant: NotchHUDView must not embed Spotlight search/list
-  if [[ -f "$MACOS_DIR/Sources/NotchPlayer/Notch/NotchHUDView.swift" ]]; then
-    if grep -nE 'SpotlightLibraryView|Search tracks' "$MACOS_DIR/Sources/NotchPlayer/Notch/NotchHUDView.swift"; then
+  if [[ -f "$MACOS_DIR/Sources/NotchThing/Notch/NotchHUDView.swift" ]]; then
+    if grep -nE 'SpotlightLibraryView|Search tracks' "$MACOS_DIR/Sources/NotchThing/Notch/NotchHUDView.swift"; then
       echo "FAIL [ONTOLOGY]: NotchHUDView must remain Player-First; never embed Spotlight search."
       exit 1
     fi

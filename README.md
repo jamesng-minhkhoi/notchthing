@@ -17,7 +17,7 @@ scripts/       # verify.sh & release.sh (.app + .dmg packager)
 
 ```bash
 # Run the macOS app
-cd apps/macos && swift run NotchPlayer
+cd apps/macos && swift run NotchThing
 
 # Run verification gates & tests
 ./scripts/verify.sh

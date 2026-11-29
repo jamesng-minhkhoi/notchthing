@@ -32,9 +32,15 @@ final class LibraryStore {
     static func defaultStorageURL() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("NotchPlayer", isDirectory: true)
+        let dir = base.appendingPathComponent("NotchThing", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("library.json")
+        let target = dir.appendingPathComponent("library.json")
+        let legacy = base.appendingPathComponent("NotchPlayer/library.json")
+        if !FileManager.default.fileExists(atPath: target.path),
+           FileManager.default.fileExists(atPath: legacy.path) {
+            try? FileManager.default.copyItem(at: legacy, to: target)
+        }
+        return target
     }
 
     func setPro(_ unlocked: Bool) {
