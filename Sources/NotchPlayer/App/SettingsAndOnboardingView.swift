@@ -165,7 +165,7 @@ struct SettingsAndLicenseView: View {
                     .frame(width: 28, height: 28)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Notch Player")
+                    Text("NotchThing")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(MagnetiteColor.textPrimary)
                     Text("Running · \(library.tracks.count) tracks")
@@ -401,7 +401,7 @@ struct SettingsAndLicenseView: View {
     }
 
     private var proPane: some View {
-        SettingsSection(title: "Notch Player Pro") {
+        SettingsSection(title: "NotchThing Pro") {
             SettingsGroupBox {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(licenseManager.isProUnlocked ? "Pro Active (Lifetime)" : "Unlimited tracks, folders, lyrics & mini-player")

@@ -6,6 +6,66 @@ func bottomNotchShape(_ radius: CGFloat) -> UnevenRoundedRectangle {
     UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
 }
 
+struct NotchEarShape: Shape {
+    var topEarRadius: CGFloat
+    var bottomRadius: CGFloat
+    var closeTop: Bool = true
+    var inset: CGFloat = 0
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(topEarRadius, bottomRadius) }
+        set { topEarRadius = newValue.first; bottomRadius = newValue.second }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height - inset
+        let ear = min(topEarRadius, w * 0.25, h * 0.45)
+        let br = min(bottomRadius, (w - ear * 2) * 0.5, max(0, h - ear))
+        let lx = ear + inset
+        let rx = w - ear - inset
+
+        var path = Path()
+        if ear > 0 {
+            path.move(to: CGPoint(x: inset, y: 0))
+            path.addCurve(
+                to: CGPoint(x: lx, y: ear),
+                control1: CGPoint(x: inset + ear * 0.62, y: 0),
+                control2: CGPoint(x: lx, y: ear * 0.35)
+            )
+        } else {
+            path.move(to: CGPoint(x: lx, y: 0))
+        }
+
+        path.addLine(to: CGPoint(x: lx, y: h - br))
+        path.addCurve(
+            to: CGPoint(x: lx + br, y: h),
+            control1: CGPoint(x: lx, y: h - br * 0.42),
+            control2: CGPoint(x: lx + br * 0.42, y: h)
+        )
+        path.addLine(to: CGPoint(x: rx - br, y: h))
+        path.addCurve(
+            to: CGPoint(x: rx, y: h - br),
+            control1: CGPoint(x: rx - br * 0.42, y: h),
+            control2: CGPoint(x: rx, y: h - br * 0.42)
+        )
+
+        if ear > 0 {
+            path.addLine(to: CGPoint(x: rx, y: ear))
+            path.addCurve(
+                to: CGPoint(x: w - inset, y: 0),
+                control1: CGPoint(x: rx, y: ear * 0.35),
+                control2: CGPoint(x: w - inset - ear * 0.62, y: 0)
+            )
+        } else {
+            path.addLine(to: CGPoint(x: rx, y: 0))
+        }
+
+        if closeTop { path.closeSubpath() }
+        return path
+    }
+}
+
 struct NotchAdChip: View {
     var body: some View {
         Text("AD")
@@ -79,7 +139,7 @@ struct NotchMicroBar: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                Text(playback.currentTrack?.source.rawValue ?? "Notch Player")
+                Text(playback.currentTrack?.source.rawValue ?? "NotchThing")
                     .font(MagnetiteFont.caption)
                     .foregroundStyle(MagnetiteColor.textMuted)
                 if playback.isAdPlaying {

@@ -349,7 +349,7 @@ extension AppCoordinator {
                 backing: .buffered,
                 defer: false
             )
-            win.title = "NotchPlayer Settings"
+            win.title = "NotchThing Settings"
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
             win.appearance = NSAppearance(named: .darkAqua)
@@ -368,7 +368,7 @@ extension AppCoordinator {
 
     private func setupMenuBar() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "Notch Music Player")
+        item.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "NotchThing")
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Open Library (⌘K)", action: #selector(menuOpenSpotlight), keyEquivalent: "k"))
         menu.addItem(NSMenuItem(title: "Paste URL from Clipboard (⌘⇧V)", action: #selector(menuPasteURL), keyEquivalent: "V"))

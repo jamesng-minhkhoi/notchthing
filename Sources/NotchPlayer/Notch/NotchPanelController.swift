@@ -239,7 +239,7 @@ final class NotchPanelController: NSObject {
             forKey: NotchSettingsKey.expandedWidth,
             fallback: NotchSettingsDefaults.expandedWidth
         ))
-        let width: CGFloat = max(470, expandedWidth + 40)
+        let width: CGFloat = max(490, expandedWidth + 60)
         let height: CGFloat = 310
 
         let style = NotchSettingsDefaults.string(forKey: NotchSettingsKey.notchStyle, fallback: NotchSettingsDefaults.notchStyle)

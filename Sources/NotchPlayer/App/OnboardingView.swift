@@ -111,7 +111,7 @@ struct OnboardingView: View {
                     .frame(width: 28, height: 28)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Notch Player")
+                    Text("NotchThing")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(MagnetiteColor.textPrimary)
                     Text("Quick Guide")
@@ -429,7 +429,7 @@ final class OnboardingWindowController {
                 backing: .buffered,
                 defer: false
             )
-            win.title = "Welcome to Notch Player"
+            win.title = "Welcome to NotchThing"
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
             win.appearance = NSAppearance(named: .darkAqua)

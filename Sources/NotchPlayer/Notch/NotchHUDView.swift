@@ -59,7 +59,7 @@ struct NotchHUDView: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(width: max(470, expandedWidth + 40), alignment: outerFrameAlignment)
+        .frame(width: max(490, expandedWidth + 60), alignment: outerFrameAlignment)
         .focusEffectDisabled()
         .onChange(of: windowState.isExpanded) { _, expanded in
             if !expanded && playback.activeSubView != .player {
@@ -142,9 +142,9 @@ struct NotchHUDView: View {
             .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
         }
         .padding(.top, MagnetiteSpace.s4)
-        .padding(.horizontal, MagnetiteSpace.s5)
+        .padding(.horizontal, MagnetiteSpace.s5 + 11)
         .padding(.bottom, 18)
-        .frame(width: expandedWidth)
+        .frame(width: expandedWidth + 22)
         .background {
             ZStack {
                 NotchHUDBackground(surfaceMaterial: surfaceMaterial)
@@ -158,14 +158,12 @@ struct NotchHUDView: View {
                 }
             }
         }
-        .clipShape(bottomNotchShape(MagnetiteRadius.hud))
+        .clipShape(NotchEarShape(topEarRadius: 11, bottomRadius: MagnetiteRadius.hud))
         .overlay {
             let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
             if rimWidth > 0 {
-                bottomNotchShape(MagnetiteRadius.hud)
-                    .strokeBorder(expandedRimColor, lineWidth: rimWidth)
-                    .padding(.top, -(rimWidth + 1))
-                    .clipped()
+                NotchEarShape(topEarRadius: 11, bottomRadius: MagnetiteRadius.hud, closeTop: false, inset: rimWidth / 2)
+                    .stroke(expandedRimColor, lineWidth: rimWidth)
             }
         }
         .offset(x: errorShakeOffset)
@@ -283,8 +281,9 @@ private extension NotchHUDView {
     }
 
     var collapsedNotch: some View {
+        let ear: CGFloat = 7
         let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
-        let shape = bottomNotchShape(cornerRadius)
+        let shape = NotchEarShape(topEarRadius: ear, bottomRadius: cornerRadius)
         return HStack(spacing: 10) {
             NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
                 .matchedGeometryEffect(id: "art", in: morphNS)
@@ -292,7 +291,7 @@ private extension NotchHUDView {
                 Spacer().frame(width: 112)
             } else {
                 if playback.isAdPlaying { NotchAdChip() }
-                Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "Notch Player")
+                Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "NotchThing")
                     .font(MagnetiteFont.rowSub)
                     .foregroundStyle(MagnetiteColor.textPrimary)
                     .lineLimit(1)
@@ -307,15 +306,14 @@ private extension NotchHUDView {
                 .matchedGeometryEffect(id: "eq", in: morphNS)
             }
         }
-        .padding(.horizontal, MagnetiteSpace.s3)
-        .frame(width: windowState.hasHardwareNotch ? nil : collapsedWidth, height: collapsedHeight)
+        .padding(.horizontal, MagnetiteSpace.s3 + ear)
+        .frame(width: windowState.hasHardwareNotch ? nil : collapsedWidth + ear * 2, height: collapsedHeight)
         .background(NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: false))
         .clipShape(shape)
         .overlay {
             if rimWidth > 0 {
-                shape.strokeBorder(collapsedRimColor, lineWidth: rimWidth)
-                    .padding(.top, -(rimWidth + 1))
-                    .clipped()
+                NotchEarShape(topEarRadius: ear, bottomRadius: cornerRadius, closeTop: false, inset: rimWidth / 2)
+                    .stroke(collapsedRimColor, lineWidth: rimWidth)
             }
         }
         .opacity(collapsedIdleOpacity)
@@ -332,7 +330,7 @@ private extension NotchHUDView {
             NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
                 .matchedGeometryEffect(id: "art", in: morphNS)
             if playback.isAdPlaying { NotchAdChip() }
-            Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "Notch Player")
+            Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "NotchThing")
                 .font(MagnetiteFont.rowSub)
                 .foregroundStyle(MagnetiteColor.textPrimary)
                 .lineLimit(1)

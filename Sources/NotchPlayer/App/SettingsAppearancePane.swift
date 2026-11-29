@@ -180,14 +180,14 @@ struct SettingsAppearancePane: View {
                 .lineLimit(1)
             if eqStyle != "off" { FourBarEqualizer(isPlaying: true, tint: eqTint) }
         }
-        .padding(.horizontal, 10)
-        .frame(width: collapsedWidth, height: collapsedHeight)
+        .padding(.horizontal, previewIsPill ? 10 : 17)
+        .frame(width: previewIsPill ? collapsedWidth : collapsedWidth + 14, height: collapsedHeight)
         .background(
             Group {
                 if previewIsPill {
                     RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
                 } else {
-                    bottomNotchShape(radius).fill(fill)
+                    NotchEarShape(topEarRadius: 7, bottomRadius: radius).fill(fill)
                 }
             }
         )
@@ -195,11 +195,9 @@ struct SettingsAppearancePane: View {
             if previewIsPill {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(rim, lineWidth: rimStyle == "none" ? 0 : 1)
-            } else {
-                bottomNotchShape(radius)
-                    .strokeBorder(rim, lineWidth: rimStyle == "none" ? 0 : 1)
-                    .padding(.top, -2)
-                    .clipped()
+            } else if rimStyle != "none" {
+                NotchEarShape(topEarRadius: 7, bottomRadius: radius, closeTop: false, inset: 0.5)
+                    .stroke(rim, lineWidth: 1)
             }
         }
         .padding(.top, previewIsPill ? pillTopOffset : 0)
@@ -240,15 +238,15 @@ struct SettingsAppearancePane: View {
                     Capsule(style: .continuous).fill(MagnetiteColor.textPrimary).frame(width: 78, height: 3.5)
                 }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 22)
         .padding(.vertical, 12)
-        .frame(width: expandedWidth * 0.72)
-        .background(bottomNotchShape(18).fill(fill))
+        .frame(width: expandedWidth * 0.72 + 18)
+        .background(NotchEarShape(topEarRadius: 9, bottomRadius: 18).fill(fill))
         .overlay {
-            bottomNotchShape(18)
-                .strokeBorder(rim, lineWidth: rimStyle == "none" ? 0 : 1)
-                .padding(.top, -2)
-                .clipped()
+            if rimStyle != "none" {
+                NotchEarShape(topEarRadius: 9, bottomRadius: 18, closeTop: false, inset: 0.5)
+                    .stroke(rim, lineWidth: 1)
+            }
         }
         .animation(MagnetiteMotion.primitive, value: expandedWidth)
     }

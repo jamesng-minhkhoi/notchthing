@@ -4,9 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-APP_NAME="NotchPlayer"
-DISPLAY_NAME="Notch Player"
-BUNDLE_ID="${BUNDLE_ID:-com.notchplayer.app}"
+APP_NAME="NotchThing"
+BIN_NAME="NotchPlayer"
+DISPLAY_NAME="NotchThing"
+BUNDLE_ID="${BUNDLE_ID:-com.notchthing.app}"
 VERSION="${VERSION:-1.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 ARCH="${ARCH:-arm64}"
@@ -18,7 +19,7 @@ DMG_PATH="$DIST_DIR/${APP_NAME}-${VERSION}-${ARCH}.dmg"
 
 echo "==> [1/5] Building release binary (${ARCH})..."
 swift build -c release --arch "$ARCH"
-BIN_PATH="$(swift build -c release --arch "$ARCH" --show-bin-path)/${APP_NAME}"
+BIN_PATH="$(swift build -c release --arch "$ARCH" --show-bin-path)/${BIN_NAME}"
 if [[ ! -f "$BIN_PATH" ]]; then
   echo "FAIL: Release binary not found at $BIN_PATH"
   exit 1
