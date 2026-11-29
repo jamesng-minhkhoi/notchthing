@@ -60,7 +60,6 @@ struct NotchDropOverlay: View {
 struct NotchMicroBar: View {
     let playback: PlaybackEngine
     let windowState: NotchWindowState
-    let onOpenSettings: () -> Void
     let onCollapse: () -> Void
 
     var body: some View {
@@ -90,14 +89,6 @@ struct NotchMicroBar: View {
                 }
             }
             Spacer()
-            Button(action: onOpenSettings) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(MagnetiteColor.textMuted)
-                    .frame(width: 22, height: 18)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open Settings")
             Button { windowState.isPinnedOpen.toggle() } label: {
                 Image(systemName: windowState.isPinnedOpen ? "pin.fill" : "pin")
                     .font(.system(size: 10, weight: .medium))

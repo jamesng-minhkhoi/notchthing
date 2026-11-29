@@ -43,7 +43,6 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             playback: playback,
             library: library,
             onOpenSpotlight: { [weak self] in self?.toggleSpotlight() },
-            onOpenSettings: { [weak self] in self?.openSettings() },
             onDetachMiniPlayer: { [weak self] in self?.detachMiniPlayer() },
             onHandleDroppedURLs: { [weak self] urls, folder in
                 Task { await self?.ingest(urls: urls, folder: folder) }
@@ -324,7 +323,7 @@ extension AppCoordinator {
                 onExportM3U: { [weak self] in self?.exportM3U() }
             )
             let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 740, height: 580),
+                contentRect: NSRect(x: 0, y: 0, width: 760, height: 600),
                 styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
@@ -333,10 +332,12 @@ extension AppCoordinator {
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
             win.appearance = NSAppearance(named: .darkAqua)
-            win.backgroundColor = NSColor(red: 18 / 255, green: 18 / 255, blue: 24 / 255, alpha: 1)
+            win.backgroundColor = NSColor(red: 13 / 255, green: 13 / 255, blue: 18 / 255, alpha: 1)
             win.isReleasedWhenClosed = false
             win.level = .floating
-            win.contentView = NSHostingView(rootView: view)
+            let hosting = NSHostingView(rootView: view)
+            hosting.safeAreaRegions = []
+            win.contentView = hosting
             win.center()
             settingsWindow = win
         }

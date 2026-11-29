@@ -97,7 +97,7 @@ struct SpotlightLibraryView: View {
 
     private var underlineTabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MagnetiteSpace.s4) {
+            HStack(spacing: 4) {
                 ForEach(tabs, id: \.self) { tab in
                     Button {
                         withAnimation(MagnetiteMotion.subviewSlide) { selectedTab = tab }
@@ -115,24 +115,31 @@ struct SpotlightLibraryView: View {
                                 Color.clear.frame(height: 1.5)
                             }
                         }
+                        .padding(.horizontal, 6)
+                        .padding(.top, MagnetiteSpace.s2)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
+                    .focusEffectDisabled()
                 }
                 if library.isPro {
                     Button { showNewFolder.toggle() } label: {
                         Image(systemName: "folder.badge.plus")
                             .font(.system(size: 12))
                             .foregroundStyle(MagnetiteColor.textSecondary)
+                            .padding(.horizontal, 6)
+                            .padding(.top, MagnetiteSpace.s2)
                             .padding(.bottom, 6)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
+                    .focusEffectDisabled()
                     .popover(isPresented: $showNewFolder, arrowEdge: .bottom) {
                         newFolderPopover
                     }
                 }
             }
-            .padding(.horizontal, MagnetiteSpace.s4)
-            .padding(.top, MagnetiteSpace.s2)
+            .padding(.horizontal, MagnetiteSpace.s3)
         }
         .overlay(alignment: .bottom) { Rectangle().fill(MagnetiteColor.borderDivider).frame(height: 0.5) }
     }

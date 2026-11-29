@@ -2,28 +2,41 @@ import ServiceManagement
 import SwiftUI
 
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case appearance = "Appearance"
-    case behavior = "Behavior & Gestures"
-    case display = "Display & Position"
-    case backup = "Library & Backup"
-    case pro = "Pro License"
+    case appearance = "Interface"
+    case behavior = "Behavior"
+    case display = "Display"
+    case backup = "Library"
+    case pro = "Pro"
 
     var id: String { rawValue }
 
+    var keywords: String {
+        switch self {
+        case .appearance: return "interface appearance notch pill style width height radius material oled glass outline equalizer idle"
+        case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror"
+        case .display: return "display monitor cursor alignment fullscreen"
+        case .backup: return "library backup export json m3u"
+        case .pro: return "pro license key unlock"
+        }
+    }
+
     var icon: String {
         switch self {
-        case .appearance: return "sparkles"
+        case .appearance: return "uiwindow.split.2x1"
         case .behavior: return "bolt.fill"
         case .display: return "display"
-        case .backup: return "externaldrive"
+        case .backup: return "externaldrive.fill"
         case .pro: return "star.fill"
         }
     }
 
-    var heading: String {
+    var gradientColors: [Color] {
         switch self {
-        case .appearance: return "Appearance & Notch Style"
-        default: return rawValue
+        case .appearance: return [Color(red: 64 / 255, green: 68 / 255, blue: 86 / 255), Color(red: 34 / 255, green: 36 / 255, blue: 48 / 255)]
+        case .behavior: return [Color(red: 251 / 255, green: 146 / 255, blue: 60 / 255), Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)]
+        case .display: return [Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255), Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)]
+        case .backup: return [Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255), Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255)]
+        case .pro: return [Color(red: 232 / 255, green: 121 / 255, blue: 249 / 255), Color(red: 192 / 255, green: 38 / 255, blue: 211 / 255)]
         }
     }
 }
@@ -46,169 +59,297 @@ struct SettingsAndLicenseView: View {
     @AppStorage(NotchSettingsKey.hideInFullScreen) private var hideInFullScreen = NotchSettingsDefaults.hideInFullScreen
 
     @State private var selectedCategory: SettingsCategory = .appearance
+    @State private var hoveredCategory: SettingsCategory?
+    @State private var history: [SettingsCategory] = [.appearance]
+    @State private var historyIndex = 0
+    @State private var searchText = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var licenseInput = ""
     @State private var licenseFeedback: String?
+    @Namespace private var sidebarNS
+
+    private var paneTransition: AnyTransition {
+        guard !MagnetiteMotion.reduceMotion else { return .opacity }
+        return .modifier(
+            active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.985),
+            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
+        )
+    }
+
+    private var titleSwapTransition: AnyTransition {
+        guard !MagnetiteMotion.reduceMotion else { return .opacity }
+        return .modifier(
+            active: BlurDissolveModifier(opacity: 0, blur: 3, scale: 0.96),
+            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
+        )
+    }
+
+    private var filteredCategories: [SettingsCategory] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !q.isEmpty else { return SettingsCategory.allCases }
+        return SettingsCategory.allCases.filter { $0.keywords.contains(q) }
+    }
 
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Divider().overlay(Color.white.opacity(0.07))
             detailPane
         }
-        .frame(width: 740, height: 580)
-        .background(Color(red: 18 / 255, green: 18 / 255, blue: 24 / 255))
+        .frame(width: 760, height: 600)
+        .background(Color(red: 13 / 255, green: 13 / 255, blue: 18 / 255))
+        .ignoresSafeArea(.container, edges: .top)
         .preferredColorScheme(.dark)
+        .focusEffectDisabled()
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
+        .onChange(of: searchText) { _, _ in
+            if let first = filteredCategories.first, !filteredCategories.contains(selectedCategory) {
+                navigate(to: first)
+            }
+        }
+    }
+
+    private func navigate(to category: SettingsCategory) {
+        guard category != selectedCategory else { return }
+        if historyIndex < history.count - 1 {
+            history.removeSubrange((historyIndex + 1)...)
+        }
+        history.append(category)
+        historyIndex = history.count - 1
+        withAnimation(MagnetiteMotion.subviewSlide) { selectedCategory = category }
+    }
+
+    private func stepHistory(_ delta: Int) {
+        let next = historyIndex + delta
+        guard history.indices.contains(next) else { return }
+        historyIndex = next
+        withAnimation(MagnetiteMotion.subviewSlide) { selectedCategory = history[next] }
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(SettingsCategory.allCases) { category in
-                let isSelected = selectedCategory == category
-                Button {
-                    withAnimation(MagnetiteMotion.primitive) { selectedCategory = category }
-                } label: {
-                    HStack(spacing: 9) {
-                        Image(systemName: category.icon)
-                            .font(.system(size: 12, weight: .medium))
-                            .frame(width: 16)
-                            .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
-                        Text(category.rawValue)
-                            .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
-                            .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
-                        Spacer()
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
+                TextField("Search Settings", text: $searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .focusEffectDisabled()
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(MagnetiteColor.textMuted)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(isSelected ? Color.white.opacity(0.11) : .clear)
-                    )
+                    .buttonStyle(.plain)
+                    .focusEffectDisabled()
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6.5)
+            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.065)))
+
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(LinearGradient(
+                        colors: [Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255), Color(red: 236 / 255, green: 72 / 255, blue: 153 / 255)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                    .overlay(
+                        Image(systemName: "waveform")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                    )
+                    .frame(width: 28, height: 28)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Notch Player")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textPrimary)
+                    Text("Running · \(library.tracks.count) tracks")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(MagnetiteColor.textSecondary)
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(filteredCategories) { category in
+                    sidebarItem(category)
+                    if category == .display && searchText.isEmpty {
+                        Spacer().frame(height: 10)
+                    }
+                }
+            }
+
             Spacer()
-            HStack {
-                Text("Notch Player")
-                Spacer()
-                Text("\(library.tracks.count) tracks")
-            }
-            .font(MagnetiteFont.caption)
-            .foregroundStyle(MagnetiteColor.textMuted)
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-            .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 0.5) }
         }
+        .padding(.top, 44)
         .padding(.horizontal, 10)
-        .padding(.vertical, 14)
-        .frame(width: 194)
-        .background(Color(red: 13 / 255, green: 13 / 255, blue: 18 / 255))
+        .padding(.bottom, 14)
+        .frame(width: 208)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color(red: 17 / 255, green: 17 / 255, blue: 23 / 255))
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Color.white.opacity(0.07)).frame(width: 0.75)
+        }
+    }
+
+    private func sidebarItem(_ category: SettingsCategory) -> some View {
+        let isSelected = selectedCategory == category
+        let isHovered = hoveredCategory == category
+        return Button { navigate(to: category) } label: {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(LinearGradient(colors: category.gradientColors, startPoint: .top, endPoint: .bottom))
+                    .overlay(
+                        Image(systemName: category.icon)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                    )
+                    .frame(width: 22, height: 22)
+                Text(category.rawValue)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                    .lineLimit(1)
+                Spacer()
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(0.10))
+                        .matchedGeometryEffect(id: "settingsSidebarPill", in: sidebarNS)
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(0.045))
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
+        .focusEffectDisabled()
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.14)) {
+                hoveredCategory = hovering ? category : (hoveredCategory == category ? nil : hoveredCategory)
+            }
+        }
     }
 
     private var detailPane: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(selectedCategory.heading)
+            HStack(spacing: 12) {
+                HStack(spacing: 0) {
+                    Button { stepHistory(-1) } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(historyIndex > 0 ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
+                            .frame(width: 28, height: 26)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(historyIndex == 0)
+                    .focusEffectDisabled()
+
+                    Rectangle().fill(Color.white.opacity(0.08)).frame(width: 0.75, height: 14)
+
+                    Button { stepHistory(1) } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(historyIndex < history.count - 1 ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
+                            .frame(width: 28, height: 26)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(historyIndex >= history.count - 1)
+                    .focusEffectDisabled()
+                }
+                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.06)))
+                .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
+
+                Text(selectedCategory.rawValue)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(MagnetiteColor.textPrimary)
+                    .id(selectedCategory)
+                    .transition(titleSwapTransition)
+
                 Spacer()
+
                 if selectedCategory == .appearance {
-                    SoftPillButton(title: "Reset Defaults") {
+                    SoftPillButton(title: "Reset") {
                         NotchSettingsDefaults.resetAppearance()
                     }
+                    .focusEffectDisabled()
+                    .transition(.opacity)
                 }
             }
             .padding(.horizontal, 22)
-            .padding(.vertical, 14)
+            .padding(.top, 16)
+            .padding(.bottom, 12)
             .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 0.5) }
 
             ScrollView(.vertical, showsIndicators: true) {
-                VStack(alignment: .leading, spacing: 16) {
+                ZStack(alignment: .topLeading) {
                     switch selectedCategory {
-                    case .appearance:
-                        SettingsAppearancePane()
-                    case .behavior:
-                        behaviorPane
-                    case .display:
-                        displayPane
-                    case .backup:
-                        backupPane
-                    case .pro:
-                        proPane
+                    case .appearance: SettingsAppearancePane().transition(paneTransition)
+                    case .behavior: behaviorPane.transition(paneTransition)
+                    case .display: displayPane.transition(paneTransition)
+                    case .backup: backupPane.transition(paneTransition)
+                    case .pro: proPane.transition(paneTransition)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.horizontal, 22)
-                .padding(.vertical, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 22)
             }
+            .clipped()
         }
     }
 
     private var behaviorPane: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SettingsSection(title: "Notch Interaction Timing") {
+        VStack(alignment: .leading, spacing: 20) {
+            SettingsSection(title: "Interaction") {
                 SettingsGroupBox {
-                    SettingsRow(
-                        title: "Expand Notch on Hover",
-                        subtitle: "Turn off to require clicking the notch to open"
-                    ) {
-                        Toggle("", isOn: $hoverToExpand).labelsHidden().toggleStyle(.switch)
+                    SettingsRow(title: "Expand on hover", subtitle: "Off requires clicking to open") {
+                        Toggle("", isOn: $hoverToExpand).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
-                    SettingsSliderRow(
-                        title: "Hover Expand Delay",
-                        subtitle: "Prevents accidental opens when crossing the menu bar",
-                        value: $hoverDelayMs,
-                        range: 80...600,
-                        step: 20,
-                        unit: "ms"
-                    )
-                    SettingsSliderRow(
-                        title: "Collapse Grace Delay",
-                        subtitle: "Wait time after cursor leaves HUD before collapsing",
-                        value: $collapseDelayMs,
-                        range: 120...800,
-                        step: 20,
-                        unit: "ms"
-                    )
-                    SettingsRow(
-                        title: "Two-Finger Swipe to Skip",
-                        subtitle: "Swipe left/right on expanded HUD to skip tracks"
-                    ) {
-                        Toggle("", isOn: $twoFingerSwipe).labelsHidden().toggleStyle(.switch)
+                    SettingsSliderRow(title: "Hover delay", value: $hoverDelayMs, range: 80...600, step: 20, unit: "ms")
+                    SettingsSliderRow(title: "Collapse grace", value: $collapseDelayMs, range: 120...800, step: 20, unit: "ms")
+                    SettingsRow(title: "Two-finger swipe to skip", isLast: true) {
+                        Toggle("", isOn: $twoFingerSwipe).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
                 }
             }
 
-            SettingsSection(title: "System & Spotlight") {
+            SettingsSection(title: "System") {
                 SettingsGroupBox {
-                    SettingsRow(
-                        title: "Launch at Login",
-                        subtitle: "Start Notch Player automatically with macOS"
-                    ) {
+                    SettingsRow(title: "Launch at login") {
                         Toggle("", isOn: $launchAtLogin)
                             .labelsHidden()
                             .toggleStyle(.switch)
+                            .focusEffectDisabled()
                             .onChange(of: launchAtLogin) { _, enabled in
                                 if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
                             }
                     }
-                    SettingsRow(
-                        title: "Close Spotlight on Outside Click",
-                        subtitle: "Dismiss ⌘K overlay when clicking another window"
-                    ) {
-                        Toggle("", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.switch)
+                    SettingsRow(title: "Close Spotlight on outside click") {
+                        Toggle("", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
-                    SettingsRow(
-                        title: "Mirror System Now Playing",
-                        subtitle: "Show Apple Music, Spotify, or browser media when idle"
-                    ) {
-                        Toggle("", isOn: $mirrorExternal).labelsHidden().toggleStyle(.switch)
+                    SettingsRow(title: "Mirror system Now Playing") {
+                        Toggle("", isOn: $mirrorExternal).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
-                    SettingsRow(
-                        title: "Anonymous Error Telemetry",
-                        subtitle: "Share non-identifying crash & source diagnostics (no PII)"
-                    ) {
-                        Toggle("", isOn: $telemetryOptIn).labelsHidden().toggleStyle(.switch)
+                    SettingsRow(title: "Anonymous diagnostics", isLast: true) {
+                        Toggle("", isOn: $telemetryOptIn).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
                 }
             }
@@ -216,31 +357,28 @@ struct SettingsAndLicenseView: View {
     }
 
     private var displayPane: some View {
-        SettingsSection(title: "Multi-Display & Full-Screen") {
+        SettingsSection(
+            title: "Monitor & Placement",
+            footnote: "Pill alignment applies when using Floating Pill style."
+        ) {
             SettingsGroupBox {
-                SettingsRow(
-                    title: "Display Placement",
-                    subtitle: "Choose which monitor hosts the notch player"
-                ) {
-                    SettingsSegmentedControl(
-                        selection: $displayPlacement,
-                        options: [("primary", "Primary"), ("cursor", "Follow Cursor"), ("builtin", "Built-in")]
-                    )
-                }
-                SettingsRow(
-                    title: "Horizontal Alignment (Pill)",
-                    subtitle: "Pin floating pill to left, center, or right of menu bar"
-                ) {
-                    SettingsSegmentedControl(
+                SettingsMenuRow(
+                    title: "Active display",
+                    selection: $displayPlacement,
+                    options: [("primary", "Primary"), ("cursor", "Follow cursor"), ("builtin", "Built-in")]
+                )
+                SettingsRow(title: "Pill alignment") {
+                    SettingsIconSegmentedControl(
                         selection: $pillAlignment,
-                        options: [("left", "Left"), ("center", "Center"), ("right", "Right")]
+                        options: [
+                            ("left", "Left", "sidebar.left"),
+                            ("center", "Center", "rectangle.center.inset.filled"),
+                            ("right", "Right", "sidebar.right")
+                        ]
                     )
                 }
-                SettingsRow(
-                    title: "Hide in Full-Screen Apps",
-                    subtitle: "Step aside automatically during full-screen video or games"
-                ) {
-                    Toggle("", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.switch)
+                SettingsRow(title: "Hide in full-screen", isLast: true) {
+                    Toggle("", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                 }
             }
         }
@@ -250,15 +388,12 @@ struct SettingsAndLicenseView: View {
     }
 
     private var backupPane: some View {
-        SettingsSection(title: "Library Portability") {
+        SettingsSection(title: "Portability") {
             SettingsGroupBox {
-                SettingsRow(
-                    title: "Export Stash & Playlists",
-                    subtitle: "Save your \(library.tracks.count) tracks, folders, tags, and custom order."
-                ) {
+                SettingsRow(title: "Export library", subtitle: "\(library.tracks.count) tracks, folders & custom order", isLast: true) {
                     HStack(spacing: 8) {
-                        PrimaryPillButton(title: "Export JSON", action: onExportJSON)
-                        SoftPillButton(title: "Export M3U", action: onExportM3U)
+                        PrimaryPillButton(title: "JSON", action: onExportJSON).focusEffectDisabled()
+                        SoftPillButton(title: "M3U", action: onExportM3U).focusEffectDisabled()
                     }
                 }
             }
@@ -266,35 +401,36 @@ struct SettingsAndLicenseView: View {
     }
 
     private var proPane: some View {
-        SettingsSection(title: "License") {
+        SettingsSection(title: "Notch Player Pro") {
             SettingsGroupBox {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(licenseManager.isProUnlocked
-                         ? "Pro Active (Lifetime)"
-                         : "Unlock Pro — Unlimited Tracks, Folders, Tags, Lyrics & Mini-Player")
-                        .font(MagnetiteFont.trackTitle)
+                    Text(licenseManager.isProUnlocked ? "Pro Active (Lifetime)" : "Unlimited tracks, folders, lyrics & mini-player")
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(MagnetiteColor.textPrimary)
                     HStack(spacing: 8) {
                         TextField("NMP-XXXX-XXXX-XXXX", text: $licenseInput)
                             .textFieldStyle(.roundedBorder)
+                            .focusEffectDisabled()
                         PrimaryPillButton(title: "Activate") {
                             if licenseManager.activate(key: licenseInput) {
                                 library.setPro(true)
                                 licenseFeedback = "Pro activated."
                             } else {
-                                licenseFeedback = "Invalid key (expected NMP-...)."
+                                licenseFeedback = "Invalid key."
                             }
                         }
+                        .focusEffectDisabled()
                     }
                     if licenseManager.isProUnlocked {
                         SoftPillButton(title: "Deactivate This Mac") {
                             licenseManager.deactivate()
                             library.setPro(false)
-                            licenseFeedback = "Deactivated (existing tracks remain readable)."
+                            licenseFeedback = "Deactivated."
                         }
+                        .focusEffectDisabled()
                     }
                     if let licenseFeedback {
-                        Text(licenseFeedback).font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
+                        Text(licenseFeedback).font(.system(size: 11.5)).foregroundStyle(MagnetiteColor.textSecondary)
                     }
                 }
                 .padding(14)

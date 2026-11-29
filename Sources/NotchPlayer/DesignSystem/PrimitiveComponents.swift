@@ -194,28 +194,32 @@ struct NotchArtworkTile: View {
     var artworkURLString: String?
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color(red: 20 / 255, green: 20 / 255, blue: 24 / 255))
-            if let str = artworkURLString, let url = URL(string: str) {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        fallbackIcon
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        Color(red: 20 / 255, green: 20 / 255, blue: 24 / 255)
+            .overlay {
+                if let str = artworkURLString, let url = URL(string: str) {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: size, height: size)
+                                .clipped()
+                        } else {
+                            fallbackIcon
+                        }
                     }
+                } else {
+                    fallbackIcon
                 }
-            } else {
-                fallbackIcon
             }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .inset(by: 0.5)
-                .stroke(Color.white.opacity(0.14), lineWidth: 1)
-        )
+            .frame(width: size, height: size)
+            .clipShape(shape)
+            .overlay(
+                shape
+                    .inset(by: 0.5)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+            )
     }
 
     private var fallbackIcon: some View {

@@ -16,59 +16,82 @@ struct SettingsAppearancePane: View {
 
     private var previewIsPill: Bool { notchStyle == "pill" }
 
+    private var previewTransition: AnyTransition {
+        guard !MagnetiteMotion.reduceMotion else { return .opacity }
+        return .modifier(
+            active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.96),
+            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
+        )
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 20) {
             livePreviewCard
 
-            SettingsSection(title: "Collapsed Form Factor") {
-                HStack(spacing: 10) {
-                    formFactorCard(id: "auto", label: "Auto")
-                    formFactorCard(id: "notch", label: "Notch")
-                    formFactorCard(id: "pill", label: "Floating Pill")
+            SettingsSection(title: "Notch & Surface") {
+                SettingsGroupBox {
+                    HStack(alignment: .top, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Collapsed style")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(MagnetiteColor.textSecondary)
+                            HStack(alignment: .top, spacing: 10) {
+                                styleThumb(id: "auto", label: "Auto")
+                                styleThumb(id: "notch", label: "Notch")
+                                styleThumb(id: "pill", label: "Pill")
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Rectangle()
+                            .fill(Color.white.opacity(0.08))
+                            .frame(width: 0.75, height: 74)
+                            .padding(.top, 16)
+                        Spacer(minLength: 4)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Surface")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(MagnetiteColor.textSecondary)
+                            HStack(alignment: .top, spacing: 10) {
+                                surfaceThumb(id: "oled", label: "OLED")
+                                surfaceThumb(id: "glass", label: "Glass")
+                                surfaceThumb(id: "frosted", label: "Smoked")
+                            }
+                        }
+                    }
+                    .padding(14)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 0.5).padding(.leading, 14)
+                    }
+
+                    SettingsMenuRow(
+                        title: "Border outline",
+                        selection: $rimStyle,
+                        options: [("none", "None"), ("subtle", "Subtle"), ("crisp", "Crisp")]
+                    )
+                    SettingsMenuRow(
+                        title: "Equalizer",
+                        selection: $eqStyle,
+                        options: [("mono", "Silver Mist"), ("tinted", "Album Tint"), ("off", "Hidden")]
+                    )
+                    SettingsMenuRow(
+                        title: "When paused",
+                        selection: $idleMode,
+                        options: [("show", "Always show"), ("dim", "Dim softly"), ("hide", "Auto-hide")],
+                        isLast: true
+                    )
                 }
             }
 
-            SettingsSection(title: "Geometry & Dimensions") {
+            SettingsSection(title: "Dimensions") {
                 SettingsGroupBox {
-                    SettingsSliderRow(
-                        title: "Collapsed Width",
-                        subtitle: "Adjust wing width for track title visibility",
-                        value: $collapsedWidth,
-                        range: 150...270,
-                        step: 2,
-                        unit: "pt"
-                    )
-                    SettingsSliderRow(
-                        title: "Collapsed Height",
-                        subtitle: "Match your menu bar height or go compact",
-                        value: $collapsedHeight,
-                        range: 24...38,
-                        step: 1,
-                        unit: "pt"
-                    )
-                    SettingsSliderRow(
-                        title: "Corner Roundness",
-                        subtitle: "Bottom corners (Notch) or full radius (Pill)",
-                        value: $cornerRadius,
-                        range: 8...22,
-                        step: 1,
-                        unit: "pt"
-                    )
+                    SettingsSliderRow(title: "Collapsed width", value: $collapsedWidth, range: 150...270, step: 2, unit: "pt")
+                    SettingsSliderRow(title: "Collapsed height", value: $collapsedHeight, range: 24...38, step: 1, unit: "pt")
+                    SettingsSliderRow(title: "Corner roundness", value: $cornerRadius, range: 8...22, step: 1, unit: "pt")
                     if previewIsPill {
-                        SettingsSliderRow(
-                            title: "Top Floating Offset",
-                            subtitle: "Vertical gap below the top of the screen",
-                            value: $pillTopOffset,
-                            range: 2...14,
-                            step: 1,
-                            unit: "pt"
-                        )
+                        SettingsSliderRow(title: "Top offset", value: $pillTopOffset, range: 2...14, step: 1, unit: "pt")
                     }
-                    SettingsRow(
-                        title: "Expanded HUD Width",
-                        subtitle: "Player stage width when open"
-                    ) {
-                        SettingsSegmentedControl(
+                    SettingsRow(title: "Expanded HUD", isLast: true) {
+                        SettingsIconSegmentedControl(
                             selection: Binding(
                                 get: { Int(expandedWidth) },
                                 set: {
@@ -76,48 +99,11 @@ struct SettingsAppearancePane: View {
                                     notifyLayoutChanged()
                                 }
                             ),
-                            options: [(370, "Compact"), (410, "Standard"), (450, "Wide")]
-                        )
-                    }
-                }
-            }
-
-            SettingsSection(title: "Surface, Outline & Visualizer") {
-                SettingsGroupBox {
-                    SettingsRow(
-                        title: "Surface Material",
-                        subtitle: "OLED blends into hardware notch; Glass adds depth"
-                    ) {
-                        SettingsSegmentedControl(
-                            selection: $surfaceMaterial,
-                            options: [("oled", "OLED"), ("glass", "Magnetite"), ("frosted", "Smoked")]
-                        )
-                    }
-                    SettingsRow(
-                        title: "Border Rim Outline",
-                        subtitle: "Subtle specular edge around notch/pill"
-                    ) {
-                        SettingsSegmentedControl(
-                            selection: $rimStyle,
-                            options: [("none", "None"), ("subtle", "Subtle"), ("crisp", "Crisp")]
-                        )
-                    }
-                    SettingsRow(
-                        title: "Equalizer Visualizer",
-                        subtitle: "Live 4-bar waveform in collapsed & expanded HUD"
-                    ) {
-                        SettingsSegmentedControl(
-                            selection: $eqStyle,
-                            options: [("mono", "Silver Mist"), ("tinted", "Album Tint"), ("off", "Hidden")]
-                        )
-                    }
-                    SettingsRow(
-                        title: "When Paused / Idle",
-                        subtitle: "Keep visible, dim softly, or auto-hide until hovered"
-                    ) {
-                        SettingsSegmentedControl(
-                            selection: $idleMode,
-                            options: [("show", "Always"), ("dim", "Dim"), ("hide", "Auto-Hide")]
+                            options: [
+                                (370, "Compact", "rectangle.compress.vertical"),
+                                (410, "Standard", "rectangle"),
+                                (450, "Wide", "rectangle.expand.vertical")
+                            ]
                         )
                     }
                 }
@@ -133,47 +119,48 @@ struct SettingsAppearancePane: View {
     private var livePreviewCard: some View {
         ZStack(alignment: .top) {
             LinearGradient(
-                colors: [Color(red: 22 / 255, green: 24 / 255, blue: 33 / 255), Color(red: 16 / 255, green: 17 / 255, blue: 22 / 255)],
+                colors: [Color(red: 19 / 255, green: 21 / 255, blue: 31 / 255), Color(red: 13 / 255, green: 14 / 255, blue: 20 / 255)],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            Rectangle()
-                .fill(Color.black.opacity(0.42))
-                .frame(height: 22)
-                .overlay(alignment: .leading) {
-                    Text("Finder   File   Edit")
-                        .font(.system(size: 9.5, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.35))
-                        .padding(.leading, 10)
-                }
+            Rectangle().fill(Color.black.opacity(0.38)).frame(height: 22)
 
-            if previewExpanded {
-                expandedPreviewSample
-            } else {
-                collapsedPreviewSample
+            ZStack(alignment: .top) {
+                if previewExpanded {
+                    expandedPreviewSample
+                        .transition(previewTransition)
+                } else {
+                    collapsedPreviewSample
+                        .transition(previewTransition)
+                }
             }
+            .animation(MagnetiteMotion.subviewSlide, value: previewExpanded)
 
             VStack {
                 Spacer()
                 HStack {
-                    Text(previewSpecSummary)
+                    Text(previewExpanded
+                         ? "\(Int(expandedWidth))pt · \(surfaceMaterial)"
+                         : "\(Int(collapsedWidth))×\(Int(collapsedHeight))pt · r\(Int(cornerRadius))")
                         .font(MagnetiteFont.timestamp)
                         .foregroundStyle(MagnetiteColor.textMuted)
+                        .contentTransition(.numericText())
+                        .animation(MagnetiteMotion.snap, value: collapsedWidth)
+                        .animation(MagnetiteMotion.snap, value: collapsedHeight)
+                        .animation(MagnetiteMotion.snap, value: cornerRadius)
+                        .animation(MagnetiteMotion.snap, value: expandedWidth)
                     Spacer()
-                    SettingsSegmentedControl(
-                        selection: $previewExpanded,
-                        options: [(false, "Collapsed"), (true, "Expanded")]
-                    )
+                    SettingsPillToggle(selection: $previewExpanded, leftLabel: "Collapsed", rightLabel: "Expanded")
                 }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 9)
             }
         }
-        .frame(height: 146)
+        .frame(height: 140)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
         )
     }
 
@@ -191,9 +178,7 @@ struct SettingsAppearancePane: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(MagnetiteColor.textPrimary)
                 .lineLimit(1)
-            if eqStyle != "off" {
-                FourBarEqualizer(isPlaying: true, tint: eqTint)
-            }
+            if eqStyle != "off" { FourBarEqualizer(isPlaying: true, tint: eqTint) }
         }
         .padding(.horizontal, 10)
         .frame(width: collapsedWidth, height: collapsedHeight)
@@ -246,9 +231,7 @@ struct SettingsAppearancePane: View {
                         .foregroundStyle(MagnetiteColor.textSecondary)
                 }
                 Spacer()
-                if eqStyle != "off" {
-                    FourBarEqualizer(isPlaying: true, tint: eqTint)
-                }
+                if eqStyle != "off" { FourBarEqualizer(isPlaying: true, tint: eqTint) }
             }
             Capsule(style: .continuous)
                 .fill(Color.white.opacity(0.14))
@@ -270,163 +253,96 @@ struct SettingsAppearancePane: View {
         .animation(MagnetiteMotion.primitive, value: expandedWidth)
     }
 
-    private var previewSpecSummary: String {
-        if previewExpanded {
-            return "Expanded · \(Int(expandedWidth))pt · \(surfaceMaterial) · rim=\(rimStyle)"
-        }
-        return "\(previewIsPill ? "Pill" : "Notch") · \(Int(collapsedWidth))×\(Int(collapsedHeight))pt · r=\(Int(cornerRadius))"
-    }
-
-    private func formFactorCard(id: String, label: String) -> some View {
+    private func styleThumb(id: String, label: String) -> some View {
         let isSelected = notchStyle == id
         return Button {
             withAnimation(MagnetiteMotion.primitive) { notchStyle = id }
         } label: {
-            VStack(spacing: 7) {
+            VStack(spacing: 6) {
                 ZStack(alignment: .top) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color(red: 20 / 255, green: 21 / 255, blue: 28 / 255))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                        )
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color(red: 28 / 255, green: 52 / 255, blue: 92 / 255), Color(red: 14 / 255, green: 26 / 255, blue: 52 / 255)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
                     if id == "notch" {
                         bottomNotchShape(5)
                             .fill(Color.black)
-                            .overlay(bottomNotchShape(5).strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75))
-                            .frame(width: 44, height: 11)
+                            .overlay(bottomNotchShape(5).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75))
+                            .frame(width: 38, height: 12)
                     } else if id == "pill" {
                         Capsule(style: .continuous)
                             .fill(Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255))
-                            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75))
-                            .frame(width: 50, height: 11)
-                            .padding(.top, 5)
+                            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75))
+                            .frame(width: 44, height: 12)
+                            .padding(.top, 8)
                     } else {
-                        Text("Auto")
-                            .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(MagnetiteColor.textSecondary)
-                            .padding(.top, 12)
+                        Image(systemName: "macbook")
+                            .font(.system(size: 16, weight: .light))
+                            .foregroundStyle(.white.opacity(0.9))
+                            .padding(.top, 14)
                     }
                 }
-                .frame(height: 36)
+                .frame(width: 60, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(isSelected ? Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255) : Color.white.opacity(0.10), lineWidth: isSelected ? 2 : 1)
+                )
+
                 Text(label)
-                    .font(MagnetiteFont.rowSub.weight(isSelected ? .semibold : .medium))
+                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
             }
-            .padding(9)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? Color.white.opacity(0.09) : Color.white.opacity(0.03))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(isSelected ? Color.white.opacity(0.45) : Color.white.opacity(0.08), lineWidth: 1)
-            )
+            .frame(width: 60)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
+        .focusEffectDisabled()
     }
-}
 
-struct SettingsSection<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased())
-                .font(.system(size: 10.5, weight: .semibold))
-                .tracking(0.5)
-                .foregroundStyle(MagnetiteColor.textMuted)
-                .padding(.leading, 2)
-            content()
+    private func surfaceThumb(id: String, label: String) -> some View {
+        let isSelected = surfaceMaterial == id
+        let circleFill: Color = switch id {
+        case "glass": Color(red: 18 / 255, green: 20 / 255, blue: 28 / 255).opacity(0.88)
+        case "frosted": Color(red: 46 / 255, green: 50 / 255, blue: 64 / 255).opacity(0.76)
+        default: Color.black
         }
-    }
-}
 
-struct SettingsGroupBox<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(spacing: 0) {
-            content()
-        }
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.035)))
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-    }
-}
-
-struct SettingsRow<Control: View>: View {
-    let title: String
-    let subtitle: String
-    @ViewBuilder let control: () -> Control
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(MagnetiteFont.rowTitle).foregroundStyle(MagnetiteColor.textPrimary)
-                Text(subtitle).font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
-            }
-            Spacer(minLength: 8)
-            control()
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.white.opacity(0.055)).frame(height: 0.5)
-        }
-    }
-}
-
-struct SettingsSliderRow: View {
-    let title: String
-    let subtitle: String
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    let unit: String
-
-    var body: some View {
-        SettingsRow(title: title, subtitle: subtitle) {
-            HStack(spacing: 8) {
-                Slider(value: $value, in: range, step: step)
-                    .frame(width: 124)
-                    .tint(MagnetiteColor.textPrimary)
-                Text("\(Int(value)) \(unit)")
-                    .font(MagnetiteFont.timestamp)
-                    .foregroundStyle(MagnetiteColor.textSecondary)
-                    .frame(width: 46, alignment: .trailing)
-            }
-        }
-    }
-}
-
-struct SettingsSegmentedControl<T: Hashable>: View {
-    @Binding var selection: T
-    let options: [(T, String)]
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options, id: \.0) { value, label in
-                let isSelected = selection == value
-                Button {
-                    withAnimation(MagnetiteMotion.primitive) { selection = value }
-                } label: {
-                    Text(label)
-                        .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4.5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(isSelected ? Color.white.opacity(0.14) : .clear)
-                        )
+        return Button {
+            withAnimation(MagnetiteMotion.primitive) { surfaceMaterial = id }
+        } label: {
+            VStack(spacing: 6) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color(red: 28 / 255, green: 52 / 255, blue: 92 / 255), Color(red: 14 / 255, green: 26 / 255, blue: 52 / 255)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                    Circle()
+                        .fill(circleFill)
+                        .overlay(Circle().strokeBorder(Color.white.opacity(id == "oled" ? 0.14 : 0.28), lineWidth: 1))
+                        .frame(width: 30, height: 30)
                 }
-                .buttonStyle(.plain)
+                .frame(width: 60, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(isSelected ? Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255) : Color.white.opacity(0.10), lineWidth: isSelected ? 2 : 1)
+                )
+
+                Text(label)
+                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
             }
+            .frame(width: 60)
         }
-        .padding(2)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.35)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
+        .focusEffectDisabled()
     }
 }

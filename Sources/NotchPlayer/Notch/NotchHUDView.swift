@@ -5,7 +5,6 @@ struct NotchHUDView: View {
     let playback: PlaybackEngine
     let library: LibraryStore
     let onOpenSpotlight: () -> Void
-    let onOpenSettings: () -> Void
     let onDetachMiniPlayer: () -> Void
     let onHandleDroppedURLs: @MainActor @Sendable ([URL], String) -> Void
     let onDropStarted: @MainActor @Sendable (String) -> Void
@@ -95,7 +94,6 @@ struct NotchHUDView: View {
             NotchMicroBar(
                 playback: playback,
                 windowState: windowState,
-                onOpenSettings: onOpenSettings,
                 onCollapse: onCollapse
             )
             ZStack {
