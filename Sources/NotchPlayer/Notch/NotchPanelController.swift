@@ -14,10 +14,14 @@ final class NotchWindowState {
     var toastMessage: String?
     var toastSubtitle: String?
     var toastTrack: TrackRecord?
+    var toastKind: NotchToastKind = .success
+    var toastShowPlayAction: Bool = true
+    var toastID = UUID()
     var isMiniPlayerDetached: Bool = false
     var hasHardwareNotch: Bool = false
     var isInteractionLocked: Bool = false
     var isPinnedOpen: Bool = false
+    var isInSubView: Bool = false
 }
 
 final class NotchPanelController: NSObject {
@@ -28,6 +32,8 @@ final class NotchPanelController: NSObject {
     private var collapseTimer: Task<Void, Never>?
     private var folderHoldTimer: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
+    private var cursorFollowTimer: Task<Void, Never>?
+    private var lastCursorScreenID: CGDirectDisplayID?
     private var outsideClickMonitor: Any?
     private var localClickMonitor: Any?
 
@@ -38,6 +44,12 @@ final class NotchPanelController: NSObject {
             self,
             selector: #selector(repositionPanels),
             name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(repositionPanels),
+            name: .notchLayoutSettingsChanged,
             object: nil
         )
     }
@@ -71,6 +83,7 @@ final class NotchPanelController: NSObject {
         collapseTimer?.cancel()
         withAnimation(MagnetiteMotion.collapse) {
             windowState.isPinnedOpen = false
+            windowState.isInSubView = false
             windowState.isExpanded = false
         }
     }
@@ -93,7 +106,7 @@ final class NotchPanelController: NSObject {
     private func handleOutsideClickIfNeeded() {
         guard windowState.isExpanded, !windowState.isPinnedOpen, !windowState.isInteractionLocked else { return }
         let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
-        guard !hoverEnabled else { return }
+        guard !hoverEnabled || windowState.isInSubView else { return }
         if let frame = panel?.frame, frame.contains(NSEvent.mouseLocation) { return }
         collapseNotch()
     }
@@ -102,19 +115,25 @@ final class NotchPanelController: NSObject {
         hoverTimer?.cancel()
         collapseTimer?.cancel()
         let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
+        let hoverDelay = Int(NotchSettingsDefaults.double(forKey: NotchSettingsKey.hoverDelayMs, fallback: NotchSettingsDefaults.hoverDelayMs))
+        let collapseDelay = Int(NotchSettingsDefaults.double(forKey: NotchSettingsKey.collapseDelayMs, fallback: NotchSettingsDefaults.collapseDelayMs))
         if hovering {
             guard hoverEnabled else { return }
             hoverTimer = Task {
-                try? await Task.sleep(for: .milliseconds(300))
+                try? await Task.sleep(for: .milliseconds(hoverDelay))
                 guard !Task.isCancelled else { return }
                 withAnimation(MagnetiteMotion.expand) {
                     windowState.isExpanded = true
                 }
             }
-        } else if !windowState.isDraggingOver && !windowState.isInteractionLocked && !windowState.isPinnedOpen && hoverEnabled {
+        } else if !windowState.isDraggingOver
+            && !windowState.isInteractionLocked
+            && !windowState.isPinnedOpen
+            && !windowState.isInSubView
+            && hoverEnabled {
             collapseTimer = Task {
-                try? await Task.sleep(for: .milliseconds(280))
-                guard !Task.isCancelled else { return }
+                try? await Task.sleep(for: .milliseconds(collapseDelay))
+                guard !Task.isCancelled, !windowState.isInSubView, !windowState.isPinnedOpen else { return }
                 withAnimation(MagnetiteMotion.collapse) {
                     windowState.isExpanded = false
                 }
@@ -139,20 +158,35 @@ final class NotchPanelController: NSObject {
         }
     }
 
-    func showToast(title: String, subtitle: String? = nil, track: TrackRecord? = nil) {
+    func showToast(
+        title: String,
+        subtitle: String? = nil,
+        track: TrackRecord? = nil,
+        kind: NotchToastKind = .success,
+        showPlayAction: Bool = true
+    ) {
         toastTask?.cancel()
         withAnimation(MagnetiteMotion.snap) {
+            windowState.toastID = UUID()
             windowState.toastMessage = title
             windowState.toastSubtitle = subtitle
             windowState.toastTrack = track
+            windowState.toastKind = kind
+            windowState.toastShowPlayAction = showPlayAction
+        }
+        let dismissSeconds: Double = switch kind {
+        case .resolving: 12.0
+        case .error: 3.4
+        default: 3.0
         }
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(dismissSeconds))
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.18)) {
                 windowState.toastMessage = nil
                 windowState.toastSubtitle = nil
                 windowState.toastTrack = nil
+                windowState.toastKind = .success
             }
         }
     }
@@ -195,12 +229,64 @@ final class NotchPanelController: NSObject {
         guard let screen = activeScreen(), let panel else { return }
         let hasNotch = screen.safeAreaInsets.top > 0
         windowState.hasHardwareNotch = hasNotch
-        let width: CGFloat = 470
+
+        let hideFS = NotchSettingsDefaults.bool(forKey: NotchSettingsKey.hideInFullScreen, fallback: false)
+        panel.collectionBehavior = hideFS
+            ? [.canJoinAllSpaces, .ignoresCycle]
+            : [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+
+        let expandedWidth = CGFloat(NotchSettingsDefaults.double(
+            forKey: NotchSettingsKey.expandedWidth,
+            fallback: NotchSettingsDefaults.expandedWidth
+        ))
+        let width: CGFloat = max(470, expandedWidth + 40)
         let height: CGFloat = 310
-        let x = screen.frame.midX - width / 2
+
+        let style = NotchSettingsDefaults.string(forKey: NotchSettingsKey.notchStyle, fallback: NotchSettingsDefaults.notchStyle)
+        let isPill = (style == "pill") || (style == "auto" && !hasNotch)
+        let align = NotchSettingsDefaults.string(forKey: NotchSettingsKey.pillAlignment, fallback: NotchSettingsDefaults.pillAlignment)
+        let x: CGFloat
+        if isPill && align == "left" {
+            x = screen.frame.minX + 16
+        } else if isPill && align == "right" {
+            x = screen.frame.maxX - width - 16
+        } else {
+            x = screen.frame.midX - width / 2
+        }
         let y = screen.frame.maxY - height
         panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+        lastCursorScreenID = screenDisplayID(screen)
         clampMiniPlayerToVisibleBounds()
+        updateCursorFollowMonitoring()
+    }
+
+    private func updateCursorFollowMonitoring() {
+        let placement = NotchSettingsDefaults.string(
+            forKey: NotchSettingsKey.displayPlacement,
+            fallback: NotchSettingsDefaults.displayPlacement
+        )
+        if placement == "cursor" {
+            guard cursorFollowTimer == nil else { return }
+            cursorFollowTimer = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard !Task.isCancelled, let self else { break }
+                    guard !self.windowState.isExpanded, !self.windowState.isDraggingOver else { continue }
+                    let mouse = NSEvent.mouseLocation
+                    if let hit = NSScreen.screens.first(where: { $0.frame.contains(mouse) }),
+                       self.screenDisplayID(hit) != self.lastCursorScreenID {
+                        self.repositionPanels()
+                    }
+                }
+            }
+        } else {
+            cursorFollowTimer?.cancel()
+            cursorFollowTimer = nil
+        }
+    }
+
+    private func screenDisplayID(_ screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDirectDisplayID($0.uint32Value) }
     }
 
     private func clampMiniPlayerToVisibleBounds() {
@@ -213,6 +299,24 @@ final class NotchPanelController: NSObject {
     }
 
     private func activeScreen() -> NSScreen? {
-        NSScreen.main ?? NSScreen.screens.first
+        let placement = NotchSettingsDefaults.string(
+            forKey: NotchSettingsKey.displayPlacement,
+            fallback: NotchSettingsDefaults.displayPlacement
+        )
+        switch placement {
+        case "cursor":
+            let mouse = NSEvent.mouseLocation
+            if let hit = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) {
+                return hit
+            }
+        case "builtin":
+            if let builtin = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) {
+                return builtin
+            }
+            return NSScreen.screens.first
+        default:
+            break
+        }
+        return NSScreen.main ?? NSScreen.screens.first
     }
 }

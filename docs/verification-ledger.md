@@ -9,9 +9,9 @@ Shared verification log across parallel AI sessions (Codex / Claude / Antigravit
 
 | Gate ID | Scope | Target Rung | Status | Command / Evidence Path | Notes / Session |
 |---|---|---|---|---|---|
-| `V-GATE` | `./scripts/verify.sh` (Docs/Assets + SOLID line/safety + Ontology invariants + SwiftLint) | `declared` | `PASS` | `./scripts/verify.sh` (`0 violations, 0 serious in 27 files`) | Verified 2026-11-29 |
-| `V-BUILD` | `swift build` clean compile (Swift 6 strict concurrency) | `declared` | `PASS` | `swift build` (`Build complete! (1.48s)`) | Verified 2026-11-29 |
-| `V-PARSE` | `DropParserTests` (YT/SP/SC/Local, playlists, canonical dedup, `.m4p`) | `declared` | `PASS` | `swift test` (`9 tests in 2 suites passed after 0.024 seconds`) | Verified 2026-11-29 |
+| `V-GATE` | `./scripts/verify.sh` (Docs/Assets + SOLID line/safety + Ontology invariants + SwiftLint) | `declared` | `PASS` | `./scripts/verify.sh` (`PASS: All deterministic verification gates succeeded`, 10 tests in 2 suites passed in `0.045s`) | Verified 2026-11-29 (Drop pasteboard fix + Semantic Chroma Bloom) |
+| `V-BUILD` | `swift build` clean compile (Swift 6 strict concurrency) | `declared` | `PASS` | `swift build` (`Build complete! (2.36s)`, 0 warnings, `swift test` 10/10 passed) | Verified 2026-11-29 (Drop pasteboard fix + Semantic Chroma Bloom) |
+| `V-PARSE` | `DropParserTests` (YT/SP/SC/Local, playlists, canonical dedup, `.m4p`, radio mix extract) | `declared` | `PASS` | `swift test` (`10 tests in 2 suites passed after 0.045 seconds`) | Verified 2026-11-29 |
 | `V-STORE` | `LibraryPersistenceTests` (35-cap, tags, folders, JSON/M3U round-trip) | `connected` | `PASS` | `swift test` (`CoreStoreAndPlayback` passed) | Verified 2026-11-29 |
 | `V-SEARCH` | Spotlight filter benchmark `< 50ms` on 500 seeded tracks | `device` | `PASS` | `swift test` (`Filters 500 tracks in under 50ms` passed) | Verified 2026-11-29 |
 | `V-DUAL` | `PlaybackStateTests` (Dual-Mode self-exclusion, speed adapter) | `failure-tested` | `PASS` | `swift test` (`Dual-Mode Now Playing...` passed) | Verified 2026-11-29 |

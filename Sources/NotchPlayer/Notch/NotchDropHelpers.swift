@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -50,68 +51,9 @@ struct NotchDropOverlay: View {
 
     private func dropPill(_ name: String, isPrimary: Bool) -> some View {
         SoftPillButton(title: name, isSelected: isPrimary) {}
-            .onDrop(of: [.url, .fileURL, .utf8PlainText], isTargeted: nil) { providers in
+            .onDrop(of: NotchDropLoader.supportedUTTypes, isTargeted: nil) { providers in
                 onDropProviders(providers, name)
             }
-    }
-}
-
-struct NotchToastBanner: View {
-    let title: String
-    let subtitle: String?
-    let track: TrackRecord?
-    let onPlay: ((TrackRecord) -> Void)?
-    let onEnqueueNext: ((TrackRecord) -> Void)?
-
-    @State private var badgeScale: CGFloat = 0.4
-    @State private var countdownScale: CGFloat = 1.0
-
-    var body: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                ZStack(alignment: .bottomTrailing) {
-                    NotchArtworkTile(size: 48, radius: MagnetiteRadius.art, artworkURLString: track?.artworkURLString)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Color.black)
-                        .frame(width: 18, height: 18)
-                        .background(Circle().fill(MagnetiteColor.success))
-                        .overlay(Circle().strokeBorder(Color(red: 10 / 255, green: 11 / 255, blue: 15 / 255), lineWidth: 2))
-                        .offset(x: 4, y: 4)
-                        .scaleEffect(badgeScale)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(MagnetiteFont.rowTitle).foregroundStyle(MagnetiteColor.textPrimary).lineLimit(1)
-                    if let subtitle {
-                        Text(subtitle).font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 4)
-                if let track {
-                    if let onPlay { PrimaryPillButton(title: "Play") { onPlay(track) }.fixedSize() }
-                    if let onEnqueueNext { SoftPillButton(title: "Next") { onEnqueueNext(track) }.fixedSize() }
-                }
-            }
-            GeometryReader { geo in
-                Capsule(style: .continuous)
-                    .fill(Color.white.opacity(0.08))
-                    .overlay(alignment: .leading) {
-                        Capsule(style: .continuous)
-                            .fill(MagnetiteColor.success)
-                            .frame(width: geo.size.width * countdownScale)
-                    }
-            }
-            .frame(height: 2)
-        }
-        .onAppear {
-            if !MagnetiteMotion.reduceMotion {
-                withAnimation(.spring(response: 0.30, dampingFraction: 0.62)) { badgeScale = 1.0 }
-                withAnimation(.linear(duration: 2.9)) { countdownScale = 0 }
-            } else {
-                badgeScale = 1.0
-                countdownScale = 0
-            }
-        }
     }
 }
 
@@ -177,48 +119,183 @@ struct NotchMicroBar: View {
 }
 
 struct NotchHUDBackground: View {
+    var surfaceMaterial: String = NotchSettingsDefaults.surfaceMaterial
+
     var body: some View {
-        if MagnetiteMotion.reduceTransparency {
+        if surfaceMaterial == "oled" {
+            Color.black
+        } else if MagnetiteMotion.reduceTransparency {
             LinearGradient(colors: [MagnetiteColor.hudTop, MagnetiteColor.hudBottom], startPoint: .top, endPoint: .bottom)
         } else {
             ZStack {
-                VisualEffectBackdrop(material: .hudWindow, cornerRadius: MagnetiteRadius.hud)
-                LinearGradient(colors: [MagnetiteColor.hudTop, MagnetiteColor.hudBottom], startPoint: .top, endPoint: .bottom)
+                VisualEffectBackdrop(
+                    material: surfaceMaterial == "frosted" ? .popover : .hudWindow,
+                    cornerRadius: MagnetiteRadius.hud
+                )
+                LinearGradient(
+                    colors: surfaceMaterial == "frosted"
+                        ? [Color(red: 28 / 255, green: 30 / 255, blue: 38 / 255).opacity(0.68), Color(red: 18 / 255, green: 20 / 255, blue: 26 / 255).opacity(0.72)]
+                        : [MagnetiteColor.hudTop, MagnetiteColor.hudBottom],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
         }
     }
 }
 
 enum NotchDropLoader {
+    static let supportedUTTypes: [UTType] = [
+        .url, .fileURL, .plainText, .utf8PlainText, .text, .audio, .item
+    ]
+
+    @MainActor
     static func loadURLs(
         from providers: [NSItemProvider],
         folder: String,
-        onLoaded: @escaping @MainActor @Sendable ([URL], String) -> Void
+        onLoaded: @escaping @MainActor @Sendable ([URL], String) -> Void,
+        onFailed: @escaping @MainActor @Sendable (String) -> Void
     ) {
+        // Snapshot macOS drag pasteboard synchronously before it clears (fixes SwiftUI provider types=[])
+        let dragPasteboardURLs = extractURLs(from: NSPasteboard(name: .drag))
         for provider in providers {
             TraceLog.write("Drop", "provider types=\(provider.registeredTypeIdentifiers)")
-            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { item, _ in
-                    if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                        Task { @MainActor in onLoaded([url], folder) }
-                    }
-                }
-            } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                provider.loadItem(forTypeIdentifier: UTType.url.identifier) { item, _ in
-                    if let url = item as? URL {
-                        Task { @MainActor in onLoaded([url], folder) }
-                    } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                        Task { @MainActor in onLoaded([url], folder) }
-                    }
-                }
-            } else if provider.hasItemConformingToTypeIdentifier(UTType.utf8PlainText.identifier) {
-                provider.loadItem(forTypeIdentifier: UTType.utf8PlainText.identifier) { item, _ in
-                    let text: String? = (item as? String) ?? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
-                    if let text, let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) {
-                        Task { @MainActor in onLoaded([url], folder) }
+        }
+        TraceLog.write("Drop", "dragPasteboard count=\(dragPasteboardURLs.count)")
+
+        Task { @MainActor in
+            var collected: [URL] = []
+            for provider in providers {
+                collected.append(contentsOf: await extractURLs(from: provider))
+            }
+            if collected.isEmpty {
+                collected = dragPasteboardURLs
+            }
+            let expanded = expandDirectories(in: deduplicate(collected))
+            TraceLog.write("Drop", "resolved batch count=\(expanded.count)")
+            if expanded.isEmpty {
+                onFailed("Couldn't read the dropped link or file")
+            } else {
+                onLoaded(expanded, folder)
+            }
+        }
+    }
+
+    private static func extractURLs(from pasteboard: NSPasteboard) -> [URL] {
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL], !urls.isEmpty {
+            return deduplicate(urls)
+        }
+        let webURLsType = NSPasteboard.PasteboardType("WebURLsWithTitlesPboardType")
+        if let plist = pasteboard.propertyList(forType: webURLsType) as? [Any],
+           let urlStrings = plist.first as? [String] {
+            let parsed = urlStrings.compactMap(parseURLFromText)
+            if !parsed.isEmpty { return deduplicate(parsed) }
+        }
+        var found: [URL] = []
+        let candidateTypes: [NSPasteboard.PasteboardType] = [
+            .fileURL, .URL,
+            NSPasteboard.PasteboardType("public.url"),
+            NSPasteboard.PasteboardType("public.utf8-plain-text"),
+            .string
+        ]
+        for item in pasteboard.pasteboardItems ?? [] {
+            for type in candidateTypes {
+                if let str = item.string(forType: type) {
+                    let links = extractLinks(from: str)
+                    if !links.isEmpty {
+                        found.append(contentsOf: links)
+                        break
                     }
                 }
             }
         }
+        return deduplicate(found)
+    }
+
+    private static func extractURLs(from provider: NSItemProvider) async -> [URL] {
+        let identifiers = [
+            UTType.fileURL.identifier,
+            UTType.url.identifier,
+            UTType.utf8PlainText.identifier,
+            UTType.plainText.identifier
+        ]
+        for identifier in identifiers where provider.hasItemConformingToTypeIdentifier(identifier) {
+            let urls = await loadItemURLs(from: provider, typeIdentifier: identifier)
+            if !urls.isEmpty { return urls }
+        }
+        return []
+    }
+
+    private static func loadItemURLs(from provider: NSItemProvider, typeIdentifier: String) async -> [URL] {
+        await withCheckedContinuation { continuation in
+            provider.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, _ in
+                var urls: [URL] = []
+                if let url = item as? URL {
+                    urls.append(url)
+                } else if let data = item as? Data {
+                    if let url = URL(dataRepresentation: data, relativeTo: nil), url.scheme != nil {
+                        urls.append(url)
+                    } else if let text = String(data: data, encoding: .utf8) {
+                        urls.append(contentsOf: extractLinks(from: text))
+                    }
+                } else if let text = item as? String {
+                    urls.append(contentsOf: extractLinks(from: text))
+                }
+                continuation.resume(returning: urls)
+            }
+        }
+    }
+
+    nonisolated static func extractLinks(from rawText: String) -> [URL] {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        if let direct = parseURLFromText(trimmed) { return [direct] }
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
+            return []
+        }
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        return detector.matches(in: trimmed, options: [], range: range).compactMap(\.url)
+    }
+
+    nonisolated private static func parseURLFromText(_ text: String) -> URL? {
+        guard let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return nil }
+        let validSchemes: Set<String> = ["http", "https", "file", "spotify"]
+        return validSchemes.contains(scheme) ? url : nil
+    }
+
+    private static func expandDirectories(in urls: [URL]) -> [URL] {
+        let fm = FileManager.default
+        var result: [URL] = []
+        for url in urls {
+            var isDir: ObjCBool = false
+            if url.isFileURL, fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+                let enumerator = fm.enumerator(
+                    at: url,
+                    includingPropertiesForKeys: [.isRegularFileKey],
+                    options: [.skipsHiddenFiles]
+                )
+                var dirAudio: [URL] = []
+                while let fileURL = enumerator?.nextObject() as? URL {
+                    if DropParser.supportedAudioExtensions.contains(fileURL.pathExtension.lowercased()) {
+                        dirAudio.append(fileURL)
+                    }
+                }
+                result.append(contentsOf: dirAudio.isEmpty ? [url] : dirAudio)
+            } else {
+                result.append(url)
+            }
+        }
+        return result
+    }
+
+    private static func deduplicate(_ urls: [URL]) -> [URL] {
+        var seen = Set<String>()
+        var out: [URL] = []
+        for url in urls {
+            let normalized = url.isFileURL ? url.standardizedFileURL : url
+            let key = normalized.absoluteString
+            if seen.insert(key).inserted { out.append(normalized) }
+        }
+        return out
     }
 }

@@ -48,6 +48,22 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             onHandleDroppedURLs: { [weak self] urls, folder in
                 Task { await self?.ingest(urls: urls, folder: folder) }
             },
+            onDropStarted: { [weak self] folder in
+                self?.notchController.showToast(
+                    title: "Fetching track info…",
+                    subtitle: "Resolving drop · \(folder)",
+                    kind: .resolving,
+                    showPlayAction: false
+                )
+            },
+            onDropFailed: { [weak self] reason in
+                self?.notchController.showToast(
+                    title: "Can't stash this item",
+                    subtitle: reason,
+                    kind: .error,
+                    showPlayAction: false
+                )
+            },
             onSwipeSkip: { [weak self] next in self?.skip(forward: next) },
             onHoverChanged: { [weak self] hov in self?.notchController.handleHoverChanged(hov) },
             onCollapse: { [weak self] in self?.notchController.collapseNotch() },
@@ -79,25 +95,60 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func pasteFromClipboard() {
-        guard let str = NSPasteboard.general.string(forType: .string) else { return }
+        guard let str = NSPasteboard.general.string(forType: .string) else {
+            notchController.showToast(
+                title: "Clipboard is empty",
+                subtitle: "Copy a YouTube, Spotify, or SoundCloud link",
+                kind: .error,
+                showPlayAction: false
+            )
+            return
+        }
         switch DropParser.parse(text: str) {
         case .track(_, let url), .playlist(_, let url, _):
+            notchController.showToast(
+                title: "Fetching track info…",
+                subtitle: url.host ?? LibraryStore.defaultFolder,
+                kind: .resolving,
+                showPlayAction: false
+            )
             Task { await ingest(urls: [url], folder: LibraryStore.defaultFolder) }
-        case .unsupported:
-            notchController.showToast(title: "Unsupported URL", subtitle: "Copy a YouTube, Spotify, or SoundCloud link")
+        case .unsupported(let reason):
+            notchController.showToast(
+                title: "Unsupported URL",
+                subtitle: reason,
+                kind: .error,
+                showPlayAction: false
+            )
         }
     }
 
     func ingest(urls: [URL], folder: String) async {
         TraceLog.write("Drop", "ingest count=\(urls.count) urls=\(urls.map(\.absoluteString))")
+        if windowState.toastMessage == nil || windowState.toastKind != .resolving {
+            let hostHint = urls.count == 1 ? (urls.first?.host ?? urls.first?.lastPathComponent ?? folder) : "\(urls.count) items"
+            notchController.showToast(
+                title: "Fetching track info…",
+                subtitle: "\(hostHint) · \(folder)",
+                kind: .resolving,
+                showPlayAction: false
+            )
+        }
         var result = IngestBatchResult(total: urls.count, folder: folder)
         for url in urls {
             switch await ingestOne(url: url, folder: folder) {
             case .added(let track): result.added.append(track)
             case .duplicate(let existing): result.duplicate = existing; result.skipped += 1
-            case .skipped: result.skipped += 1
+            case .unsupported(let reason):
+                result.skipped += 1
+                if result.firstErrorReason == nil { result.firstErrorReason = reason }
             case .capReached:
-                notchController.showToast(title: "Free limit reached (35/35)", subtitle: "Unlock Unlimited Pro")
+                notchController.showToast(
+                    title: "Free limit reached (35/35)",
+                    subtitle: "Unlock Unlimited Pro in Settings",
+                    kind: .error,
+                    showPlayAction: false
+                )
                 return
             }
         }
@@ -107,18 +158,21 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     private enum IngestOutcome {
         case added(TrackRecord)
         case duplicate(TrackRecord)
-        case skipped
+        case unsupported(String)
         case capReached
     }
 
     private func ingestOne(url: URL, folder: String) async -> IngestOutcome {
-        let target: (TrackSource, URL)? = switch DropParser.parse(url: url) {
-        case .track(let source, let cleanURL): (source, cleanURL)
+        let target: (TrackSource, URL)
+        switch DropParser.parse(url: url) {
+        case .track(let source, let cleanURL):
+            target = (source, cleanURL)
         case .playlist(let source, let cleanURL, let isMix):
-            (source, Self.resolvedPlaylistURL(cleanURL, source: source, isInfiniteMix: isMix))
-        case .unsupported: nil
+            target = (source, Self.resolvedPlaylistURL(cleanURL, source: source, isInfiniteMix: isMix))
+        case .unsupported(let reason):
+            return .unsupported(reason)
         }
-        guard let (source, resolvedURL) = target else { return .skipped }
+        let (source, resolvedURL) = target
         let meta = await MetadataResolver.resolve(url: resolvedURL, source: source)
         let bookmark = source == .local ? BookmarkStore.createBookmark(for: resolvedURL) : nil
         let res = library.addTrack(
@@ -210,19 +264,53 @@ extension AppCoordinator {
         var added: [TrackRecord] = []
         var duplicate: TrackRecord?
         var skipped = 0
+        var firstErrorReason: String?
     }
 
     func finalizeIngest(_ result: IngestBatchResult) {
         let isIdle = playback.currentTrack == nil || playback.status == .stopped
         if let first = result.added.last, isIdle { playback.play(first) }
         if result.total == 1, let single = result.added.first {
-            notchController.showToast(title: "Added to \(result.folder)", subtitle: single.title, track: isIdle ? nil : single)
+            notchController.showToast(
+                title: isIdle ? "Playing in \(result.folder)" : "Added to \(result.folder)",
+                subtitle: single.title,
+                track: single,
+                kind: .success,
+                showPlayAction: !isIdle
+            )
         } else if result.total == 1, let duplicate = result.duplicate {
             if isIdle { playback.play(duplicate) }
-            notchController.showToast(title: "Already in Library", subtitle: duplicate.title, track: isIdle ? nil : duplicate)
-        } else if !result.added.isEmpty || result.skipped > 0 {
-            let sub = result.skipped > 0 ? "Skipped \(result.skipped)" : nil
-            notchController.showToast(title: "Added \(result.added.count) tracks", subtitle: sub)
+            notchController.showToast(
+                title: "Already in Library",
+                subtitle: duplicate.title,
+                track: duplicate,
+                kind: .duplicate,
+                showPlayAction: !isIdle
+            )
+        } else if result.added.isEmpty, result.duplicate != nil, result.firstErrorReason == nil {
+            notchController.showToast(
+                title: "Already in Library",
+                subtitle: "\(result.skipped) tracks already stashed",
+                track: result.duplicate,
+                kind: .duplicate,
+                showPlayAction: false
+            )
+        } else if result.added.isEmpty {
+            let reason = result.firstErrorReason ?? "Only YouTube, Spotify, SoundCloud or audio files"
+            notchController.showToast(
+                title: "Can't stash this item",
+                subtitle: reason,
+                kind: .error,
+                showPlayAction: false
+            )
+        } else {
+            let sub = result.skipped > 0 ? "\(result.skipped) skipped" : "Saved to \(result.folder)"
+            notchController.showToast(
+                title: "Added \(result.added.count) tracks to \(result.folder)",
+                subtitle: sub,
+                kind: .batch(count: result.added.count),
+                showPlayAction: false
+            )
         }
     }
 
@@ -236,12 +324,16 @@ extension AppCoordinator {
                 onExportM3U: { [weak self] in self?.exportM3U() }
             )
             let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 340),
-                styleMask: [.titled, .closable],
+                contentRect: NSRect(x: 0, y: 0, width: 740, height: 580),
+                styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
             win.title = "NotchPlayer Settings"
+            win.titleVisibility = .hidden
+            win.titlebarAppearsTransparent = true
+            win.appearance = NSAppearance(named: .darkAqua)
+            win.backgroundColor = NSColor(red: 18 / 255, green: 18 / 255, blue: 24 / 255, alpha: 1)
             win.isReleasedWhenClosed = false
             win.level = .floating
             win.contentView = NSHostingView(rootView: view)

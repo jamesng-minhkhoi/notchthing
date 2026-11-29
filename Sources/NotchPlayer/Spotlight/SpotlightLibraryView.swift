@@ -137,37 +137,43 @@ struct SpotlightLibraryView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(MagnetiteColor.borderDivider).frame(height: 0.5) }
     }
 
+    private var canReorderTracks: Bool {
+        query.isEmpty && displayedTracks.count > 1
+    }
+
     private var trackList: some View {
-        List(selection: $selectedTrackID) {
-            ForEach(displayedTracks) { track in
-                SpotlightTrackRow(
-                    track: track,
-                    isCurrent: playback.currentTrack?.id == track.id,
-                    isPlaying: playback.isPlaying,
-                    isAdPlaying: playback.isAdPlaying,
-                    isSelected: selectedTrackID == track.id,
-                    folders: library.folders,
-                    isPro: library.isPro,
-                    onPlay: { toggleOrPlay(track) },
-                    onEnqueueNext: { library.enqueueNext(track) },
-                    onToggleFavorite: { library.toggleFavorite(track) },
-                    onMoveToFolder: { folder in library.moveTrack(track, toFolder: folder) },
-                    onRemove: { removeAndSync(track) },
-                    onLocate: onImportFiles
+        SpotlightReorderList(
+            tracks: displayedTracks,
+            canReorder: canReorderTracks,
+            selectedTrackID: $selectedTrackID,
+            onDoubleTap: { playback.play($0) },
+            onReorder: { movingID, targetID in
+                library.reorderTrack(
+                    movingID: movingID,
+                    toTargetID: targetID,
+                    inUpNext: selectedTab == "Up Next"
                 )
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .moveDisabled(selectedTab != "Up Next")
-                .onTapGesture(count: 2) { playback.play(track) }
             }
-            .onMove { offsets, dest in
-                if selectedTab == "Up Next" {
-                    library.moveQueueItem(fromOffsets: offsets, toOffset: dest)
-                }
-            }
+        ) { track, isDragging, isSettling in
+            SpotlightTrackRow(
+                track: track,
+                isCurrent: playback.currentTrack?.id == track.id,
+                isPlaying: playback.isPlaying,
+                isAdPlaying: playback.isAdPlaying,
+                isSelected: selectedTrackID == track.id,
+                canReorder: canReorderTracks,
+                isDragging: isDragging,
+                isSettling: isSettling,
+                folders: library.folders,
+                isPro: library.isPro,
+                onPlay: { toggleOrPlay(track) },
+                onEnqueueNext: { library.enqueueNext(track) },
+                onToggleFavorite: { library.toggleFavorite(track) },
+                onMoveToFolder: { folder in library.moveTrack(track, toFolder: folder) },
+                onRemove: { removeAndSync(track) },
+                onLocate: onImportFiles
+            )
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
     }
 
     private var emptyState: some View {
@@ -198,6 +204,9 @@ private extension SpotlightLibraryView {
                 KeycapHint(key: "↵", label: "Play")
                 KeycapHint(key: "⌘↵", label: "Next")
                 KeycapHint(key: "⌫", label: "Del")
+                if canReorderTracks {
+                    KeycapHint(key: "≡", label: "Reorder")
+                }
             }
             Spacer()
             if !library.isPro {

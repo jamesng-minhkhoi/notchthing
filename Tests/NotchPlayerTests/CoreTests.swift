@@ -92,4 +92,35 @@ struct CoreTests {
         engine.updateExternalMirror(title: "Other Song", artist: "Other", isExternalPlaying: true)
         #expect(engine.status == .mirroringExternal)
     }
+
+    @Test("Reorders library tracks and Up Next queue items deterministically")
+    func reorderLibraryAndQueue() throws {
+        let store = makeInMemoryStore(isPro: true)
+        let u1 = try #require(URL(string: "https://www.youtube.com/watch?v=r1"))
+        let u2 = try #require(URL(string: "https://www.youtube.com/watch?v=r2"))
+        let u3 = try #require(URL(string: "https://www.youtube.com/watch?v=r3"))
+
+        guard case .added(let t1) = store.addTrack(title: "First", artist: "A", source: .youtube, url: u1),
+              case .added(let t2) = store.addTrack(title: "Second", artist: "B", source: .youtube, url: u2),
+              case .added(let t3) = store.addTrack(title: "Third", artist: "C", source: .youtube, url: u3) else {
+            Issue.record("Expected three tracks added")
+            return
+        }
+        // Newest-first insertion order: [t3, t2, t1]
+        #expect(store.tracks.map(\.id) == [t3.id, t2.id, t1.id])
+
+        // Drag top track (t3) to bottom slot (t1) -> [t2, t1, t3]
+        store.reorderTrack(movingID: t3.id, toTargetID: t1.id, inUpNext: false)
+        #expect(store.tracks.map(\.id) == [t2.id, t1.id, t3.id])
+
+        // Enqueue t1, t2, t3 (enqueueNext inserts at front -> [t3, t2, t1])
+        store.enqueueNext(t1)
+        store.enqueueNext(t2)
+        store.enqueueNext(t3)
+        #expect(store.upNextQueue.map(\.id) == [t3.id, t2.id, t1.id])
+
+        // Drag bottom queue item (t1) to top slot (t3) -> [t1, t3, t2]
+        store.reorderTrack(movingID: t1.id, toTargetID: t3.id, inUpNext: true)
+        #expect(store.upNextQueue.map(\.id) == [t1.id, t3.id, t2.id])
+    }
 }

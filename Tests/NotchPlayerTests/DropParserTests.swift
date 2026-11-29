@@ -64,4 +64,15 @@ struct DropParserTests {
             Issue.record("Expected .pdf to be unsupported")
         }
     }
+
+    @Test("Extracts YouTube radio mix URLs from raw text and resolves infinite mix to single video")
+    func extractLinksAndRadioMix() throws {
+        let raw = "  https://www.youtube.com/watch?v=HjdwKU5z8zk&list=RDHjdwKU5z8zk&start_radio=1&pp=oAcB  "
+        let extracted = NotchDropLoader.extractLinks(from: raw)
+        #expect(extracted.count == 1)
+        let url = try #require(extracted.first)
+        #expect(DropParser.parse(url: url) == .playlist(source: .youtube, canonicalURL: url, isInfiniteMix: true))
+        let resolved = AppCoordinator.resolvedPlaylistURL(url, source: .youtube, isInfiniteMix: true)
+        #expect(resolved.absoluteString == "https://www.youtube.com/watch?v=HjdwKU5z8zk")
+    }
 }

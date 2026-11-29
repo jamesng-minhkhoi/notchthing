@@ -8,6 +8,8 @@ struct NotchHUDView: View {
     let onOpenSettings: () -> Void
     let onDetachMiniPlayer: () -> Void
     let onHandleDroppedURLs: @MainActor @Sendable ([URL], String) -> Void
+    let onDropStarted: @MainActor @Sendable (String) -> Void
+    let onDropFailed: @MainActor @Sendable (String) -> Void
     let onSwipeSkip: (Bool) -> Void
     let onHoverChanged: (Bool) -> Void
     let onCollapse: () -> Void
@@ -15,11 +17,40 @@ struct NotchHUDView: View {
     let onDragExited: () -> Void
 
     @Namespace private var morphNS
-    @AppStorage("nmp.notchStyle") private var notchStyle = "auto"
+    @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
+    @AppStorage(NotchSettingsKey.collapsedWidth) private var collapsedWidth = NotchSettingsDefaults.collapsedWidth
+    @AppStorage(NotchSettingsKey.collapsedHeight) private var collapsedHeight = NotchSettingsDefaults.collapsedHeight
+    @AppStorage(NotchSettingsKey.cornerRadius) private var cornerRadius = NotchSettingsDefaults.cornerRadius
+    @AppStorage(NotchSettingsKey.pillTopOffset) private var pillTopOffset = NotchSettingsDefaults.pillTopOffset
+    @AppStorage(NotchSettingsKey.expandedWidth) private var expandedWidth = NotchSettingsDefaults.expandedWidth
+    @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
+    @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
+    @AppStorage(NotchSettingsKey.eqStyle) private var eqStyle = NotchSettingsDefaults.eqStyle
+    @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
+    @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
+    @State private var errorShakeOffset: CGFloat = 0
+
+    private var outerHorizontalAlignment: HorizontalAlignment {
+        guard !useNotchStyle else { return .center }
+        switch pillAlignment {
+        case "left": return .leading
+        case "right": return .trailing
+        default: return .center
+        }
+    }
+
+    private var outerFrameAlignment: Alignment {
+        guard !useNotchStyle else { return .top }
+        switch pillAlignment {
+        case "left": return .topLeading
+        case "right": return .topTrailing
+        default: return .top
+        }
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: outerHorizontalAlignment, spacing: 0) {
             if windowState.isExpanded || windowState.toastMessage != nil {
                 expandedHUD
             } else if useNotchStyle {
@@ -29,14 +60,29 @@ struct NotchHUDView: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(width: 470, alignment: .top)
+        .frame(width: max(470, expandedWidth + 40), alignment: outerFrameAlignment)
         .focusEffectDisabled()
         .onChange(of: windowState.isExpanded) { _, expanded in
-            if !expanded && playback.activeSubView == .video {
+            if !expanded && playback.activeSubView != .player {
                 playback.setSubView(.player)
             }
         }
-        .onDrop(of: [.url, .fileURL, .utf8PlainText], isTargeted: Binding(
+        .onChange(of: playback.activeSubView) { _, subView in
+            windowState.isInSubView = (subView != .player)
+        }
+        .onChange(of: windowState.toastID) { _, _ in
+            guard windowState.toastKind == .error, !MagnetiteMotion.reduceMotion else { return }
+            Task { @MainActor in
+                withAnimation(.easeInOut(duration: 0.06)) { errorShakeOffset = -3.5 }
+                try? await Task.sleep(for: .milliseconds(60))
+                withAnimation(.easeInOut(duration: 0.07)) { errorShakeOffset = 3.0 }
+                try? await Task.sleep(for: .milliseconds(70))
+                withAnimation(.easeInOut(duration: 0.06)) { errorShakeOffset = -1.5 }
+                try? await Task.sleep(for: .milliseconds(60))
+                withAnimation(.easeOut(duration: 0.07)) { errorShakeOffset = 0 }
+            }
+        }
+        .onDrop(of: NotchDropLoader.supportedUTTypes, isTargeted: Binding(
             get: { windowState.isDraggingOver },
             set: { targeted in targeted ? onDragEntered() : onDragExited() }
         )) { providers in
@@ -58,6 +104,8 @@ struct NotchHUDView: View {
                         title: toastTitle,
                         subtitle: windowState.toastSubtitle,
                         track: windowState.toastTrack,
+                        kind: windowState.toastKind,
+                        showPlayAction: windowState.toastShowPlayAction,
                         onPlay: { track in
                             windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track)
                         },
@@ -98,13 +146,31 @@ struct NotchHUDView: View {
         .padding(.top, MagnetiteSpace.s4)
         .padding(.horizontal, MagnetiteSpace.s5)
         .padding(.bottom, 18)
-        .frame(width: 410)
-        .background(NotchHUDBackground())
+        .frame(width: expandedWidth)
+        .background {
+            ZStack {
+                NotchHUDBackground(surfaceMaterial: surfaceMaterial)
+                if windowState.toastMessage != nil {
+                    NotchChromaBloomOverlay(
+                        kind: windowState.toastKind,
+                        artworkURLString: windowState.toastTrack?.artworkURLString
+                    )
+                    .id(windowState.toastID)
+                    .transition(.opacity)
+                }
+            }
+        }
         .clipShape(bottomNotchShape(MagnetiteRadius.hud))
-        .overlay(
-            bottomNotchShape(MagnetiteRadius.hud)
-                .strokeBorder(expandedRimColor, lineWidth: (windowState.isDraggingOver || windowState.toastMessage != nil) ? 1.5 : 1)
-        )
+        .overlay {
+            let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
+            if rimWidth > 0 {
+                bottomNotchShape(MagnetiteRadius.hud)
+                    .strokeBorder(expandedRimColor, lineWidth: rimWidth)
+                    .padding(.top, -(rimWidth + 1))
+                    .clipped()
+            }
+        }
+        .offset(x: errorShakeOffset)
         .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
         .onHover(perform: onHoverChanged)
         .onExitCommand(perform: onCollapse)
@@ -139,8 +205,10 @@ struct NotchHUDView: View {
                     if playback.isPlaying && playback.durationSeconds == 0 && liveTrack?.source == .youtube {
                         ProgressView().controlSize(.mini).tint(MagnetiteColor.textSecondary)
                     }
-                    FourBarEqualizer(isPlaying: playback.isPlaying)
-                        .matchedGeometryEffect(id: "eq", in: morphNS)
+                    if eqStyle != "off" {
+                        FourBarEqualizer(isPlaying: playback.isPlaying, tint: equalizerTint)
+                            .matchedGeometryEffect(id: "eq", in: morphNS)
+                    }
                 }
             }
 
@@ -217,7 +285,9 @@ private extension NotchHUDView {
     }
 
     var collapsedNotch: some View {
-        HStack(spacing: 10) {
+        let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
+        let shape = bottomNotchShape(cornerRadius)
+        return HStack(spacing: 10) {
             NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
                 .matchedGeometryEffect(id: "art", in: morphNS)
             if windowState.hasHardwareNotch {
@@ -228,32 +298,39 @@ private extension NotchHUDView {
                     .font(MagnetiteFont.rowSub)
                     .foregroundStyle(MagnetiteColor.textPrimary)
                     .lineLimit(1)
-                    .frame(maxWidth: 110)
+                    .frame(maxWidth: max(80, collapsedWidth - 82))
             }
-            FourBarEqualizer(
-                isPlaying: playback.isPlaying,
-                isDimmed: playback.status == .mirroringExternal,
-                tint: playback.isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.textPrimary
-            )
-            .matchedGeometryEffect(id: "eq", in: morphNS)
+            if eqStyle != "off" {
+                FourBarEqualizer(
+                    isPlaying: playback.isPlaying,
+                    isDimmed: playback.status == .mirroringExternal,
+                    tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint
+                )
+                .matchedGeometryEffect(id: "eq", in: morphNS)
+            }
         }
         .padding(.horizontal, MagnetiteSpace.s3)
-        .frame(height: 32)
-        .background(MagnetiteColor.notch)
-        .clipShape(bottomNotchShape(MagnetiteRadius.notch))
-        .overlay(
-            bottomNotchShape(MagnetiteRadius.notch).strokeBorder(
-                collapsedRimColor,
-                lineWidth: windowState.isDraggingOver ? 1.5 : 1
-            )
-        )
-        .contentShape(bottomNotchShape(MagnetiteRadius.notch))
+        .frame(width: windowState.hasHardwareNotch ? nil : collapsedWidth, height: collapsedHeight)
+        .background(NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: false))
+        .clipShape(shape)
+        .overlay {
+            if rimWidth > 0 {
+                shape.strokeBorder(collapsedRimColor, lineWidth: rimWidth)
+                    .padding(.top, -(rimWidth + 1))
+                    .clipped()
+            }
+        }
+        .opacity(collapsedIdleOpacity)
+        .contentShape(shape)
         .onHover(perform: onHoverChanged)
         .onTapGesture { withAnimation(MagnetiteMotion.expand) { windowState.isExpanded = true } }
     }
 
     var collapsedPill: some View {
-        HStack(spacing: 8) {
+        let pillRadius = min(cornerRadius * 1.4, collapsedHeight / 2)
+        let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
+        let shape = RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+        return HStack(spacing: 8) {
             NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
                 .matchedGeometryEffect(id: "art", in: morphNS)
             if playback.isAdPlaying { NotchAdChip() }
@@ -261,36 +338,53 @@ private extension NotchHUDView {
                 .font(MagnetiteFont.rowSub)
                 .foregroundStyle(MagnetiteColor.textPrimary)
                 .lineLimit(1)
-            FourBarEqualizer(
-                isPlaying: playback.isPlaying,
-                tint: playback.isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.textPrimary
-            )
-            .matchedGeometryEffect(id: "eq", in: morphNS)
+            if eqStyle != "off" {
+                FourBarEqualizer(
+                    isPlaying: playback.isPlaying,
+                    tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint
+                )
+                .matchedGeometryEffect(id: "eq", in: morphNS)
+            }
         }
         .padding(.horizontal, MagnetiteSpace.s3)
-        .frame(width: playback.isAdPlaying ? 196 : 180, height: 30)
-        .background(Capsule(style: .continuous).fill(MagnetiteColor.pill))
-        .overlay(
-            Capsule(style: .continuous).strokeBorder(
-                collapsedRimColor,
-                lineWidth: windowState.isDraggingOver ? 1.5 : 1
-            )
-        )
-        .padding(.top, 4)
-        .contentShape(Capsule(style: .continuous))
+        .frame(width: playback.isAdPlaying ? collapsedWidth + 16 : collapsedWidth, height: collapsedHeight)
+        .background(shape.fill(NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: true)))
+        .overlay {
+            if rimWidth > 0 {
+                shape.strokeBorder(collapsedRimColor, lineWidth: rimWidth)
+            }
+        }
+        .padding(.top, pillTopOffset)
+        .opacity(collapsedIdleOpacity)
+        .contentShape(shape)
         .onHover(perform: onHoverChanged)
         .onTapGesture { withAnimation(MagnetiteMotion.expand) { windowState.isExpanded = true } }
     }
 
+    private var equalizerTint: Color {
+        eqStyle == "tinted"
+            ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255)
+            : MagnetiteColor.textPrimary
+    }
+
+    private var collapsedIdleOpacity: Double {
+        guard !playback.isPlaying, !windowState.isDraggingOver else { return 1.0 }
+        switch idleMode {
+        case "dim": return 0.55
+        case "hide": return 0.02
+        default: return 1.0
+        }
+    }
+
     private var expandedRimColor: Color {
-        if windowState.toastMessage != nil { return MagnetiteColor.success.opacity(0.60) }
-        return windowState.isDraggingOver ? Color.white.opacity(0.65) : MagnetiteColor.borderRim
+        if windowState.isDraggingOver { return Color.white.opacity(0.65) }
+        return NotchSettingsDefaults.rimColor(for: rimStyle)
     }
 
     private var collapsedRimColor: Color {
         if windowState.isDraggingOver { return Color.white.opacity(0.65) }
         if playback.isAdPlaying { return MagnetiteColor.warning.opacity(0.55) }
-        return MagnetiteColor.borderRim
+        return NotchSettingsDefaults.rimColor(for: rimStyle)
     }
 
     var subtitleText: String {
@@ -307,8 +401,14 @@ private extension NotchHUDView {
     }
 
     func handleDrop(providers: [NSItemProvider], folder: String) -> Bool {
-        NotchDropLoader.loadURLs(from: providers, folder: folder, onLoaded: onHandleDroppedURLs)
         onDragExited()
+        onDropStarted(folder)
+        NotchDropLoader.loadURLs(
+            from: providers,
+            folder: folder,
+            onLoaded: onHandleDroppedURLs,
+            onFailed: onDropFailed
+        )
         return true
     }
 }

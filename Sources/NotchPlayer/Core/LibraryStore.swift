@@ -200,6 +200,28 @@ final class LibraryStore {
         save()
     }
 
+    func reorderTrack(movingID: UUID, toTargetID: UUID, inUpNext: Bool) {
+        guard movingID != toTargetID else { return }
+        if inUpNext {
+            var queue = upNextQueue
+            guard let fromIdx = queue.firstIndex(where: { $0.id == movingID }),
+                  let toIdx = queue.firstIndex(where: { $0.id == toTargetID }) else { return }
+            let moved = queue.remove(at: fromIdx)
+            queue.insert(moved, at: toIdx)
+            for (order, item) in queue.enumerated() {
+                if let idx = tracks.firstIndex(where: { $0.id == item.id }) {
+                    tracks[idx].queueOrder = order
+                }
+            }
+        } else {
+            guard let fromIdx = tracks.firstIndex(where: { $0.id == movingID }),
+                  let toIdx = tracks.firstIndex(where: { $0.id == toTargetID }) else { return }
+            let moved = tracks.remove(at: fromIdx)
+            tracks.insert(moved, at: toIdx)
+        }
+        save()
+    }
+
     private func load() {
         guard let url = storageURL, let data = try? Data(contentsOf: url),
               let snap = try? JSONDecoder().decode(LibrarySnapshot.self, from: data) else { return }

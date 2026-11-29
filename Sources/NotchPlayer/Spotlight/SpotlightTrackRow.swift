@@ -6,6 +6,9 @@ struct SpotlightTrackRow: View {
     let isPlaying: Bool
     let isAdPlaying: Bool
     let isSelected: Bool
+    var canReorder: Bool = false
+    var isDragging: Bool = false
+    var isSettling: Bool = false
     let folders: [FolderRecord]
     let isPro: Bool
     let onPlay: () -> Void
@@ -26,6 +29,9 @@ struct SpotlightTrackRow: View {
             : .ok
 
         HStack(spacing: MagnetiteSpace.s3) {
+            if canReorder {
+                DragGripDots(opacity: isDragging ? 0.85 : (isHovered ? 0.72 : 0.22))
+            }
             rowArtwork(isMissing: localStatus == .missingFile)
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
@@ -65,10 +71,21 @@ struct SpotlightTrackRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
+        .frame(height: 46)
         .background(
             RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
-                .fill(isSelected || isCurrent ? MagnetiteColor.rowActive : (isHovered ? Color.white.opacity(0.04) : .clear))
+                .fill(rowBackgroundColor)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
+                .strokeBorder(rowBorderColor, lineWidth: isDragging || isSettling ? 1 : 0)
+        )
+        .shadow(
+            color: isDragging ? Color.black.opacity(0.68) : .clear,
+            radius: isDragging ? 18 : 0,
+            y: isDragging ? 10 : 0
+        )
+        .contentShape(RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous))
         .onHover { isHovered = $0 }
         .contextMenu {
             Button("Play", action: onPlay)
@@ -85,6 +102,20 @@ struct SpotlightTrackRow: View {
             Divider()
             Button("Remove", role: .destructive, action: onRemove)
         }
+    }
+
+    private var rowBackgroundColor: Color {
+        if isDragging { return Color(red: 32 / 255, green: 33 / 255, blue: 42 / 255).opacity(0.96) }
+        if isSettling { return Color.white.opacity(0.12) }
+        if isSelected || isCurrent { return MagnetiteColor.rowActive }
+        if isHovered { return Color.white.opacity(0.04) }
+        return .clear
+    }
+
+    private var rowBorderColor: Color {
+        if isDragging { return MagnetiteColor.textPrimary.opacity(0.24) }
+        if isSettling { return MagnetiteColor.textPrimary.opacity(0.32) }
+        return .clear
     }
 
     private func rowArtwork(isMissing: Bool) -> some View {
@@ -190,5 +221,23 @@ struct KeycapHint: View {
                 .font(MagnetiteFont.caption)
                 .foregroundStyle(MagnetiteColor.textMuted.opacity(0.85))
         }
+    }
+}
+
+struct DragGripDots: View {
+    let opacity: Double
+
+    var body: some View {
+        VStack(spacing: 2.5) {
+            ForEach(0..<3, id: \.self) { _ in
+                HStack(spacing: 2.5) {
+                    Circle().fill(MagnetiteColor.textPrimary).frame(width: 2.5, height: 2.5)
+                    Circle().fill(MagnetiteColor.textPrimary).frame(width: 2.5, height: 2.5)
+                }
+            }
+        }
+        .frame(width: 10, height: 18)
+        .opacity(opacity)
+        .animation(.easeOut(duration: 0.14), value: opacity)
     }
 }
