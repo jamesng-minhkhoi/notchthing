@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+APP_NAME="NotchPlayer"
+DISPLAY_NAME="Notch Player"
+BUNDLE_ID="${BUNDLE_ID:-com.notchplayer.app}"
+VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
+ARCH="${ARCH:-arm64}"
+
+DIST_DIR="$ROOT_DIR/dist"
+APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
+DMG_STAGE="$DIST_DIR/dmg-stage"
+DMG_PATH="$DIST_DIR/${APP_NAME}-${VERSION}-${ARCH}.dmg"
+
+echo "==> [1/5] Building release binary (${ARCH})..."
+swift build -c release --arch "$ARCH"
+BIN_PATH="$(swift build -c release --arch "$ARCH" --show-bin-path)/${APP_NAME}"
+if [[ ! -f "$BIN_PATH" ]]; then
+  echo "FAIL: Release binary not found at $BIN_PATH"
+  exit 1
+fi
+
+echo "==> [2/5] Rendering AppIcon.icns from assets/app-icon.svg..."
+rm -rf "$APP_BUNDLE" "$DMG_STAGE" "$DMG_PATH"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+
+ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
+mkdir -p "$ICONSET_DIR"
+BASE_PNG="$(mktemp -d)/icon_1024.png"
+
+if command -v rsvg-convert >/dev/null 2>&1; then
+  rsvg-convert -w 1024 -h 1024 "$ROOT_DIR/assets/app-icon.svg" -o "$BASE_PNG"
+else
+  # Native macOS QuickLook SVG rasterizer (zero external dependencies)
+  QL_OUT="$(mktemp -d)"
+  qlmanage -t -s 1024 -o "$QL_OUT" "$ROOT_DIR/assets/app-icon.svg" >/dev/null 2>&1 || true
+  if [[ -f "$QL_OUT/app-icon.svg.png" ]]; then
+    cp "$QL_OUT/app-icon.svg.png" "$BASE_PNG"
+  fi
+fi
+
+if [[ -f "$BASE_PNG" ]]; then
+  for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" "$BASE_PNG" --out "$ICONSET_DIR/icon_${size}x${size}.png" >/dev/null
+    size2x=$((size * 2))
+    sips -z "$size2x" "$size2x" "$BASE_PNG" --out "$ICONSET_DIR/icon_${size}x${size}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+else
+  echo "    (Skipping AppIcon.icns — SVG rasterizer unavailable)"
+fi
+
+echo "==> [3/5] Assembling ${APP_NAME}.app bundle..."
+cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
+chmod +x "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
+printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
+
+cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>${DISPLAY_NAME}</string>
+    <key>CFBundleExecutable</key>
+    <string>${APP_NAME}</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIdentifier</key>
+    <string>${BUNDLE_ID}</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>${APP_NAME}</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${VERSION}</string>
+    <key>CFBundleVersion</key>
+    <string>${BUILD_NUMBER}</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.music</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.2</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Audio File</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>public.audio</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>
+EOF
+
+echo "==> [4/5] Signing ${APP_NAME}.app..."
+if [[ -n "${SIGNING_IDENTITY:-}" ]]; then
+  codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$APP_BUNDLE"
+else
+  codesign --force --deep --sign - "$APP_BUNDLE"
+fi
+codesign --verify --deep --strict "$APP_BUNDLE"
+
+echo "==> [5/5] Packaging drag-to-Applications DMG..."
+mkdir -p "$DMG_STAGE"
+cp -R "$APP_BUNDLE" "$DMG_STAGE/"
+ln -s /Applications "$DMG_STAGE/Applications"
+hdiutil create -volname "$DISPLAY_NAME" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_PATH" >/dev/null
+rm -rf "$DMG_STAGE"
+
+if [[ -n "${SIGNING_IDENTITY:-}" && -n "${NOTARY_PROFILE:-}" ]]; then
+  echo "==> Submitting DMG for Apple notarization (profile: ${NOTARY_PROFILE})..."
+  xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$DMG_PATH"
+fi
+
+echo ""
+echo "PASS: Release artifacts ready:"
+echo "  App: $APP_BUNDLE"
+echo "  DMG: $DMG_PATH"
+echo "  Install locally: cp -R \"$APP_BUNDLE\" /Applications/"

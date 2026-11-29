@@ -14,6 +14,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var hoverMenuItem: NSMenuItem?
     private var settingsWindow: NSWindow?
+    private let onboardingController = OnboardingWindowController()
 
     override init() {
         self.library = LibraryStore(isPro: licenseManager.isProUnlocked)
@@ -35,6 +36,26 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
         setupMenuBar()
         showNotchHUD()
         registerHotkeys()
+        if onboardingController.shouldShowOnLaunch {
+            openOnboarding()
+        }
+    }
+
+    func openOnboarding() {
+        onboardingController.show(
+            onTrySample: { [weak self] url in
+                guard let self else { return }
+                Task { @MainActor in
+                    await self.ingest(urls: [url], folder: LibraryStore.defaultFolder)
+                }
+            },
+            onFinish: { [weak self] in
+                guard let self else { return }
+                withAnimation(MagnetiteMotion.expand) {
+                    self.windowState.isExpanded = true
+                }
+            }
+        )
     }
 
     func showNotchHUD() {
@@ -356,6 +377,7 @@ extension AppCoordinator {
         self.hoverMenuItem = hoverItem
         menu.addItem(hoverItem)
         menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Welcome Guide…", action: #selector(menuOpenOnboarding), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Settings…", action: #selector(menuOpenSettings), keyEquivalent: ","))
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         menu.items.forEach { $0.target = self }
@@ -377,6 +399,7 @@ extension AppCoordinator {
         UserDefaults.standard.set(next, forKey: "nmp.hoverToExpand")
         hoverMenuItem?.state = next ? .on : .off
     }
+    @objc private func menuOpenOnboarding() { openOnboarding() }
     @objc private func menuOpenSettings() { openSettings() }
 
     private func registerHotkeys() {
