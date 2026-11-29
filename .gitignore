@@ -1,8 +1,15 @@
 .DS_Store
 .build/
+apps/macos/.build/
 .swiftpm/
+apps/macos/.swiftpm/
 DerivedData/
 *.xcuserstate
 *.xcodeproj/xcuserdata/
 .env
+.env.*
 dist/
+apps/web/node_modules/
+apps/web/.next/
+apps/web/dist/
+apps/web/out/

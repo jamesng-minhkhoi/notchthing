@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MACOS_DIR="$ROOT_DIR/apps/macos"
 cd "$ROOT_DIR"
 
 APP_NAME="NotchThing"
@@ -18,8 +19,8 @@ DMG_STAGE="$DIST_DIR/dmg-stage"
 DMG_PATH="$DIST_DIR/${APP_NAME}-${VERSION}-${ARCH}.dmg"
 
 echo "==> [1/5] Building release binary (${ARCH})..."
-swift build -c release --arch "$ARCH"
-BIN_PATH="$(swift build -c release --arch "$ARCH" --show-bin-path)/${BIN_NAME}"
+(cd "$MACOS_DIR" && swift build -c release --arch "$ARCH")
+BIN_PATH="$(cd "$MACOS_DIR" && swift build -c release --arch "$ARCH" --show-bin-path)/${BIN_NAME}"
 if [[ ! -f "$BIN_PATH" ]]; then
   echo "FAIL: Release binary not found at $BIN_PATH"
   exit 1

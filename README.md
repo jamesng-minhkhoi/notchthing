@@ -1,6 +1,30 @@
-# Notch Music Player (Working Title)
+# NotchThing
 
-A macOS notch music player where you can drag and drop YouTube, Spotify, SoundCloud links, or local audio files directly into the notch to organize and play whenever you want.
+A native macOS notch music player where you can drag and drop YouTube, Spotify, SoundCloud links, or local audio files directly into the notch to organize and play whenever you want.
+
+## Repository Structure
+
+```text
+apps/
+├── macos/     # Native Swift/SwiftUI macOS app (Package.swift, Sources/, Tests/)
+└── web/       # Marketing website source (apps/web/src/)
+assets/        # Shared brand SVG assets
+docs/          # Product, design system, motion, landing page & verification docs
+scripts/       # verify.sh & release.sh (.app + .dmg packager)
+```
+
+## Quick Start
+
+```bash
+# Run the macOS app
+cd apps/macos && swift run NotchPlayer
+
+# Run verification gates & tests
+./scripts/verify.sh
+
+# Build installable NotchThing.app + NotchThing-1.0.0-arm64.dmg
+./scripts/release.sh
+```
 
 ## Docs
 

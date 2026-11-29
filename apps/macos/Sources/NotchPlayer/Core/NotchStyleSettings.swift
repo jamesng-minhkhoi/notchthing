@@ -31,7 +31,7 @@ enum NotchSettingsDefaults {
     static let pillTopOffset: Double = 6
     static let expandedWidth: Double = 410
     static let surfaceMaterial = "oled"
-    static let rimStyle = "subtle"
+    static let rimStyle = "none"
     static let eqStyle = "mono"
     static let idleMode = "show"
     static let hoverDelayMs: Double = 300

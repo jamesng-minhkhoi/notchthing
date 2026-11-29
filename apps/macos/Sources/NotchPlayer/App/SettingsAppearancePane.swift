@@ -71,7 +71,7 @@ struct SettingsAppearancePane: View {
                     SettingsMenuRow(
                         title: "Equalizer",
                         selection: $eqStyle,
-                        options: [("mono", "Silver Mist"), ("tinted", "Album Tint"), ("off", "Hidden")]
+                        options: [("mono", "Apple Green"), ("tinted", "Album Tint"), ("off", "Hidden")]
                     )
                     SettingsMenuRow(
                         title: "When paused",
@@ -167,7 +167,7 @@ struct SettingsAppearancePane: View {
     private var collapsedPreviewSample: some View {
         let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
         let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: previewIsPill)
-        let eqTint = eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.textPrimary
+        let eqTint = eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.equalizerGreen
         let radius = previewIsPill ? min(cornerRadius * 1.4, collapsedHeight / 2) : cornerRadius
 
         return HStack(spacing: 8) {
@@ -212,7 +212,7 @@ struct SettingsAppearancePane: View {
     private var expandedPreviewSample: some View {
         let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
         let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: false)
-        let eqTint = eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.textPrimary
+        let eqTint = eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.equalizerGreen
 
         return VStack(spacing: 8) {
             HStack(spacing: 10) {

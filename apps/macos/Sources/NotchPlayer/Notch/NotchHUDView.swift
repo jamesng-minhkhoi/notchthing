@@ -360,7 +360,7 @@ private extension NotchHUDView {
     private var equalizerTint: Color {
         eqStyle == "tinted"
             ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255)
-            : MagnetiteColor.textPrimary
+            : MagnetiteColor.equalizerGreen
     }
 
     private var collapsedIdleOpacity: Double {

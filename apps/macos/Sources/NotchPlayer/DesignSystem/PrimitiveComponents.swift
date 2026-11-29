@@ -47,7 +47,7 @@ struct IconHaloButton: View {
 struct FourBarEqualizer: View {
     let isPlaying: Bool
     var isDimmed: Bool = false
-    var tint: Color = MagnetiteColor.textPrimary
+    var tint: Color = MagnetiteColor.equalizerGreen
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.12, paused: !isPlaying || MagnetiteMotion.reduceMotion)) { timeline in

@@ -60,7 +60,7 @@ struct SpotlightTrackRow: View {
                     }
                     FourBarEqualizer(
                         isPlaying: true,
-                        tint: isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.textPrimary
+                        tint: isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.equalizerGreen
                     )
                 }
             } else {
