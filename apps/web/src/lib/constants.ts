@@ -1,0 +1,139 @@
+export const SITE_NAME = "NotchThing";
+export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
+export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
+export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
+export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-1.0.0-arm64.dmg`;
+
+export interface DemoTrack {
+  id: string;
+  title: string;
+  artist: string;
+  source: "YouTube" | "Spotify" | "SoundCloud" | "Local";
+  folder: "Inbox" | "Focus" | "Chill";
+  durationSeconds: number;
+  durationLabel: string;
+  cover: string;
+  tags: string[];
+  chords: number[][];
+}
+
+export const DEMO_TRACKS: DemoTrack[] = [
+  {
+    id: "t1",
+    title: "a little reason to be happy",
+    artist: "Sailence",
+    source: "YouTube",
+    folder: "Inbox",
+    durationSeconds: 4483,
+    durationLabel: "74:43",
+    cover: "/covers/sailence-happy.jpg",
+    tags: ["lofi", "focus", "youtube"],
+    chords: [
+      [261.63, 329.63, 392.0, 493.88],
+      [220.0, 261.63, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63],
+      [196.0, 246.94, 293.66, 392.0],
+    ],
+  },
+  {
+    id: "t2",
+    title: "1 A.M Study Session — lofi hip hop",
+    artist: "Lofi Girl",
+    source: "YouTube",
+    folder: "Focus",
+    durationSeconds: 3674,
+    durationLabel: "61:14",
+    cover: "/covers/lofi-study.jpg",
+    tags: ["lofi", "study", "youtube"],
+    chords: [
+      [293.66, 349.23, 440.0, 523.25],
+      [246.94, 293.66, 392.0, 493.88],
+      [261.63, 329.63, 392.0, 493.88],
+      [220.0, 261.63, 329.63, 440.0],
+    ],
+  },
+  {
+    id: "t3",
+    title: "synthwave radio — beats to chill",
+    artist: "Lofi Girl",
+    source: "YouTube",
+    folder: "Chill",
+    durationSeconds: 2940,
+    durationLabel: "49:00",
+    cover: "/covers/synthwave-night.jpg",
+    tags: ["synthwave", "night", "youtube"],
+    chords: [
+      [233.08, 293.66, 349.23, 440.0],
+      [196.0, 233.08, 293.66, 349.23],
+      [174.61, 220.0, 261.63, 349.23],
+      [261.63, 311.13, 392.0, 466.16],
+    ],
+  },
+  {
+    id: "t4",
+    title: "Chillhop Radio — jazzy lofi beats",
+    artist: "Chillhop Music",
+    source: "YouTube",
+    folder: "Focus",
+    durationSeconds: 5120,
+    durationLabel: "85:20",
+    cover: "/covers/chillhop-jazz.jpg",
+    tags: ["jazz", "chillhop", "focus"],
+    chords: [
+      [261.63, 329.63, 392.0, 493.88],
+      [196.0, 246.94, 293.66, 392.0],
+    ],
+  },
+];
+
+export const KEYBOARD_SHORTCUTS = [
+  { keys: "⌘K", label: "Open Spotlight library" },
+  { keys: "⌘⇧V", label: "Quick-stash clipboard link" },
+  { keys: "⌘,", label: "Open Appearance settings" },
+  { keys: "↵", label: "Play selected track" },
+  { keys: "⌘↵", label: "Open original source URL" },
+  { keys: "⇄", label: "Drag handle to reorder queue" },
+] as const;
+
+export const FAQ_ITEMS = [
+  {
+    q: "Does NotchThing work on Macs without a notch?",
+    a: "Yes. NotchThing automatically switches to a clean Floating Pill on external monitors or non-notch Macs, and you can pin it left, center, or right in Settings.",
+  },
+  {
+    q: "Where is my music library stored?",
+    a: "100% locally in a plain JSON file inside your Mac's Application Support folder. No account, no cloud sync, no telemetry — and you can export JSON or M3U anytime.",
+  },
+  {
+    q: "Why does macOS show a warning during Beta?",
+    a: "During the free Public Beta, the app isn't notarized yet. Right-click NotchThing in Applications and choose Open once — macOS remembers your choice permanently.",
+  },
+  {
+    q: "Does it record system audio or require permissions?",
+    a: "No. NotchThing never asks for Screen Recording or System Audio permissions. It plays directly via native macOS audio and lightweight embedded players.",
+  },
+  {
+    q: "What links and audio files are supported?",
+    a: "Drop or paste YouTube, Spotify, or SoundCloud links, or drag local MP3, M4A, WAV, FLAC, and AIFF files straight from Finder into the notch.",
+  },
+  {
+    q: "Is it really free?",
+    a: "Yes — NotchThing is completely free during the Public Beta for macOS 14.2+ on Apple Silicon Macs.",
+  },
+] as const;
+
+export const CHANGELOG_ENTRIES = [
+  {
+    version: "v1.0.0 Beta",
+    date: "November 2026",
+    title: "Initial Public Beta for macOS 14.2+ (Apple Silicon)",
+    highlights: [
+      "Apple Hardware Ear concave notch silhouette that melts seamlessly into the MacBook top bezel (plus Floating Pill mode for external displays).",
+      "Drag & drop YouTube, Spotify, SoundCloud links, or local audio files (MP3, M4A, WAV, FLAC) directly into your notch.",
+      "Centered Spotlight Library (⌘K) with instant search and Liquid Squeeze & Ripple drag-to-reorder across all tabs.",
+      "Native SwiftUI Settings with live Collapsed/Expanded preview, geometry sliders, OLED/Glass/Smoked surfaces, and hover timing controls.",
+      "Interactive split-column onboarding with real drag-to-notch sample cards.",
+      "100% local JSON library with JSON & M3U export and zero audio-capture permission prompts.",
+    ],
+  },
+];
