@@ -39,3 +39,14 @@ cd apps/macos && swift run NotchThing
 - [Build & Verification Spec](docs/build-spec.md) — Locked macOS 14.2+ Swift/SwiftUI/`NSPanel` architecture, contract baseline, and verification gates.
 - [Implementation Plan](docs/implementation-plan.md) — Phased, parallel-safe build lanes (Phase 0 Spike -> Lanes A/B/C -> E2E) for multi-session AI work.
 - [Verification Ledger](docs/verification-ledger.md) — Live `PASS / FAIL / NOT_RUN` evidence log across unit, E2E device, accessibility, and Instruments gates.
+
+## Contributing
+
+Community contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## License
+
+NotchThing is dual-licensed:
+
+- **Open Source — GNU AGPLv3 ([LICENSE](LICENSE)):** Free to use, study, modify, and contribute to under the terms of the GNU Affero General Public License v3.0. Any derivative work or modified version distributed or offered as a service must also be released under the AGPLv3 with full source code.
+- **Commercial License:** If you wish to use, embed, or redistribute NotchThing (in whole or in part) in a closed-source or proprietary commercial product without AGPLv3 copyleft obligations, please open an issue or contact the maintainer for a commercial license.
