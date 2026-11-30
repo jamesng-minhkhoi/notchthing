@@ -6,6 +6,28 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.3.1</title>
+      <sparkle:version>2.3.1</sparkle:version>
+      <sparkle:shortVersionString>2.3.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 01 Dec 2026 03:38:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.3.1 — Unified Morph Motion, Touch Bar Strip, StandBy Focus &amp; AI Usage</h3>
+        <ul>
+          <li>Unified NotchMorphShape Refined Magnetic morph across Collapsed Notch, Floating Pill, Dedicated View, and 4-column Overview.</li>
+          <li>NotchOwl split navigator + MacBook Touch Bar Control Strip with 1:1 click-and-drag panning and hardware camera safe zones.</li>
+          <li>StandBy Focus Timer with rolling digits, Watch orbs &amp; 41-tick precision dial; Monochrome AI Agents with 3 visual styles and Live | Usage account emails.</li>
+          <li>Consumer-friendly Notch Apps Settings, 3-step onboarding, and macOS screenshot capture enabled by default.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.3.1/NotchThing-2.3.1-arm64.zip"
+        sparkle:edSignature="5DUoMskIESFEGJffLp/9EdSL//dpJGVr/N4zNATLOwNVcOfZpqxbQ2X03aC22RQhBCYivYwJPEGA/woDUyseCw=="
+        length="2949608"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.3.0</title>
       <sparkle:version>2.3.0</sparkle:version>
       <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
