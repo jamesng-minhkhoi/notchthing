@@ -105,8 +105,8 @@ export const FAQ_ITEMS = [
     a: "100% locally in a plain JSON file inside your Mac's Application Support folder. No account, no cloud sync, no telemetry — and you can export JSON or M3U anytime.",
   },
   {
-    q: "Why does macOS show a warning during Beta?",
-    a: "During the free Public Beta, the app isn't notarized yet. Right-click NotchThing in Applications and choose Open once — macOS remembers your choice permanently.",
+    q: "Is NotchThing signed and notarized by Apple?",
+    a: "Yes. Official releases are signed with an Apple Developer ID certificate and notarized by Apple, so macOS opens NotchThing cleanly with zero Gatekeeper warnings.",
   },
   {
     q: "Does it record system audio or require permissions?",

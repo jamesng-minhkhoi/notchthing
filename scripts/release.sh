@@ -114,9 +114,18 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
 EOF
 
 echo "==> [4/5] Signing ${APP_NAME}.app..."
+if [[ -z "${SIGNING_IDENTITY:-}" ]]; then
+  AUTO_ID="$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/' || true)"
+  if [[ -n "$AUTO_ID" ]]; then
+    SIGNING_IDENTITY="$AUTO_ID"
+    echo "    Auto-detected signing identity: $SIGNING_IDENTITY"
+  fi
+fi
+
 if [[ -n "${SIGNING_IDENTITY:-}" ]]; then
   codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$APP_BUNDLE"
 else
+  echo "    (No Developer ID Application certificate found — falling back to ad-hoc signing)"
   codesign --force --deep --sign - "$APP_BUNDLE"
 fi
 codesign --verify --deep --strict "$APP_BUNDLE"
@@ -128,10 +137,18 @@ ln -s /Applications "$DMG_STAGE/Applications"
 hdiutil create -volname "$DISPLAY_NAME" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_PATH" >/dev/null
 rm -rf "$DMG_STAGE"
 
+if [[ -n "${SIGNING_IDENTITY:-}" ]]; then
+  codesign --force --timestamp --sign "$SIGNING_IDENTITY" "$DMG_PATH"
+fi
+
 if [[ -n "${SIGNING_IDENTITY:-}" && -n "${NOTARY_PROFILE:-}" ]]; then
   echo "==> Submitting DMG for Apple notarization (profile: ${NOTARY_PROFILE})..."
   xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+  echo "==> Stapling notarization ticket..."
   xcrun stapler staple "$DMG_PATH"
+  xcrun stapler validate "$DMG_PATH"
+  echo "==> Verifying Gatekeeper acceptance (spctl)..."
+  spctl -a -t open --context context:primary-signature -v "$DMG_PATH"
 fi
 
 echo ""

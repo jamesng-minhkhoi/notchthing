@@ -90,18 +90,18 @@ export default function DownloadPage() {
         <div className="tactile-card rounded-[18px] p-6">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="tactile-inset inline-flex h-8 w-8 items-center justify-center rounded-[9px] text-[#111114]">
-              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+              <ShieldCheck className="h-4 w-4 text-[#1c8a38]" strokeWidth={1.75} />
             </span>
             <span className="font-mono-tabular text-[11.5px] font-semibold text-[#8e8e93]">
               STEP 02
             </span>
           </div>
-          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#111114]">
-            Right-click → Open once
+          <h2 className="text-[16px] font-medium tracking-[-0.015em] text-[#111114]">
+            Open &amp; drop your first track
           </h2>
           <p className="mt-1.5 text-[13.5px] leading-[1.58] text-[#63636a]">
-            Because Beta builds aren&apos;t notarized yet, right-click NotchThing in Applications
-            and click <strong>Open</strong> once. macOS remembers your choice permanently.
+            Launch <strong>NotchThing</strong> from Applications — it&apos;s signed and notarized
+            with an Apple Developer ID, so it opens cleanly with zero Gatekeeper warnings.
           </p>
         </div>
       </div>
