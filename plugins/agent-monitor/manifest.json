@@ -1,16 +1,32 @@
 {
   "id": "com.notchthing.agent-monitor",
   "name": "AI Agent Monitor",
-  "shortName": "Agent",
+  "shortName": "Agents",
   "icon": "sparkles",
-  "version": "1.0.0",
-  "minHostVersion": "2.0.0",
+  "version": "2.0.0",
+  "minHostVersion": "2.1.0",
   "author": "notchthing",
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",
-  "description": "Live progress and completion alerts pushed via Local MCP from Claude Code, Codex, Cursor, or CI.",
+  "description": "Auto-detects multiple running AI coding agents (Antigravity, Claude Code, Codex, OpenCode) and merges live Local MCP progress & approval alerts.",
   "entry": "plugin.js",
-  "permissions": ["mcp", "notifications"],
+  "permissions": ["mcp", "notifications", "processes"],
+  "processMatch": ["antigravity", "claude", "codex", "opencode", "aider"],
   "dropTypes": [],
+  "preferences": [
+    {
+      "key": "watchedProcesses",
+      "title": "Watched Process Patterns",
+      "description": "Comma-separated binary or CLI names to auto-detect",
+      "type": "text",
+      "defaultValue": "antigravity, claude, codex, opencode, aider"
+    },
+    {
+      "key": "showCpu",
+      "title": "Show CPU Activity",
+      "type": "toggle",
+      "defaultValue": true
+    }
+  ],
   "collapsed": {
     "supportsLeftSlot": true,
     "supportsRightSlot": true,
@@ -19,16 +35,16 @@
   "mcpTools": [
     {
       "name": "update_status",
-      "description": "Push live AI agent or build progress to the MacBook notch",
+      "description": "Push AI agent or build progress to the notch",
       "inputSchema": {
         "type": "object",
         "properties": {
           "agent": { "type": "string" },
           "message": { "type": "string" },
           "progress": { "type": "number" },
-          "done": { "type": "boolean" }
-        },
-        "required": ["message"]
+          "done": { "type": "boolean" },
+          "needsInput": { "type": "boolean" }
+        }
       }
     }
   ]

@@ -11,6 +11,10 @@ struct SettingsAppearancePane: View {
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
     @AppStorage(NotchSettingsKey.eqStyle) private var eqStyle = NotchSettingsDefaults.eqStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
+    @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
+    @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
+    @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
+    @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
     @State private var previewExpanded = false
 
@@ -77,6 +81,51 @@ struct SettingsAppearancePane: View {
                         title: "When paused",
                         selection: $idleMode,
                         options: [("show", "Always show"), ("dim", "Dim softly"), ("hide", "Auto-hide")],
+                        isLast: true
+                    )
+                }
+            }
+
+            SettingsSection(title: "Plugin HUD & Signals") {
+                SettingsGroupBox {
+                    SettingsMenuRow(
+                        title: "Shell preset",
+                        selection: $hudGlowStyle,
+                        options: [
+                            ("halo", "Halo Lumina (Reactive Aura)"),
+                            ("obsidian", "Obsidian Precision (NotchOwl)"),
+                            ("glass", "Liquid Glass (macOS Sequoia)"),
+                            ("stealth", "Stealth Mono")
+                        ]
+                    )
+                    SettingsMenuRow(
+                        title: "Aura color",
+                        selection: $auraColorOverride,
+                        options: [
+                            ("auto", "Auto (from active plugin)"),
+                            ("blue", "System Blue"),
+                            ("purple", "Electric Purple"),
+                            ("amber", "Warm Amber"),
+                            ("green", "Apple Green")
+                        ]
+                    )
+                    SettingsMenuRow(
+                        title: "Expanded layout",
+                        selection: $hudLayoutMode,
+                        options: [
+                            ("adaptive", "Adaptive (Overview + Tabs)"),
+                            ("single", "Single Plugin Tab"),
+                            ("bento", "2-Column Bento Grid")
+                        ]
+                    )
+                    SettingsMenuRow(
+                        title: "Status signals",
+                        selection: $statusSignalStyle,
+                        options: [
+                            ("calm", "Calm Hardware-Native"),
+                            ("alive", "Halo Alive Pulse"),
+                            ("mono", "Minimalist Mono")
+                        ],
                         isLast: true
                     )
                 }

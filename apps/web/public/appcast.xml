@@ -6,6 +6,28 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.2.0</title>
+      <sparkle:version>2.2.0</sparkle:version>
+      <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 30 Nov 2026 23:33:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.2.0 — Multi-Agent Auto-Detection &amp; 4 Shell Presets</h3>
+        <ul>
+          <li>Zero-config multi-agent detection for Antigravity, Claude Code, Codex, OpenCode, and Aider via the plugin-agnostic processes capability.</li>
+          <li>4 configurable Notch Shell presets: Halo Lumina, Obsidian Precision, Liquid Glass, and Stealth Mono.</li>
+          <li>Plugin-driven ambient aura color (Auto or manual override) + Adaptive Overview 2-column Bento Grid.</li>
+          <li>Redesigned Settings → Plugins store with macOS squircle icons, toggle switches, and Configure gear.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.2.0/NotchThing-2.2.0-arm64.dmg"
+        sparkle:edSignature="gr9hzWWWkyur3B4fSNs/OeZIyxJnHKvDs/bqhe+QuDe1Nd8YN6BxXxOVzHx2sawJiVc2ptsZLApw24nQCeq0Bg=="
+        length="3034214"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.1.0</title>
       <sparkle:version>2.1.0</sparkle:version>
       <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>

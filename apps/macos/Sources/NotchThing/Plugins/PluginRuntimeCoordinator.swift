@@ -24,9 +24,12 @@ public final class PluginRuntimeCoordinator {
     public let devPluginsDirectory: URL
     private var devWatcher: PluginDevWatcher?
     private var shortcutManager: GlobalShortcutManager?
+    private var processMonitorTask: Task<Void, Never>?
+    private let processProvider: any ProcessSnapshotProvider
     private var tickTimer: Timer?
 
-    public init() {
+    public init(processProvider: any ProcessSnapshotProvider = SystemProcessSnapshotProvider()) {
+        self.processProvider = processProvider
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let root = appSupport.appendingPathComponent("NotchThing")
@@ -76,7 +79,24 @@ public final class PluginRuntimeCoordinator {
             try? mcpServer.start()
         }
         startTickLoop()
+        startProcessMonitorLoop()
         Task { await refreshRegistry() }
+    }
+
+    private func startProcessMonitorLoop() {
+        processMonitorTask?.cancel()
+        processMonitorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { break }
+                let patterns = self.host.requestedProcessPatterns()
+                if !patterns.isEmpty {
+                    let snapshot = await self.processProvider.captureSnapshot(matching: patterns)
+                    guard !Task.isCancelled else { break }
+                    self.host.dispatchProcessSnapshot(snapshot)
+                }
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
     }
 
     public func reloadDevPlugins() {

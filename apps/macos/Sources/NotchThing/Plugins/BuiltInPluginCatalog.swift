@@ -115,9 +115,9 @@ public enum BuiltInPluginCatalog {
             description: "Live progress and completion alerts pushed via Local MCP from Claude Code, Codex, or CI.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/agent-monitor",
-            latestVersion: "1.0.0",
-            minHostVersion: "2.0.0",
-            permissions: [.mcp, .notifications],
+            latestVersion: "2.0.0",
+            minHostVersion: "2.1.0",
+            permissions: [.mcp, .notifications, .processes],
             dropTypes: []
         ),
         RegistryEntry(
@@ -174,7 +174,18 @@ public enum BuiltInPluginCatalog {
             let dir = pluginsRoot.appendingPathComponent(folder)
             let manifestURL = dir.appendingPathComponent("manifest.json")
             let scriptURL = dir.appendingPathComponent("plugin.js")
-            guard !FileManager.default.fileExists(atPath: manifestURL.path) else { continue }
+            let needsWrite: Bool
+            if !FileManager.default.fileExists(atPath: manifestURL.path) {
+                needsWrite = true
+            } else if let diskData = try? Data(contentsOf: manifestURL),
+                      let diskManifest = try? JSONDecoder().decode(PluginManifest.self, from: diskData),
+                      let bundledData = manifest.data(using: .utf8),
+                      let bundledManifest = try? JSONDecoder().decode(PluginManifest.self, from: bundledData) {
+                needsWrite = PluginInstallerService.isNewerVersion(bundledManifest.version, than: diskManifest.version)
+            } else {
+                needsWrite = false
+            }
+            guard needsWrite else { continue }
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? manifest.write(to: manifestURL, atomically: true, encoding: .utf8)
             try? script.write(to: scriptURL, atomically: true, encoding: .utf8)
@@ -196,26 +207,29 @@ public enum BuiltInPluginCatalog {
     private static let focusJS = """
     function fmt(s){var c=Math.max(0,Math.floor(s));var m=Math.floor(c/60);var r=c%60;return m+":"+(r<10?"0"+r:r);}
     definePlugin({
-      initialState:{remainingSec:1500,running:false,label:"Deep Work"},
+      initialState:{remainingSec:1500,totalSec:1500,running:false,label:"Deep Work"},
       renderCollapsed:function(s){if(!s.running)return null;return{left:ui.icon("timer",{color:"amber",size:13}),right:ui.text(fmt(s.remainingSec),{size:"xs",mono:true,color:"amber"}),priority:70};},
-      renderExpanded:function(s){return ui.hstack({align:"center",spacing:12},[ui.vstack({align:"leading",spacing:2},[ui.text(s.label,{size:"xs",color:"amber",weight:"medium"}),ui.text(fmt(s.remainingSec),{size:"xl",mono:true,weight:"medium",color:"primary"})]),ui.spacer(),ui.button({label:"+5m",style:"subtle",actionId:"add_5m"}),ui.button({label:s.running?"Pause":"Start",style:"primary",actionId:"toggle"})]);},
+      renderExpanded:function(s){var pct=s.totalSec>0?1-(s.remainingSec/s.totalSec):0;return ui.vstack({align:"leading",spacing:8},[ui.hstack({align:"center",spacing:12},[ui.vstack({align:"leading",spacing:2},[ui.text(s.label,{size:"xs",color:"amber",weight:"medium"}),ui.text(fmt(s.remainingSec),{size:"xl",mono:true,weight:"medium",color:"primary"})]),ui.spacer(),ui.button({label:"+5m",style:"subtle",actionId:"add_5m"}),ui.button({label:s.running?"Pause":"Start",style:"primary",actionId:"toggle"})]),ui.progress(pct,{color:"amber"}),ui.hstack({align:"center",spacing:6},[ui.button({label:"15m",style:"ghost",actionId:"preset_15"}),ui.button({label:"25m",style:"ghost",actionId:"preset_25"}),ui.button({label:"45m",style:"ghost",actionId:"preset_45"}),ui.spacer(),ui.text("Focus presets",{size:"xs",color:"muted"})])]);},
       onTick:function(ctx){if(!ctx.state.running)return;if(ctx.state.remainingSec<=1){ctx.setState({remainingSec:0,running:false});ctx.notify("Focus Complete",ctx.state.label+" finished.");}else{ctx.setState({remainingSec:ctx.state.remainingSec-1});}},
-      onAction:function(id,_p,ctx){if(id==="toggle")ctx.setState({running:!ctx.state.running});if(id==="add_5m")ctx.setState({remainingSec:ctx.state.remainingSec+300});},
-      onMCP:function(t,a,ctx){if(t==="start_timer"){ctx.setState({remainingSec:Math.max(60,Math.round(Number(a.minutes||25)*60)),label:a.label?String(a.label):"Focus",running:true});return{ok:true};}}
+      onAction:function(id,_p,ctx){if(id==="toggle")ctx.setState({running:!ctx.state.running});if(id==="add_5m")ctx.setState({remainingSec:ctx.state.remainingSec+300,totalSec:Math.max(ctx.state.totalSec||1500,ctx.state.remainingSec+300)});if(id==="preset_15")ctx.setState({remainingSec:900,totalSec:900,running:false});if(id==="preset_25")ctx.setState({remainingSec:1500,totalSec:1500,running:false});if(id==="preset_45")ctx.setState({remainingSec:2700,totalSec:2700,running:false});},
+      onMCP:function(t,a,ctx){if(t==="start_timer"){var sec=Math.max(60,Math.round(Number(a.minutes||25)*60));ctx.setState({remainingSec:sec,totalSec:sec,label:a.label?String(a.label):"Focus",running:true});return{ok:true};}}
     });
     """
 
     private static let agentManifest = """
-    {"id":"com.notchthing.agent-monitor","name":"AI Agent Monitor","shortName":"Agent","icon":"sparkles","version":"1.0.0","minHostVersion":"2.0.0","author":"notchthing","repository":"https://github.com/jamesng-minhkhoi/notchthing","description":"Live progress & completion alerts pushed via Local MCP.","entry":"plugin.js","permissions":["mcp","notifications"],"dropTypes":[],"collapsed":{"supportsLeftSlot":true,"supportsRightSlot":true,"defaultPriority":90},"mcpTools":[{"name":"update_status","description":"Push AI agent or build progress to the notch"}]}
+    {"id":"com.notchthing.agent-monitor","name":"AI Agent Monitor","shortName":"Agents","icon":"sparkles","version":"2.0.0","minHostVersion":"2.1.0","author":"notchthing","repository":"https://github.com/jamesng-minhkhoi/notchthing","description":"Auto-detects multiple running AI coding agents and merges live Local MCP progress.","entry":"plugin.js","permissions":["mcp","notifications","processes"],"processMatch":["antigravity","claude","codex","opencode","aider"],"dropTypes":[],"preferences":[{"key":"watchedProcesses","title":"Watched Process Patterns","description":"Comma-separated binary or CLI names to auto-detect","type":"text","defaultValue":"antigravity, claude, codex, opencode, aider"},{"key":"showCpu","title":"Show CPU Activity","type":"toggle","defaultValue":true}],"collapsed":{"supportsLeftSlot":true,"supportsRightSlot":true,"defaultPriority":90},"mcpTools":[{"name":"update_status","description":"Push AI agent or build progress to the notch"}]}
     """
 
     private static let agentJS = """
+    function lblP(p){var h=((p.name||"")+" "+(p.command||"")).toLowerCase();if(h.indexOf("antigravity")!==-1)return{name:"Antigravity",color:"blue"};if(h.indexOf("claude")!==-1)return{name:"Claude Code",color:"amber"};if(h.indexOf("codex")!==-1)return{name:"Codex CLI",color:"green"};if(h.indexOf("opencode")!==-1)return{name:"OpenCode",color:"purple"};return{name:p.name||"Agent",color:"blue"};}
     definePlugin({
-      initialState:{active:false,agent:"Claude Code",message:"Idle — ready for Local MCP",progress:0,done:false},
-      renderCollapsed:function(s){if(!s.active)return null;return{left:ui.badge(s.agent,{color:s.done?"green":"purple",pulse:!s.done}),right:ui.text(s.done?"Done":Math.round(s.progress*100)+"%",{size:"xs",mono:true,color:s.done?"green":"purple"}),priority:90};},
-      renderExpanded:function(s){return ui.vstack({align:"leading",spacing:10},[ui.hstack({align:"center",spacing:8},[ui.badge(s.agent,{color:s.done?"green":"purple",pulse:s.active&&!s.done}),ui.vstack({align:"leading",spacing:2},[ui.text(s.message,{size:"sm",weight:"medium",color:"primary",lines:1}),ui.text("Local MCP · 127.0.0.1:41920",{size:"xs",color:"muted",mono:true})]),ui.spacer(),ui.text(s.done?"Done":Math.round(s.progress*100)+"%",{size:"xs",mono:true,color:s.done?"green":"purple"})]),ui.progress(s.progress,{color:s.done?"green":"purple"}),ui.hstack({align:"center",spacing:8},[ui.spacer(),ui.button({label:"Clear",style:"subtle",actionId:"clear"})])]);},
-      onAction:function(id,_p,ctx){if(id==="clear")ctx.setState({active:false,progress:0,done:false,message:"Idle — ready for Local MCP"});},
-      onMCP:function(t,a,ctx){if(t==="update_status"){var p=typeof a.progress==="number"?Math.max(0,Math.min(1,a.progress)):0.5;var d=Boolean(a.done)||p>=1;ctx.setState({active:true,agent:a.agent?String(a.agent):ctx.state.agent,message:String(a.message||"Working..."),progress:p,done:d});if(d)ctx.notify(ctx.state.agent+" Finished",ctx.state.message);return{ok:true,done:d};}}
+      initialState:{detected:[],mcpSessions:[],showCpu:true},
+      onMount:function(ctx){var pr=ctx.preferences||{};ctx.setState({showCpu:pr.showCpu!==false});},
+      onEvent:function(n,p,ctx){if(n!=="processes"||!Array.isArray(p))return;var pr=ctx.preferences||{};var m=p.slice(0,6).map(function(x){var i=lblP(x);var c=Math.round(Number(x.cpu||0));return{id:"pid-"+x.pid,agent:i.name,color:i.color,workspace:x.cwd||x.name||"Local",cpu:c,working:c>=2};});ctx.setState({detected:m,showCpu:pr.showCpu!==false});},
+      renderCollapsed:function(s){var mcp=s.mcpSessions||[];var det=s.detected||[];var need=mcp.find(function(x){return x.needsInput&&!x.done;});if(need)return{left:ui.badge(need.agent,{color:"amber",pulse:true}),right:ui.text("Needs OK",{size:"xs",mono:true,color:"amber"}),priority:95,accentColor:"amber"};var act=mcp.find(function(x){return x.active;});if(act){var c=act.done?"green":"purple";return{left:ui.badge(act.agent,{color:c,pulse:!act.done}),right:ui.text(act.done?"Done":Math.round(act.progress*100)+"%",{size:"xs",mono:true,color:c}),priority:90,accentColor:c};}if(!det.length)return null;var w=det.filter(function(d){return d.working;}).length;var l=det.length===1?det[0].agent:det.length+" AIs";return{left:ui.badge(l,{color:w>0?"blue":"green",pulse:w>0}),right:ui.text(w>0?"Working":"Ready",{size:"xs",mono:true,color:w>0?"blue":"green"}),priority:80,accentColor:w>0?"blue":"green"};},
+      renderExpanded:function(s){var rows=[];var mcp=(s.mcpSessions||[]).filter(function(x){return x.active;});var det=s.detected||[];mcp.forEach(function(x){var c=x.done?"green":(x.needsInput?"amber":"purple");rows.push(ui.vstack({align:"leading",spacing:6},[ui.hstack({align:"center",spacing:8},[ui.badge(x.agent,{color:c,pulse:!x.done}),ui.text(x.message,{size:"xs",color:"primary",lines:1}),ui.spacer(),ui.text(x.done?"Done":(x.needsInput?"Needs OK":Math.round(x.progress*100)+"%"),{size:"xs",mono:true,color:c})]),ui.progress(x.progress,{color:c})]));});det.forEach(function(d){var t=d.workspace+(s.showCpu?" · "+d.cpu+"% CPU":"");rows.push(ui.hstack({align:"center",spacing:8},[ui.badge(d.agent,{color:d.color,pulse:d.working}),ui.text(t,{size:"xs",color:"secondary",lines:1}),ui.spacer(),ui.text(d.working?"Working":"Ready",{size:"xs",mono:true,color:d.working?"blue":"green"})]));});if(!rows.length)return ui.hstack({align:"center",spacing:8},[ui.icon("sparkles",{color:"muted",size:12}),ui.text("No AI agents running · Auto-detect & Local MCP ready",{size:"xs",color:"muted"})]);rows.push(ui.hstack({align:"center",spacing:6},[ui.text((mcp.length+det.length)+" active · Local MCP :41920",{size:"xs",color:"muted",mono:true}),ui.spacer(),mcp.length?ui.button({label:"Clear MCP",style:"ghost",actionId:"clear"}):ui.spacer()]));return ui.vstack({align:"leading",spacing:8},rows);},
+      onAction:function(id,_p,ctx){if(id==="clear")ctx.setState({mcpSessions:[]});if(id==="preferences_changed"){var pr=ctx.preferences||{};ctx.setState({showCpu:pr.showCpu!==false});}},
+      onMCP:function(t,a,ctx){if(t!=="update_status")return;var ag=a.agent?String(a.agent):"Claude Code";var p=typeof a.progress==="number"?Math.max(0,Math.min(1,a.progress)):0.5;var d=Boolean(a.done)||p>=1;var ni=Boolean(a.needsInput)&&!d;var msg=String(a.message||"Working...");var prev=(ctx.state.mcpSessions||[]).filter(function(x){return x.agent!==ag;});ctx.setState({mcpSessions:[{active:true,agent:ag,message:msg,progress:p,done:d,needsInput:ni}].concat(prev)});if(d)ctx.notify(ag+" Finished",msg);if(ni)ctx.notify(ag+" Needs Approval",msg);return{ok:true,done:d,needsInput:ni};}
     });
     """
 
@@ -254,15 +268,16 @@ public enum BuiltInPluginCatalog {
 
     private static let clockJS = """
     function fmtZ(tz,u){try{return new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:!u}).format(new Date());}catch(e){return"--:--";}}
+    function isDayZ(tz){try{var h=Number(new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",hour12:false}).format(new Date()));return h>=6&&h<18;}catch(e){return true;}}
     function lblZ(tz){var p=String(tz||"UTC").split("/");return(p[p.length-1]||tz).replace(/_/g," ");}
-    function updZ(ctx){var pr=ctx.preferences||{};var z1=pr.primaryZone||"America/New_York";var z2=pr.secondaryZone||"Asia/Tokyo";var u=Boolean(pr.use24h);ctx.setState({minuteKey:String(Math.floor(Date.now()/60000)),primaryLabel:lblZ(z1),primaryTime:fmtZ(z1,u),secondaryLabel:lblZ(z2),secondaryTime:fmtZ(z2,u)});}
+    function updZ(ctx){var pr=ctx.preferences||{};var z1=pr.primaryZone||"America/New_York";var z2=pr.secondaryZone||"Asia/Tokyo";var u=Boolean(pr.use24h);ctx.setState({minuteKey:String(Math.floor(Date.now()/60000)),primaryLabel:lblZ(z1),primaryTime:fmtZ(z1,u),primaryDay:isDayZ(z1),secondaryLabel:lblZ(z2),secondaryTime:fmtZ(z2,u),secondaryDay:isDayZ(z2)});}
     definePlugin({
-      initialState:{minuteKey:"",primaryLabel:"New York",primaryTime:"--:--",secondaryLabel:"Tokyo",secondaryTime:"--:--"},
+      initialState:{minuteKey:"",primaryLabel:"New York",primaryTime:"--:--",primaryDay:true,secondaryLabel:"Tokyo",secondaryTime:"--:--",secondaryDay:false},
       onMount:function(ctx){updZ(ctx);},
       onTick:function(ctx){if(String(Math.floor(Date.now()/60000))!==ctx.state.minuteKey)updZ(ctx);},
       onAction:function(id,_p,ctx){if(id==="preferences_changed")updZ(ctx);},
       renderCollapsed:function(s){return{left:ui.icon("globe",{color:"blue",size:11}),right:ui.text(s.primaryTime||"--:--",{size:"xs",mono:true,color:"secondary"}),priority:25};},
-      renderExpanded:function(s){return ui.grid({columns:2,spacing:10},[ui.vstack({spacing:2},[ui.text(s.primaryLabel||"New York",{size:"xs",color:"muted"}),ui.text(s.primaryTime||"--:--",{size:"lg",weight:"semibold",mono:true})]),ui.vstack({spacing:2},[ui.text(s.secondaryLabel||"Tokyo",{size:"xs",color:"muted"}),ui.text(s.secondaryTime||"--:--",{size:"lg",weight:"semibold",mono:true})])]);}
+      renderExpanded:function(s){return ui.grid({columns:2,spacing:10},[ui.vstack({spacing:2},[ui.hstack({align:"center",spacing:4},[ui.icon(s.primaryDay?"sun.max.fill":"moon.stars.fill",{color:s.primaryDay?"amber":"blue",size:10}),ui.text(s.primaryLabel||"New York",{size:"xs",color:"muted"})]),ui.text(s.primaryTime||"--:--",{size:"lg",weight:"semibold",mono:true})]),ui.vstack({spacing:2},[ui.hstack({align:"center",spacing:4},[ui.icon(s.secondaryDay?"sun.max.fill":"moon.stars.fill",{color:s.secondaryDay?"amber":"blue",size:10}),ui.text(s.secondaryLabel||"Tokyo",{size:"xs",color:"muted"})]),ui.text(s.secondaryTime||"--:--",{size:"lg",weight:"semibold",mono:true})])]);}
     });
     """
 }

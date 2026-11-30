@@ -7,6 +7,7 @@ public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable 
     case clipboard
     case calendar
     case mcp
+    case processes
 
     public var displayTitle: String {
         switch self {
@@ -16,6 +17,7 @@ public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable 
         case .clipboard: return "Clipboard Access"
         case .calendar: return "Calendar Events"
         case .mcp: return "Local MCP Bridge"
+        case .processes: return "Running Processes"
         }
     }
 }
@@ -76,6 +78,7 @@ public struct PluginManifest: Codable, Identifiable, Hashable, Sendable {
     public let entry: String
     public let permissions: [PluginPermission]
     public let allowedDomains: [String]?
+    public let processMatch: [String]?
     public let dropTypes: [DropType]?
     public let preferences: [PluginPreferenceSpec]?
     public let commands: [PluginCommandSpec]?
@@ -94,6 +97,7 @@ public protocol NotchPlugin: AnyObject {
     func dispatchAction(actionId: String, payloadJSON: String?)
     func dispatchDrop(_ payload: PluginDropPayload)
     func dispatchMCP(toolName: String, argsJSON: String) -> String
+    @discardableResult func dispatchEvent(name: String, payloadJSON: String) -> Bool
     func dispatchLifecycle(_ hook: String)
     func resetFault()
     func teardown()
@@ -121,6 +125,14 @@ public struct CollapsedRender: Codable, Equatable, Sendable {
     public let left: NotchNode?
     public let right: NotchNode?
     public let priority: Int?
+    public let accentColor: NotchColorToken?
+
+    public init(left: NotchNode?, right: NotchNode?, priority: Int?, accentColor: NotchColorToken? = nil) {
+        self.left = left
+        self.right = right
+        self.priority = priority
+        self.accentColor = accentColor
+    }
 }
 
 public enum CollapsedSlotMode: String, Codable, CaseIterable, Sendable {

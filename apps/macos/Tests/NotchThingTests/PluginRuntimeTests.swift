@@ -298,4 +298,41 @@ struct PluginRuntimeTests {
         #expect(parsed?.matches(keyChar: "f", flags: [.option, .command]) == true)
         #expect(parsed?.matches(keyChar: "f", flags: [.command]) == false)
     }
+
+    @Test("Event-driven process monitor detects multiple AI agents without hardcoding and exposes generic accentColor")
+    func eventDrivenProcessMonitorDetectsMultipleAgents() async throws {
+        let host = PluginHostManager()
+        let agentDir = repoPluginsDir().appendingPathComponent("agent-monitor")
+        _ = try host.loadPlugin(from: agentDir, autoApprovePermissions: true)
+
+        let mockProvider = MockProcessSnapshotProvider(fixtures: [
+            RunningProcessInfo(pid: 101, name: "antigravity", command: "antigravity ~/Desktop/Projects", cpu: 18.4, cwd: "~/Desktop/Projects"),
+            RunningProcessInfo(pid: 202, name: "claude", command: "claude --project points-ask", cpu: 12.1, cwd: "~/Projects/points-ask"),
+            RunningProcessInfo(pid: 303, name: "Finder", command: "/System/Library/CoreServices/Finder", cpu: 0.2, cwd: "~")
+        ])
+
+        let patterns = host.requestedProcessPatterns()
+        #expect(patterns.contains("antigravity"))
+        #expect(patterns.contains("claude"))
+
+        let snapshot = await mockProvider.captureSnapshot(matching: patterns)
+        #expect(snapshot.count == 2)
+
+        // First dispatch mutates state and sets generic accentColor
+        let mutatedFirst = host.dispatchProcessSnapshot(snapshot)
+        #expect(mutatedFirst)
+        #expect(host.activeAccentColor(for: "com.notchthing.agent-monitor") == .blue)
+
+        // Identical snapshot produces zero wakeups (battery-friendly event-driven gate)
+        let mutatedSecond = host.dispatchProcessSnapshot(snapshot)
+        #expect(!mutatedSecond)
+
+        // Collapsed ear shows "2 AIs"
+        let collapsed = host.resolveCollapsedSlots()
+        if case .badge(let label, _, _) = collapsed?.left {
+            #expect(label == "2 AIs")
+        } else {
+            Issue.record("Expected collapsed left badge showing '2 AIs'")
+        }
+    }
 }

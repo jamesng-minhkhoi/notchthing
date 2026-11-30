@@ -4,7 +4,8 @@ export type PluginPermission =
   | "files"
   | "clipboard"
   | "calendar"
-  | "mcp";
+  | "mcp"
+  | "processes";
 
 export type DropType =
   | "drop:url"
@@ -138,6 +139,7 @@ export interface CollapsedRender {
   left?: NotchNode;
   right?: NotchNode;
   priority?: number;
+  accentColor?: NotchColor;
 }
 
 export interface DropPayload {
@@ -197,6 +199,7 @@ export interface PluginManifest {
   entry: string;
   permissions: PluginPermission[];
   allowedDomains?: string[];
+  processMatch?: string[];
   dropTypes?: DropType[];
   preferences?: PluginPreferenceSpec[];
   commands?: PluginCommandSpec[];
@@ -218,6 +221,7 @@ export interface LifecycleAware<S extends Record<string, unknown>> {
   onUnmount?: (ctx: PluginContext<S>) => void;
   onExpand?: (ctx: PluginContext<S>) => void;
   onTick?: (ctx: PluginContext<S>) => void;
+  onEvent?: (name: string, payload: unknown, ctx: PluginContext<S>) => void;
 }
 
 export interface DropHandler<S extends Record<string, unknown>> {

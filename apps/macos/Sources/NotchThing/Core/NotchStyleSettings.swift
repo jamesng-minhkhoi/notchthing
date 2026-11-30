@@ -22,6 +22,10 @@ enum NotchSettingsKey {
     static let pillAlignment = "nmp.pillAlignment"         // "left" | "center" | "right"
     static let hideInFullScreen = "nmp.hideInFullScreen"   // Bool (default true)
     static let hideInScreenShare = "nmp.hideInScreenShare" // Bool (default true)
+    static let hudGlowStyle = "nmp.hudGlowStyle"           // "halo" | "obsidian" | "glass" | "stealth"
+    static let hudLayoutMode = "nmp.hudLayoutMode"         // "adaptive" | "single" | "bento"
+    static let statusSignalStyle = "nmp.statusSignalStyle" // "calm" | "alive" | "mono"
+    static let auraColorOverride = "nmp.auraColorOverride" // "auto" | "blue" | "purple" | "amber" | "green"
 }
 
 enum NotchSettingsDefaults {
@@ -41,6 +45,10 @@ enum NotchSettingsDefaults {
     static let pillAlignment = "center"
     static let hideInFullScreen = true
     static let hideInScreenShare = true
+    static let hudGlowStyle = "halo"
+    static let hudLayoutMode = "adaptive"
+    static let statusSignalStyle = "calm"
+    static let auraColorOverride = "auto"
 
     static func double(forKey key: String, fallback: Double, defaults: UserDefaults = .standard) -> Double {
         defaults.object(forKey: key) as? Double ?? fallback
@@ -65,6 +73,9 @@ enum NotchSettingsDefaults {
         defaults.set(rimStyle, forKey: NotchSettingsKey.rimStyle)
         defaults.set(eqStyle, forKey: NotchSettingsKey.eqStyle)
         defaults.set(idleMode, forKey: NotchSettingsKey.idleMode)
+        defaults.set(hudGlowStyle, forKey: NotchSettingsKey.hudGlowStyle)
+        defaults.set(hudLayoutMode, forKey: NotchSettingsKey.hudLayoutMode)
+        defaults.set(statusSignalStyle, forKey: NotchSettingsKey.statusSignalStyle)
         NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)
     }
 

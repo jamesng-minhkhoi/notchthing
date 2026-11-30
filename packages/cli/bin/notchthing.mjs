@@ -12,6 +12,7 @@ const VALID_PERMISSIONS = new Set([
   "clipboard",
   "calendar",
   "mcp",
+  "processes",
 ]);
 
 function usage() {

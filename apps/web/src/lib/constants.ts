@@ -2,7 +2,7 @@ export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
-export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.1.0-arm64.dmg`;
+export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.2.0-arm64.dmg`;
 
 export interface DemoTrack {
   id: string;
@@ -123,6 +123,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.2.0",
+    date: "November 2026",
+    title: "Multi-Agent Auto-Detection, 4 Shell Presets & Redesigned Plugin Store",
+    highlights: [
+      "Zero-config multi-agent detection: passively tracks concurrent Antigravity, Claude Code, Codex, OpenCode, and Aider sessions via the new plugin-agnostic processes capability.",
+      "4 user-configurable Notch Shell presets in Settings → Interface: Halo Lumina (reactive aura), Obsidian Precision (NotchOwl), Liquid Glass (macOS Sequoia), and Stealth Mono.",
+      "Plugin-driven ambient aura color (Auto from active plugin or manual override) + Adaptive Overview 2-column Bento Grid.",
+      "Redesigned Settings → Plugins store with native macOS squircle app icons, toggle switches, shortcut badges, and compact Configure buttons.",
+      "Upgraded Focus Timer (15m/25m/45m presets + progress bar) and World Clock (live day/night sun/moon indicators).",
+    ],
+  },
   {
     version: "v2.1.0",
     date: "November 2026",

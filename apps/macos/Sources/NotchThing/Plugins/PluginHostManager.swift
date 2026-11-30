@@ -23,6 +23,7 @@ public final class PluginHostManager {
     public let permissionStore: PluginPermissionStore
     public let storageStore: PluginStorageStore
     private var instances: [String: any NotchPlugin] = [:]
+    private var lastProcessSignatures: [String: String] = [:]
 
     public init(
         permissionStore: PluginPermissionStore = PluginPermissionStore(),
@@ -191,6 +192,50 @@ public final class PluginHostManager {
             let current = active[carouselIndex % active.count].render
             return current
         }
+    }
+
+    public func activeAccentColor(for pluginId: String) -> NotchColorToken? {
+        instances[pluginId]?.renderCollapsed()?.accentColor
+    }
+
+    public func requestedProcessPatterns() -> [String] {
+        var all: Set<String> = []
+        for manifest in manifests {
+            guard permissionStore.isAllowed(pluginId: manifest.id, permission: .processes) else { continue }
+            for pat in processPatterns(for: manifest) { all.insert(pat) }
+        }
+        return Array(all)
+    }
+
+    /// Event-driven dispatch: only wakes plugins whose matched process snapshot actually changed.
+    @discardableResult
+    public func dispatchProcessSnapshot(_ snapshot: [RunningProcessInfo]) -> Bool {
+        var anyMutated = false
+        for manifest in manifests {
+            guard permissionStore.isAllowed(pluginId: manifest.id, permission: .processes),
+                  let instance = instances[manifest.id] else { continue }
+            let patterns = processPatterns(for: manifest)
+            guard !patterns.isEmpty else { continue }
+            let matched = ProcessMatcher.match(entries: snapshot, patterns: patterns, excludingPID: -1)
+            guard let data = try? JSONEncoder().encode(matched),
+                  let json = String(data: data, encoding: .utf8) else { continue }
+            if lastProcessSignatures[manifest.id] == json { continue }
+            lastProcessSignatures[manifest.id] = json
+            if instance.dispatchEvent(name: "processes", payloadJSON: json) {
+                anyMutated = true
+            }
+        }
+        if anyMutated { renderRevision += 1 }
+        return anyMutated
+    }
+
+    private func processPatterns(for manifest: PluginManifest) -> [String] {
+        let prefs = storageStore.allPreferences(pluginId: manifest.id, specs: manifest.preferences ?? [])
+        if case .string(let custom) = prefs["watchedProcesses"] {
+            let parsed = custom.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            if !parsed.isEmpty { return parsed }
+        }
+        return manifest.processMatch ?? []
     }
 
     public func allMCPTools() -> [(pluginId: String, tool: PluginMCPToolSpec)] {

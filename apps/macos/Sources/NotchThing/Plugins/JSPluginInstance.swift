@@ -207,6 +207,17 @@ public final class JSPluginInstance: NotchPlugin {
         return result ?? #"{"ok":false,"error":"No response from plugin"}"#
     }
 
+    @discardableResult
+    public func dispatchEvent(name: String, payloadJSON: String) -> Bool {
+        guard !isFaulted else { return false }
+        let escapedName = Self.jsStringLiteral(name)
+        let beforeErrors = consecutiveErrors
+        let mutated = context.evaluateScript("__ntDispatchEvent(\(escapedName), \(payloadJSON))")?.toBool() ?? false
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
+        if mutated { invalidateRenderCache() }
+        return mutated
+    }
+
     public func dispatchLifecycle(_ hook: String) {
         let escaped = Self.jsStringLiteral(hook)
         _ = context.evaluateScript("__ntDispatchLifecycle(\(escaped))")
@@ -338,6 +349,13 @@ public final class JSPluginInstance: NotchPlugin {
       if (!p || typeof p.onMCP !== "function") return JSON.stringify({ ok: false, error: "No onMCP handler" });
       var out = p.onMCP(toolName, args || {}, __ntMakeCtx());
       return JSON.stringify(out === undefined ? { ok: true } : out);
+    }
+    function __ntDispatchEvent(name, payload) {
+      var p = globalThis.__notchthingPlugin;
+      if (!p || typeof p.onEvent !== "function") return false;
+      globalThis.__ntDirty = false;
+      p.onEvent(name, payload, __ntMakeCtx());
+      return Boolean(globalThis.__ntDirty);
     }
     function __ntDispatchLifecycle(hook) {
       var p = globalThis.__notchthingPlugin;
