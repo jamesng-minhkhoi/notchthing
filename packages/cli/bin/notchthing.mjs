@@ -2,8 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { startSimulatorServer } from "./simulator.mjs";
 
-const [, , command, targetArg] = process.argv;
+const args = process.argv.slice(2);
+const command = args[0];
+const hasPreviewFlag = args.includes("--preview");
+const targetArg = args.slice(1).find((a) => !a.startsWith("--"));
 
 const VALID_PERMISSIONS = new Set([
   "network",
@@ -17,12 +21,12 @@ const VALID_PERMISSIONS = new Set([
 
 function usage() {
   console.log(`
-NotchThing Plugin CLI (v2.0.0)
+NotchThing Plugin CLI (v2.1.0)
 
 Usage:
-  notchthing init <plugin-name>   Scaffold a new NotchThing plugin
-  notchthing validate [dir]       Validate manifest.json and plugin.js
-  notchthing dev [dir]            Sync & watch plugin in NotchThing DevPlugins/ for live hot-reload
+  notchthing init <plugin-name>        Scaffold a new NotchThing plugin
+  notchthing validate [dir]            Validate manifest.json and plugin.js
+  notchthing dev [dir] [--preview]     Hot-reload in DevPlugins/ (+ browser simulator with --preview)
 `);
 }
 
@@ -144,11 +148,18 @@ function cmdDev(dirArg) {
     console.log(`[${new Date().toLocaleTimeString()}] Hot-reloaded ${manifest.id} → DevPlugins/`);
   };
 
+  const sim = hasPreviewFlag ? startSimulatorServer(dir, manifest) : null;
+
   sync();
   console.log(`Watching ${dir} for changes (Ctrl+C to stop)...`);
   fs.watch(dir, (_event, filename) => {
     if (filename === "manifest.json" || filename === manifest.entry) {
-      try { sync(); } catch (err) { console.error("Sync error:", err.message); }
+      try {
+        sync();
+        if (sim) sim.reload();
+      } catch (err) {
+        console.error("Sync error:", err.message);
+      }
     }
   });
 }

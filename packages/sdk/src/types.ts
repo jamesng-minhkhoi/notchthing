@@ -26,6 +26,49 @@ export type NotchColor =
 
 export type TextSize = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 
+export type BrandGlyphName =
+  | "antigravity"
+  | "claude"
+  | "codex"
+  | "opencode"
+  | "pi"
+  | "generic";
+
+export type StatusGlyphName =
+  | "orbit"
+  | "dots"
+  | "sonar"
+  | "check"
+  | "check_muted";
+
+export type ButtonStyle =
+  | "primary"
+  | "ghost"
+  | "subtle"
+  | "orb"
+  | "orb_amber"
+  | "orb_amber_solid"
+  | "text_active"
+  | "text_muted";
+
+export interface RunningProcessInfo {
+  pid: number;
+  name: string;
+  command: string;
+  cwd?: string;
+  cpu: number;
+}
+
+export interface LocalAccountUsageInfo {
+  id: string;
+  agent: string;
+  brand: BrandGlyphName | string;
+  email: string;
+  plan: string;
+  percentUsed: number;
+  detail: string;
+}
+
 export type PreferenceFieldType = "text" | "number" | "toggle" | "select" | "secret";
 
 export interface PluginPreferenceSpec {
@@ -138,7 +181,7 @@ export type NotchNode =
       type: "button";
       label: string;
       icon?: string;
-      style?: "primary" | "ghost" | "subtle" | "orb" | "orb_amber" | "orb_amber_solid" | "text_active" | "text_muted";
+      style?: ButtonStyle;
       actionId: string;
       payload?: Record<string, unknown>;
     }

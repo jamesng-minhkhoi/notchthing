@@ -102,7 +102,7 @@ export function KeebyLanding() {
         </div>
 
         <p className="mt-3 text-[11.5px] font-normal text-[#a3a3a3]">
-          v2.0 · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
+          v2.3.1 · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
         </p>
       </section>
 
@@ -475,7 +475,7 @@ export function KeebyLanding() {
           className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13.5px] font-medium"
         >
           <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
-          <span>Download NotchThing v2.0</span>
+          <span>Download NotchThing v2.3.1</span>
         </Link>
         <p className="mt-3 text-[11.5px] font-normal text-[#a3a3a3]">
           macOS 14.2+ (Sonoma or newer) · Apple Silicon

@@ -1,8 +1,9 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
+export const LATEST_VERSION = "2.3.1";
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
-export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.3.0-arm64.dmg`;
+export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
 
 export interface DemoTrack {
   id: string;
@@ -123,6 +124,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.3.1",
+    date: "December 2026",
+    title: "AI Account Usage & Emails, Monochrome Retina Glyphs & Consumer Settings",
+    highlights: [
+      "AI Agents now supports a Live | Usage switcher showing each AI tool's local plan tier, 5h/weekly quota bars, and associated account email.",
+      "Crisp monochrome Retina vector marks for Antigravity, Claude, Codex, OpenCode, and Pi with configurable Frosted Tiles, Obsidian, and Swiss Hairline styles.",
+      "Unified single-container magnetic notch morph, 1:1 Touch Bar drag panning in collapsed and expanded views, and 4-column horizontal pagination in Overview.",
+      "Consumer-friendly Notch Apps settings with a live clickable mini MacBook notch preview and streamlined 3-step onboarding.",
+      "StandBy Precision Dial for Focus Timer and rolling hero numeric typography across native notch primitives.",
+    ],
+  },
   {
     version: "v2.3.0",
     date: "December 2026",

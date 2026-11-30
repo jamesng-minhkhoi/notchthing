@@ -1,4 +1,12 @@
-import type { DropType, NotchColor, NotchNode, TextSize } from "./types.js";
+import type {
+  BrandGlyphName,
+  ButtonStyle,
+  DropType,
+  NotchColor,
+  NotchNode,
+  StatusGlyphName,
+  TextSize,
+} from "./types.js";
 
 export const ui = {
   hstack(
@@ -45,6 +53,66 @@ export const ui = {
 
   icon(sfSymbol: string, opts?: { color?: NotchColor; size?: number }): NotchNode {
     return { type: "icon", sfSymbol, ...opts };
+  },
+
+  brand(
+    name: BrandGlyphName,
+    opts?: { tiled?: boolean; color?: NotchColor; size?: number }
+  ): NotchNode {
+    const prefix = opts?.tiled ? "brand:tile:" : "brand:";
+    return {
+      type: "icon",
+      sfSymbol: `${prefix}${name}`,
+      color: opts?.color ?? "primary",
+      size: opts?.size ?? 12,
+    };
+  },
+
+  status(kind: StatusGlyphName, opts?: { size?: number }): NotchNode {
+    return {
+      type: "icon",
+      sfSymbol: `status:${kind}`,
+      size: opts?.size ?? 13,
+    };
+  },
+
+  segmented(
+    options: Array<{ label: string; actionId: string; active: boolean }>
+  ): NotchNode {
+    return {
+      type: "hstack",
+      align: "center",
+      spacing: 6,
+      children: options.map((o) => ({
+        type: "button" as const,
+        label: o.label,
+        style: o.active ? ("primary" as const) : ("subtle" as const),
+        actionId: o.actionId,
+      })),
+    };
+  },
+
+  orb(opts: {
+    label?: string;
+    icon?: string;
+    variant?: "neutral" | "amber" | "amber_solid";
+    actionId: string;
+    payload?: Record<string, unknown>;
+  }): NotchNode {
+    const style: ButtonStyle =
+      opts.variant === "amber_solid"
+        ? "orb_amber_solid"
+        : opts.variant === "amber"
+          ? "orb_amber"
+          : "orb";
+    return {
+      type: "button",
+      label: opts.label ?? "",
+      icon: opts.icon,
+      style,
+      actionId: opts.actionId,
+      payload: opts.payload,
+    };
   },
 
   image(src: string, opts?: { size?: number; radius?: number }): NotchNode {
@@ -107,7 +175,7 @@ export const ui = {
     label: string;
     actionId: string;
     icon?: string;
-    style?: "primary" | "ghost" | "subtle";
+    style?: ButtonStyle;
     payload?: Record<string, unknown>;
   }): NotchNode {
     return { type: "button", ...opts };

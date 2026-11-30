@@ -1,6 +1,6 @@
 {
   "name": "@notchthing/cli",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "CLI toolkit for scaffolding, validating, and hot-reloading NotchThing macOS plugins.",
   "license": "AGPL-3.0-only",
   "type": "module",

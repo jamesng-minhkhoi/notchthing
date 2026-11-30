@@ -1,0 +1,208 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+function createUIBridge() {
+  return {
+    hstack: (o, c) => Object.assign({ type: "hstack", children: c || [] }, o || {}),
+    vstack: (o, c) => Object.assign({ type: "vstack", children: c || [] }, o || {}),
+    grid: (o, c) => Object.assign({ type: "grid", children: c || [] }, o || {}),
+    scroll: (o, c) => Object.assign({ type: "scroll", children: c || [] }, o || {}),
+    spacer: (m) => ({ type: "spacer", minLength: m }),
+    text: (v, o) => Object.assign({ type: "text", value: String(v) }, o || {}),
+    icon: (s, o) => Object.assign({ type: "icon", sfSymbol: s }, o || {}),
+    brand: (n, o) => ({ type: "icon", sfSymbol: `${o?.tiled ? "brand:tile:" : "brand:"}${n}`, color: o?.color ?? "primary", size: o?.size ?? 12 }),
+    status: (k, o) => ({ type: "icon", sfSymbol: `status:${k}`, size: o?.size ?? 13 }),
+    image: (s, o) => Object.assign({ type: "image", src: s }, o || {}),
+    badge: (l, o) => Object.assign({ type: "badge", label: l }, o || {}),
+    progress: (v, o) => Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}),
+    ring: (v, o) => Object.assign({ type: "ring", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}),
+    ruler: (v, o) => Object.assign({ type: "ruler", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}),
+    slider: (o) => Object.assign({ type: "slider" }, o || {}),
+    toggle: (o) => Object.assign({ type: "toggle" }, o || {}),
+    input: (o) => Object.assign({ type: "input" }, o || {}),
+    waveform: (a, c) => ({ type: "waveform", active: Boolean(a), color: c || "green" }),
+    button: (o) => Object.assign({ type: "button" }, o || {}),
+    orb: (o) => ({ type: "button", label: o?.label ?? "", icon: o?.icon, style: o?.variant === "amber_solid" ? "orb_amber_solid" : o?.variant === "amber" ? "orb_amber" : "orb", actionId: o?.actionId }),
+    segmented: (opts) => ({ type: "hstack", align: "center", spacing: 6, children: (opts || []).map((o) => ({ type: "button", label: o.label, style: o.active ? "primary" : "subtle", actionId: o.actionId })) }),
+    dropzone: (l, a) => ({ type: "dropzone", label: l, accepts: a || [] }),
+  };
+}
+
+function loadPluginSandbox(dir, manifest) {
+  const source = fs.readFileSync(path.join(dir, manifest.entry), "utf8");
+  let pluginDef = null;
+  let state = {};
+  const storage = new Map();
+  const logs = [];
+  const prefs = {};
+  for (const p of manifest.preferences || []) {
+    prefs[p.key] = p.defaultValue;
+  }
+
+  const sandbox = {
+    ui: createUIBridge(),
+    definePlugin: (def) => {
+      pluginDef = def;
+      state = Object.assign({}, def.initialState || {});
+    },
+    console: { log: (...a) => logs.push(a.join(" ")), warn: (...a) => logs.push(a.join(" ")), error: (...a) => logs.push(a.join(" ")) },
+    Date,
+    Math,
+    JSON,
+    String,
+    Number,
+    Boolean,
+    Array,
+    Object,
+  };
+  vm.runInNewContext(source, sandbox, { timeout: 1000 });
+
+  const makeCtx = () => ({
+    get state() { return state; },
+    get preferences() { return prefs; },
+    storage: {
+      get: (k) => (storage.has(k) ? storage.get(k) : null),
+      set: (k, v) => storage.set(k, v),
+      delete: (k) => storage.delete(k),
+    },
+    clipboard: { readText: () => "", writeText: () => true },
+    setState: (patch) => { state = Object.assign({}, state, patch || {}); },
+    notify: (t, b) => logs.push(`[Notify] ${t}: ${b}`),
+    openURL: (u) => { logs.push(`[OpenURL] ${u}`); return true; },
+    fetch: async () => ({ ok: false, status: 501, body: "Simulator mock fetch" }),
+    log: (m) => logs.push(String(m)),
+  });
+
+  if (pluginDef?.onMount) pluginDef.onMount(makeCtx());
+
+  return {
+    snapshot() {
+      if (!pluginDef) return { error: "Plugin did not call definePlugin()" };
+      return {
+        manifest,
+        state,
+        logs: logs.slice(-8),
+        collapsed: pluginDef.renderCollapsed ? pluginDef.renderCollapsed(state) : null,
+        card: pluginDef.renderCard ? pluginDef.renderCard(state) : (pluginDef.renderExpanded ? pluginDef.renderExpanded(state) : null),
+        expanded: pluginDef.renderExpanded ? pluginDef.renderExpanded(state) : null,
+      };
+    },
+    action(actionId, payload) {
+      if (pluginDef?.onAction) pluginDef.onAction(actionId, payload, makeCtx());
+    },
+    event(name, payload) {
+      if (pluginDef?.onEvent) pluginDef.onEvent(name, payload, makeCtx());
+    },
+    tick() {
+      if (pluginDef?.onTick) pluginDef.onTick(makeCtx());
+    },
+  };
+}
+
+const SIMULATOR_HTML = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><title>NotchThing Plugin Simulator</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#07070a;color:#f5f5f7;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;gap:18px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+  button:hover{background:rgba(255,255,255,.18)}
+  .row{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+  .hud{background:#040406;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px 20px;box-shadow:0 20px 44px rgba(0,0,0,.7)}
+  .hud.ded{width:460px}.hud.card{width:172px;min-height:172px}.hud.col{min-width:220px;border-radius:999px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.45);margin-bottom:8px;text-align:center}
+  pre{background:#111117;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;font-size:11px;color:#9cdcfe;max-width:720px;width:100%;overflow:auto}
+</style></head><body>
+  <h2 id="title" style="margin:0;font-size:18px">NotchThing Simulator</h2>
+  <div class="bar">
+    <button onclick="send('/tick')">Tick (1s)</button>
+    <button onclick="send('/event',{name:'processes',payload:[{pid:101,name:'claude',command:'claude',cwd:'~/app',cpu:14},{pid:102,name:'codex',command:'codex',cwd:'~/sdk',cpu:0}]})">Mock Processes</button>
+    <button onclick="send('/event',{name:'usage',payload:[{id:'claude',agent:'Claude Code',brand:'claude',email:'dev@acme.dev',plan:'Max',percentUsed:64,detail:'1.2M tok'}]})">Mock Usage</button>
+    <button onclick="send('/event',{name:'system:sleep',payload:{}})">Mock Sleep</button>
+    <button onclick="refresh()">↻ Reload</button>
+  </div>
+  <div><div class="lbl">Collapsed Notch</div><div class="hud col" id="col"></div></div>
+  <div class="row">
+    <div><div class="lbl">Overview Card (172pt)</div><div class="hud card" id="card"></div></div>
+    <div><div class="lbl">Dedicated View (460pt)</div><div class="hud ded" id="exp"></div></div>
+  </div>
+  <pre id="stateBox"></pre>
+<script>
+  const colors={primary:'#f5f5f7',secondary:'rgba(255,255,255,.72)',muted:'rgba(255,255,255,.45)',green:'#30d158',amber:'#ff9f0a',blue:'#5ac8fa',purple:'#bf5af2',red:'#ff453a'};
+  function renderNode(n){
+    if(!n)return'';
+    if(n.type==='hstack')return'<div style="display:flex;align-items:center;gap:'+(n.spacing||6)+'px;width:100%">'+(n.children||[]).map(renderNode).join('')+'</div>';
+    if(n.type==='vstack')return'<div style="display:flex;flex-direction:column;align-items:'+(n.align==='center'?'center':'stretch')+';gap:'+(n.spacing||6)+'px;width:100%">'+(n.children||[]).map(renderNode).join('')+'</div>';
+    if(n.type==='spacer')return'<div style="flex:1"></div>';
+    if(n.type==='text'){const sz={xs:11,sm:12.5,md:14,lg:18,xl:26,hero:40}[n.size||'md']||13;return'<span style="font-size:'+sz+'px;font-weight:'+(n.weight==='semibold'||n.size==='hero'?600:400)+';color:'+(colors[n.color||'primary']||'#fff')+'">'+n.value+'</span>';}
+    if(n.type==='icon')return'<span style="font-size:11px;color:'+(colors[n.color||'primary']||'#fff')+'">['+n.sfSymbol+']</span>';
+    if(n.type==='badge')return'<span style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:'+(colors[n.color||'green'])+'">● '+n.label+'</span>';
+    if(n.type==='progress')return'<div style="width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.12)"><div style="height:100%;border-radius:99px;width:'+Math.round((n.value||0)*100)+'%;background:'+(colors[n.color||'primary'])+'"></div></div>';
+    if(n.type==='ring')return'<div style="width:'+(n.size||68)+'px;height:'+(n.size||68)+'px;border-radius:50%;border:4px solid '+(colors[n.color||'amber'])+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">'+(n.label||'')+'</div>';
+    if(n.type==='ruler'){const k=n.ticks||41,f=Math.round((n.value||0)*k);return'<div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;height:18px">'+Array.from({length:k},(_,i)=>'<span style="width:1.5px;height:'+(i%5===0?14:8)+'px;background:'+(i<f?colors[n.color||'amber']:'rgba(255,255,255,.18)')+'"></span>').join('')+'</div>';}
+    if(n.type==='button')return'<button onclick="send(\\'/action\\',{actionId:\\''+n.actionId+'\\'})" style="border-radius:999px;background:'+(n.style==='primary'?'#fff':n.style==='orb_amber_solid'?'#ff9f0a':'rgba(255,255,255,.12)')+';color:'+(n.style==='primary'||n.style==='orb_amber_solid'?'#000':'#fff')+'">'+(n.label||n.icon||'•')+'</button>';
+    return'';
+  }
+  async function refresh(){
+    const r=await fetch('/state');const d=await r.json();
+    document.getElementById('title').textContent=(d.manifest?.name||'Plugin')+' · Live Simulator';
+    document.getElementById('col').innerHTML=d.collapsed?(renderNode(d.collapsed.left)+'<span>●</span>'+renderNode(d.collapsed.right)):'<span style="opacity:.4;font-size:11px">Idle (returns null)</span>';
+    document.getElementById('card').innerHTML=renderNode(d.card);
+    document.getElementById('exp').innerHTML=renderNode(d.expanded);
+    document.getElementById('stateBox').textContent=JSON.stringify({state:d.state,logs:d.logs},null,2);
+  }
+  async function send(url,body){await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});refresh();}
+  refresh();setInterval(refresh,1500);
+</script></body></html>`;
+
+export function startSimulatorServer(dir, manifest, port = 41925) {
+  let runtime = loadPluginSandbox(dir, manifest);
+
+  const reload = () => {
+    try {
+      const freshManifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+      runtime = loadPluginSandbox(dir, freshManifest);
+    } catch (err) {
+      console.error("Simulator reload error:", err.message);
+    }
+  };
+
+  const server = http.createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(SIMULATOR_HTML);
+      return;
+    }
+    if (req.method === "GET" && req.url === "/state") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(runtime.snapshot()));
+      return;
+    }
+    if (req.method === "POST") {
+      let body = "";
+      req.on("data", (chunk) => { body += chunk; });
+      req.on("end", () => {
+        try {
+          const parsed = body ? JSON.parse(body) : {};
+          if (req.url === "/action") runtime.action(parsed.actionId, parsed.payload);
+          else if (req.url === "/event") runtime.event(parsed.name, parsed.payload);
+          else if (req.url === "/tick") runtime.tick();
+        } catch (err) {
+          console.error("Simulator action error:", err.message);
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(runtime.snapshot()));
+      });
+      return;
+    }
+    res.writeHead(404);
+    res.end("Not found");
+  });
+
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`Interactive Browser Simulator → http://127.0.0.1:${port}`);
+  });
+
+  return { server, reload };
+}
