@@ -8,7 +8,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     case behavior = "Behavior"
     case display = "Display"
     case backup = "Library"
-    case pro = "Pro"
 
     var id: String { rawValue }
 
@@ -17,10 +16,9 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .appearance: return "interface appearance notch pill style width height radius material oled glass outline equalizer idle"
         case .plugins: return "plugins registry store extensions focus timer file shelf agent permissions"
         case .localMCP: return "mcp local api claude codex cursor bearer token port"
-        case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror"
+        case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror updates"
         case .display: return "display monitor cursor alignment fullscreen"
         case .backup: return "library backup export json m3u"
-        case .pro: return "pro license key unlock"
         }
     }
 
@@ -32,7 +30,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .behavior: return "bolt.fill"
         case .display: return "display"
         case .backup: return "externaldrive.fill"
-        case .pro: return "star.fill"
         }
     }
 
@@ -44,7 +41,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .behavior: return [Color(red: 251 / 255, green: 146 / 255, blue: 60 / 255), Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)]
         case .display: return [Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255), Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)]
         case .backup: return [Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255), Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255)]
-        case .pro: return [Color(red: 232 / 255, green: 121 / 255, blue: 249 / 255), Color(red: 192 / 255, green: 38 / 255, blue: 211 / 255)]
         }
     }
 }
@@ -175,7 +171,8 @@ struct SettingsAndLicenseView: View {
                     Text("NotchThing")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(MagnetiteColor.textPrimary)
-                    Text("Running · \(library.tracks.count) tracks")
+                    let activePlugins = pluginRuntime.host.manifests.count + (pluginRuntime.musicEnabled ? 1 : 0)
+                    Text("Running · \(activePlugins) plugins")
                         .font(.system(size: 10.5))
                         .foregroundStyle(MagnetiteColor.textSecondary)
                 }
@@ -313,7 +310,6 @@ struct SettingsAndLicenseView: View {
                     case .behavior: behaviorPane.transition(paneTransition)
                     case .display: displayPane.transition(paneTransition)
                     case .backup: backupPane.transition(paneTransition)
-                    case .pro: proPane.transition(paneTransition)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -407,40 +403,6 @@ struct SettingsAndLicenseView: View {
                         SoftPillButton(title: "M3U", action: onExportM3U).focusEffectDisabled()
                     }
                 }
-            }
-        }
-    }
-
-    private var proPane: some View {
-        SettingsSection(title: "NotchThing Pro") {
-            SettingsGroupBox {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(licenseManager.isProUnlocked ? "Pro Active (Lifetime)" : "Unlimited tracks, folders, lyrics & mini-player")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                    HStack(spacing: 8) {
-                        TextField("NMP-XXXX-XXXX-XXXX", text: $licenseInput)
-                            .textFieldStyle(.roundedBorder)
-                            .focusEffectDisabled()
-                        PrimaryPillButton(title: "Activate") {
-                            if licenseManager.activate(key: licenseInput) { library.setPro(true); licenseFeedback = "Pro activated." }
-                            else { licenseFeedback = "Invalid key." }
-                        }
-                        .focusEffectDisabled()
-                    }
-                    if licenseManager.isProUnlocked {
-                        SoftPillButton(title: "Deactivate This Mac") {
-                            licenseManager.deactivate()
-                            library.setPro(false)
-                            licenseFeedback = "Deactivated."
-                        }
-                        .focusEffectDisabled()
-                    }
-                    if let licenseFeedback {
-                        Text(licenseFeedback).font(.system(size: 11.5)).foregroundStyle(MagnetiteColor.textSecondary)
-                    }
-                }
-                .padding(14)
             }
         }
     }

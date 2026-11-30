@@ -48,6 +48,7 @@ When a user drags any item toward the top bezel, NotchThing Core inspects the UT
 - **Single-Screen Split Onboarding (`680×440`):** Left column lets users toggle which plugins live in their notch (`Music Stash`, `Focus Timer`, `File Shelf`, `AI Agent Monitor`); right column shows a live miniature notch updating in real time.
 - **Native File Shelf Thumbnail Tile Row (`56×56`):** Real macOS file/image thumbnails (`NSImage` / `NSWorkspace.icon(forFile:)`) rendered in a horizontal tile strip with native **drag-out** (`NSItemProvider(contentsOf: url)`) into Slack, Mail, or Finder + hover `×` remove.
 - **Sparkle 2 Auto-Updates:** EdDSA-signed `appcast.xml` feed with quiet 24h background checks + manual **Check for Updates…** in Menu Bar & Settings.
+- **Native macOS Quit Shortcut (`⌘Q`):** Even as an accessory menu-bar app (`NSApp.setActivationPolicy(.accessory)`), pressing **`⌘Q`** while any NotchThing window (Notch HUD, Settings, Spotlight, or Onboarding) is focused must immediately terminate the app cleanly.
 
 ---
 

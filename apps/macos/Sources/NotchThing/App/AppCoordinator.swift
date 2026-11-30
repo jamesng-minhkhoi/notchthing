@@ -19,7 +19,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     private let onboardingController = OnboardingWindowController()
 
     override init() {
-        self.library = LibraryStore(isPro: licenseManager.isProUnlocked)
+        self.library = LibraryStore(isPro: true)
         self.notchController = NotchPanelController(windowState: windowState)
         super.init()
         self.playback.onDurationLearned = { [weak self] id, seconds in
@@ -262,12 +262,12 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func exportJSON() {
-        let panel = NSSavePanel(); panel.nameFieldStringValue = "notch-music-backup.json"
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "notchthing-backup.json"
         if panel.runModal() == .OK, let url = panel.url, let data = try? LibraryBackup.exportJSON(from: library) { try? data.write(to: url) }
     }
 
     func exportM3U() {
-        let panel = NSSavePanel(); panel.nameFieldStringValue = "notch-music-playlist.m3u"
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "notchthing-playlist.m3u"
         if panel.runModal() == .OK, let url = panel.url { try? LibraryBackup.exportM3U(tracks: library.tracks).write(to: url, atomically: true, encoding: .utf8) }
     }
 }
@@ -416,6 +416,9 @@ extension AppCoordinator {
 
     private func registerHotkeys() {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers?.lowercased() == "q" {
+                NSApp.terminate(nil); return nil
+            }
             if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "," {
                 self?.openSettings()
                 return nil

@@ -224,7 +224,7 @@ private extension SpotlightLibraryView {
                 }
                 .buttonStyle(.plain)
             } else {
-                Text("\(library.tracks.count) tracks · Pro")
+                Text("\(library.tracks.count) tracks")
                     .font(MagnetiteFont.timestamp)
                     .foregroundStyle(MagnetiteColor.textSecondary)
             }
