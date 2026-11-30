@@ -36,13 +36,16 @@ apps/web/src/
 
 ## 2. Interactive Playground Contracts
 
-### A. Merged Sticky macOS Header + Interactive Notch Hero *(LOCKED)*
-- **Pattern:** The browser viewport *is* the MacBook screen — zero nested fake MacBook box.
-- **Sticky macOS Top Menu Bar (`36px`, `top: 0`, `backdrop-blur: 22px`):**
-  - Left: ` NotchThing` (bold) + macOS-menu links (`How it works`, `Features`, `Changelog`, `FAQ`).
-  - Center (`position: fixed; top: 0; left: 50%`): Live concave-ear **NotchThing** (`NotchEarShape` SVG) hanging out of the browser's top edge, staying interactive across the entire scroll.
-  - Right: Opt-in `🔇/🔊 Sound` preview toggle + live macOS clock + `Download` pill.
-- **Hero Stage (directly beneath menu bar):**
+### A. Merged Sticky macOS Header + Multi-Plugin Interactive Notch Hero *(LOCKED — v2.1 Platform-First)*
+- **Pattern:** The browser viewport *is* the MacBook screen — native `32px` edge-to-edge macOS menu bar with a live concave-ear NotchThing hanging flush from `top: 0`.
+- **Sticky macOS Top Menu Bar (`32px`, `top: 0`, `backdrop-blur-2xl`):**
+  - Left: ``, bold `NotchThing`, regular-weight menu items (`How it works`, `Features`, `Plugins`, `Changelog`, `FAQ`) with `4px` rounded `hover:bg-black/[0.08]` macOS selection pills.
+  - Center (`position: fixed; top: 0; left: 50%`): Live concave-ear **NotchThing** with **NotchOwl-style Top Pill Switcher** (`Music · Focus · Agent · Shelf`) inside the expanded HUD so visitors can experience the modular platform immediately.
+  - Right: `Download`, opt-in Sound toggle, monochrome Wi-Fi / Battery / Control Center status icons, and live macOS date/time.
+- **Hero Stage (Platform-First):**
+  - Headline: *"Turn your Mac's notch into anything."*
+  - Lead: *"Start with Music Stash, Focus Timer, File Shelf, or AI Agent status — or build your own native macOS notch plugin in TypeScript."*
+  - Interactive `/plugins` directory backed by live ISR (`5m`) from `jamesng-minhkhoi/notchthing-registry/main/registry.json` with `notchthing://install/<id>` deep links + `public/appcast.xml` for Sparkle 2 auto-updates.
   - Upward cue pill (`↑ Your top bar is live — hover the notch or drag a track into it`).
   - Centered 2-line H1 + concise lead + ` Download for Mac` CTA + `Expand top notch ↑` button.
   - **Draggable Track Dock:** 3 sample cards (`YouTube`, `Lofi Radio`, `Local FLAC`) that visitors drag straight up into the sticky header notch (or click to play).

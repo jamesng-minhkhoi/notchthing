@@ -47,14 +47,13 @@ export function HeroSection() {
 
         {/* Hero H1 */}
         <h1 className="text-[32px] leading-[1.1] font-medium tracking-[-0.032em] text-[#111114] sm:text-[42px]">
-          Drop any music into your Mac&apos;s notch.
+          Turn your Mac&apos;s notch into anything.
         </h1>
 
         {/* Warm Editorial Lead */}
-        <p className="mt-3.5 max-w-[470px] text-[14.5px] leading-[1.6] font-normal text-[#63636a] sm:text-[15.5px]">
-          Drag a YouTube, Spotify, or SoundCloud link — or any audio file — straight into your
-          MacBook&apos;s notch. Stash it locally, organize it fast, and play it back without breaking
-          flow.
+        <p className="mt-3.5 max-w-[490px] text-[14.5px] leading-[1.6] font-normal text-[#63636a] sm:text-[15.5px]">
+          Start with Music Stash, Focus Timer, File Shelf, or AI Agent status — or build your own
+          native macOS notch plugin in TypeScript.
         </p>
 
         {/* Primary CTA + Secondary Action */}
@@ -67,18 +66,17 @@ export function HeroSection() {
             <span>Download for macOS</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => stashTrack(DEMO_TRACKS[1])}
+          <Link
+            href="/plugins"
             className="tactile-ghost inline-flex h-10 items-center gap-2 rounded-full px-4.5 text-[13px] font-medium"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#63636a]" strokeWidth={1.6} />
-            <span>Try stashing a track</span>
-          </button>
+            <span>Explore Plugins</span>
+          </Link>
         </div>
 
         <p className="mt-3 text-[11.5px] text-[#8e8e93]">
-          Free during Beta · macOS 14.2+ Apple Silicon · 100% local library
+          v2.0 · Signed &amp; Apple-Notarized · macOS 14.2+ Apple Silicon · Open Registry
         </p>
       </motion.div>
 

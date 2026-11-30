@@ -101,6 +101,12 @@ struct SettingsPluginsPane: View {
         .sheet(item: $pendingInstall) { entry in
             permissionApprovalSheet(entry)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestPluginInstall"))) { note in
+            guard let id = note.userInfo?["pluginId"] as? String else { return }
+            if let entry = pluginRuntime.registryEntries.first(where: { $0.id == id }) {
+                pendingInstall = entry
+            }
+        }
     }
 
     private func pluginRow(_ entry: RegistryEntry) -> some View {

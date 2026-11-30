@@ -144,7 +144,18 @@ export function MacOSHeaderNotch() {
 
   const prefersReducedMotion = useReducedMotion();
   const [clock, setClock] = useState<string>("Mon Nov 30  9:41 AM");
+  const [activeNotchPlugin, setActiveNotchPlugin] = useState<"music" | "focus" | "agent" | "shelf">("music");
+  const [focusSec, setFocusSec] = useState<number>(24 * 60 + 18);
+  const [focusRunning, setFocusRunning] = useState<boolean>(true);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const id = setInterval(() => {
+      setFocusSec((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [focusRunning]);
 
   useEffect(() => {
     const update = () => setClock(formatMacClock(new Date()));
@@ -200,7 +211,7 @@ export function MacOSHeaderNotch() {
 
   const notchDimensions =
     notchState === "expanded"
-      ? { width: 392, height: 158, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }
+      ? { width: 406, height: 184, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }
       : notchState === "drag"
         ? { width: 312, height: 64, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }
         : { width: 228, height: 32, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 };
@@ -230,12 +241,6 @@ export function MacOSHeaderNotch() {
             </Link>
 
             <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
-              <Link
-                href="/#how-it-works"
-                className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
-              >
-                How it works
-              </Link>
               <Link
                 href="/#features"
                 className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
@@ -378,9 +383,108 @@ export function MacOSHeaderNotch() {
                   animate={{ opacity: 1, filter: "blur(0px)" }}
                   exit={{ opacity: 0, filter: "blur(4px)" }}
                   transition={{ duration: 0.18 }}
-                  className="flex h-full w-full flex-col justify-between px-4 pt-3.5 pb-3.5"
+                  className="flex h-full w-full flex-col justify-between px-4 pt-2.5 pb-3.5"
                 >
-                  <div className="flex items-center gap-3">
+                  {/* NotchOwl-Style Top Plugin Pill Switcher */}
+                  <div className="flex items-center justify-center gap-1 border-b border-white/[0.07] pb-2">
+                    {(
+                      [
+                        { id: "music", label: "Music" },
+                        { id: "focus", label: "Focus" },
+                        { id: "agent", label: "Agent" },
+                        { id: "shelf", label: "Shelf" },
+                      ] as const
+                    ).map((tab) => {
+                      const active = activeNotchPlugin === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveNotchPlugin(tab.id);
+                          }}
+                          className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium transition-colors ${
+                            active
+                              ? "bg-white/15 text-white"
+                              : "text-[#8e8e93] hover:text-white"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeNotchPlugin === "focus" ? (
+                    <div className="flex flex-1 items-center justify-between px-1">
+                      <div>
+                        <p className="text-[10.5px] font-medium text-[#ff9f0a]">Deep Work · Pomodoro</p>
+                        <p className="font-mono-tabular text-[28px] font-medium tracking-[-0.03em] text-white">
+                          {formatSeconds(focusSec)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFocusSec((s) => s + 300);
+                          }}
+                          className="rounded-full bg-white/12 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-white/20"
+                        >
+                          +5m
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFocusRunning((r) => !r);
+                          }}
+                          className="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#050507]"
+                        >
+                          {focusRunning ? "Pause" : "Resume"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : activeNotchPlugin === "agent" ? (
+                    <div className="flex flex-1 flex-col justify-center gap-2.5 px-1">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[12px] font-medium text-white">Claude Code · Running tests</p>
+                          <p className="font-mono-tabular text-[10px] text-[#8e8e93]">
+                            Local MCP · 127.0.0.1:41920
+                          </p>
+                        </div>
+                        <span className="font-mono-tabular text-[11.5px] text-[#d8b4fe]">78%</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
+                        <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-[#bf5af2] to-[#30d158]" />
+                      </div>
+                    </div>
+                  ) : activeNotchPlugin === "shelf" ? (
+                    <div className="flex flex-1 items-center gap-2.5 px-1">
+                      {[
+                        { name: "Hero_v2.png", cover: "/covers/lofi-study.jpg" },
+                        { name: "Spec.pdf", cover: "/covers/sailence-happy.jpg" },
+                      ].map((f) => (
+                        <div
+                          key={f.name}
+                          className="flex flex-col items-center gap-1 rounded-[10px] bg-white/[0.07] p-1.5"
+                        >
+                          <div className="relative h-11 w-11 overflow-hidden rounded-[7px]">
+                            <Image src={f.cover} alt={f.name} fill sizes="44px" className="object-cover" />
+                          </div>
+                          <span className="max-w-[54px] truncate text-[9.5px] text-white/85">{f.name}</span>
+                        </div>
+                      ))}
+                      <div className="flex h-[72px] flex-1 items-center justify-center rounded-[10px] border border-dashed border-white/20 text-[10.5px] text-[#8e8e93]">
+                        Drop any file to stash
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                  <div className="flex items-center gap-3 pt-1">
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[10px] ring-1 ring-white/12">
                       <Image
                         src={currentTrack.cover}
@@ -505,6 +609,8 @@ export function MacOSHeaderNotch() {
                       {soundEnabled ? "Audio On" : "Muted"}
                     </button>
                   </div>
+                    </>
+                  )}
                 </motion.div>
               ) : (
                 <motion.div

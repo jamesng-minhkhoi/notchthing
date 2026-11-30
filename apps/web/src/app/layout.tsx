@@ -12,23 +12,23 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "NotchThing — Drop any music into your Mac's notch.",
+    default: "NotchThing — Turn your Mac's notch into anything.",
     template: "%s · NotchThing",
   },
   description:
-    "Drag a YouTube, Spotify, or SoundCloud link — or drop any audio file — straight into your MacBook notch. Stash it locally, organize it fast, and play it back without breaking flow.",
+    "A feature-agnostic, Apple-notarized macOS notch platform. Start with Music Stash, Focus Timer, File Shelf, or AI Agent MCP status — or build your own plugin in TypeScript.",
   openGraph: {
-    title: "NotchThing — Drop any music into your Mac's notch.",
+    title: "NotchThing — Turn your Mac's notch into anything.",
     description:
-      "A calm, native macOS music stash and player that lives in your MacBook's notch. Free during Beta for macOS 14.2+ Apple Silicon.",
+      "Modular macOS notch host with TypeScript Plugin SDK, open registry, and Local MCP bridge. Signed & Apple-notarized for macOS 14.2+.",
     type: "website",
     siteName: "NotchThing",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NotchThing — Drop any music into your Mac's notch.",
+    title: "NotchThing — Turn your Mac's notch into anything.",
     description:
-      "A calm, native macOS music stash and player that lives in your MacBook's notch.",
+      "Turn your Mac's notch into Music, Focus Timer, File Shelf, or AI Agent status with open TypeScript plugins.",
   },
 };
 

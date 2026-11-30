@@ -165,13 +165,14 @@ export default async function PluginsPage() {
                     Built-in
                   </span>
                 ) : (
-                  <Link
-                    href="/download"
+                  <a
+                    href={`notchthing://install/${plugin.id}`}
+                    title="Opens NotchThing and displays the Permission Approval Sheet"
                     className="tactile-cta inline-flex h-7 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium"
                   >
                     <Puzzle className="h-3 w-3" />
-                    <span>Get in App</span>
-                  </Link>
+                    <span>Install</span>
+                  </a>
                 )}
               </div>
 
@@ -219,15 +220,13 @@ export default async function PluginsPage() {
             </p>
           </div>
 
-          <a
-            href="https://github.com/jamesng-minhkhoi/notchthing/blob/main/docs/platform/plugin-standard-spec.md"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/docs"
             className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-[13px] font-medium text-[#050507] transition-transform hover:scale-[1.02]"
           >
-            <span>Read Plugin Spec</span>
+            <span>Read Developer Docs</span>
             <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          </Link>
         </div>
       </div>
     </div>

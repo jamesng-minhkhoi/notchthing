@@ -39,9 +39,15 @@ When a user drags any item toward the top bezel, NotchThing Core inspects the UT
 - `drop:text` (Snippets / Links) → **Quick Notes**
 - If multiple plugins claim the same type, the user picks the default handler in Settings (or drops onto a specific tab).
 
-### 2.4 In-App Plugin Store & Permission Gate
+### 2.4 In-App Plugin Store, Deep Links & Permission Gate
 - Lives inside **NotchThing Settings → Plugins** (`Browse Registry` / `Installed` tabs, search, capability badges, 1-click Install / Enable / Disable / Uninstall).
 - Every plugin declares explicit capabilities in `manifest.json` (`network`, `files`, `calendar`, `clipboard`, `notifications`, `dropTypes`, `mcp`). Installing displays a clean permission sheet for user approval.
+- **Deep-Link Installer (`notchthing://install/<plugin-id>`):** Clicking Install on the website `/plugins` directory launches NotchThing, opens Settings → Plugins, and **always displays the Permission Approval Sheet** before enabling any remote or community plugin.
+
+### 2.5 v2.1 Core UX Polish (Locked)
+- **Single-Screen Split Onboarding (`680×440`):** Left column lets users toggle which plugins live in their notch (`Music Stash`, `Focus Timer`, `File Shelf`, `AI Agent Monitor`); right column shows a live miniature notch updating in real time.
+- **Native File Shelf Thumbnail Tile Row (`56×56`):** Real macOS file/image thumbnails (`NSImage` / `NSWorkspace.icon(forFile:)`) rendered in a horizontal tile strip with native **drag-out** (`NSItemProvider(contentsOf: url)`) into Slack, Mail, or Finder + hover `×` remove.
+- **Sparkle 2 Auto-Updates:** EdDSA-signed `appcast.xml` feed with quiet 24h background checks + manual **Check for Updates…** in Menu Bar & Settings.
 
 ---
 

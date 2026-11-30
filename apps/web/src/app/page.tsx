@@ -1,17 +1,5 @@
-import { HeroSection } from "@/components/HeroSection";
-import { StepperSection } from "@/components/StepperSection";
-import {
-  FaqAndClosingSection,
-  FeaturesSplitSection,
-} from "@/components/LandingSections";
+import { KeebyLanding } from "@/components/KeebyLanding";
 
 export default function HomePage() {
-  return (
-    <>
-      <HeroSection />
-      <StepperSection />
-      <FeaturesSplitSection />
-      <FaqAndClosingSection />
-    </>
-  );
+  return <KeebyLanding />;
 }

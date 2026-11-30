@@ -110,6 +110,17 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <string>${SU_PUBLIC_ED_KEY}</string>
     <key>SUEnableAutomaticChecks</key>
     <true/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>NotchThing Deep Links</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>notchthing</string>
+            </array>
+        </dict>
+    </array>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

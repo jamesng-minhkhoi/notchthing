@@ -49,6 +49,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
 
     func openOnboarding() {
         onboardingController.show(
+            pluginRuntime: pluginRuntime,
             onTrySample: { [weak self] url in
                 guard let self else { return }
                 Task { @MainActor in

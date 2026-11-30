@@ -68,7 +68,12 @@ struct NotchActivePluginStage: View {
 
     var body: some View {
         let _ = pluginRuntime.host.renderRevision
-        if let node = pluginRuntime.host.renderExpanded(pluginId: pluginId) {
+        if pluginId == "com.notchthing.file-shelf" {
+            NotchFileShelfView(store: pluginRuntime.fileShelf) {
+                pluginRuntime.host.dispatchAction(pluginId: pluginId, actionId: "clear_all")
+            }
+            .padding(.vertical, 4)
+        } else if let node = pluginRuntime.host.renderExpanded(pluginId: pluginId) {
             NotchNodeRenderer(node: node) { actionId, payloadJSON in
                 pluginRuntime.host.dispatchAction(
                     pluginId: pluginId,
