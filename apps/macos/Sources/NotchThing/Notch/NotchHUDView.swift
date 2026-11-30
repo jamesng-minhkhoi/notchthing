@@ -69,7 +69,10 @@ struct NotchHUDView: View {
             }
         }
         .onChange(of: playback.activeSubView) { _, subView in
-            windowState.isInSubView = (subView != .player)
+            windowState.isInSubView = (subView != .player || pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId)
+        }
+        .onChange(of: pluginRuntime.activeTabId) { _, tabId in
+            windowState.isInSubView = (playback.activeSubView != .player || tabId != PluginRuntimeCoordinator.musicPluginId)
         }
         .onChange(of: windowState.toastID) { _, _ in
             guard windowState.toastKind == .error, !MagnetiteMotion.reduceMotion else { return }
@@ -348,15 +351,23 @@ private extension NotchHUDView {
         let pillRadius = min(cornerRadius * 1.4, collapsedHeight / 2)
         let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
         let shape = RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+        let _ = pluginRuntime.host.renderRevision
+        let pluginSlot = pluginRuntime.host.resolveCollapsedSlots()
         return HStack(spacing: 8) {
-            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
-                .matchedGeometryEffect(id: "art", in: morphNS)
+            if let leftNode = pluginSlot?.left, !playback.isPlaying {
+                NotchNodeRenderer(node: leftNode) { _, _ in }
+            } else {
+                NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
+                    .matchedGeometryEffect(id: "art", in: morphNS)
+            }
             if playback.isAdPlaying { NotchAdChip() }
             Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "NotchThing")
                 .font(MagnetiteFont.rowSub)
                 .foregroundStyle(MagnetiteColor.textPrimary)
                 .lineLimit(1)
-            if eqStyle != "off" {
+            if let rightNode = pluginSlot?.right {
+                NotchNodeRenderer(node: rightNode) { _, _ in }
+            } else if eqStyle != "off" {
                 FourBarEqualizer(
                     isPlaying: playback.isPlaying,
                     tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint

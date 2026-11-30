@@ -69,13 +69,22 @@ struct PluginRuntimeTests {
         )
         #expect(unauthorized.status.hasPrefix("401"))
 
+        // JSON-RPC 2.0 initialize handshake
+        let initResp = server.handleRawHTTPRequest(
+            "POST /mcp HTTP/1.1\r\nAuthorization: Bearer nt_test_secret\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"initialize\"}"
+        )
+        #expect(initResp.status == "200 OK")
+        #expect(initResp.body.contains("\"jsonrpc\":\"2.0\""))
+        #expect(initResp.body.contains("notchthing-local-mcp"))
+
         // Start focus timer (priority 70), then push agent status (priority 90)
         host.dispatchAction(pluginId: focus.id, actionId: "toggle")
         let pushResp = server.handleRawHTTPRequest(
-            "POST /mcp HTTP/1.1\r\nAuthorization: Bearer nt_test_secret\r\n\r\n{\"method\":\"tools/call\",\"params\":{\"name\":\"update_status\",\"arguments\":{\"agent\":\"Codex\",\"message\":\"All tests passed\",\"progress\":1.0,\"done\":true}}}"
+            "POST /mcp HTTP/1.1\r\nAuthorization: Bearer nt_test_secret\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"update_status\",\"arguments\":{\"agent\":\"Codex\",\"message\":\"All tests passed\",\"progress\":1.0,\"done\":true}}}"
         )
         #expect(pushResp.status == "200 OK")
-        #expect(pushResp.body.contains("\"done\":true"))
+        #expect(pushResp.body.contains("\"jsonrpc\":\"2.0\""))
+        #expect(pushResp.body.contains("done"))
 
         // Priority 90 (agent-monitor) wins over Priority 70 (focus-timer) in Smart Priority mode
         let collapsed = host.resolveCollapsedSlots()
@@ -115,5 +124,19 @@ struct PluginRuntimeTests {
 
         host.dispatchAction(pluginId: shelf.id, actionId: "remove_file", payloadJSON: #"{"index":0}"#)
         #expect(host.resolveCollapsedSlots() == nil)
+    }
+
+    @Test("Idle plugins produce zero renderRevision redraws on tickAll")
+    func idleTickCausesZeroRedraws() throws {
+        let host = PluginHostManager()
+        _ = try host.loadPlugin(from: repoPluginsDir().appendingPathComponent("focus-timer"), autoApprovePermissions: true)
+        _ = try host.loadPlugin(from: repoPluginsDir().appendingPathComponent("agent-monitor"), autoApprovePermissions: true)
+        _ = try host.loadPlugin(from: repoPluginsDir().appendingPathComponent("file-shelf"), autoApprovePermissions: true)
+
+        let baseline = host.renderRevision
+        for _ in 0..<10 {
+            host.tickAll()
+        }
+        #expect(host.renderRevision == baseline)
     }
 }

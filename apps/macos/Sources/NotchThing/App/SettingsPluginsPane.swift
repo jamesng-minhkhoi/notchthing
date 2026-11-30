@@ -21,7 +21,11 @@ struct SettingsPluginsPane: View {
         VStack(alignment: .leading, spacing: 18) {
             SettingsSection(title: "Collapsed Notch Multi-Plugin Slots") {
                 SettingsGroupBox {
-                    SettingsRow(title: "Slot behavior", subtitle: "Controls what appears beside the camera when multiple plugins run", isLast: true) {
+                    SettingsRow(
+                        title: "Slot behavior",
+                        subtitle: "Controls what appears beside the camera when multiple plugins run",
+                        isLast: pluginRuntime.host.collapsedMode != .userPinned
+                    ) {
                         Picker("", selection: Bindable(pluginRuntime.host).collapsedMode) {
                             Text("Smart Priority").tag(CollapsedSlotMode.smartPriority)
                             Text("User-Pinned").tag(CollapsedSlotMode.userPinned)
@@ -30,6 +34,37 @@ struct SettingsPluginsPane: View {
                         .labelsHidden()
                         .frame(width: 150)
                         .focusEffectDisabled()
+                    }
+
+                    if pluginRuntime.host.collapsedMode == .userPinned {
+                        SettingsRow(title: "Left ear plugin") {
+                            Picker("", selection: Binding(
+                                get: { pluginRuntime.host.pinnedLeftPluginId ?? "" },
+                                set: { pluginRuntime.host.pinnedLeftPluginId = $0.isEmpty ? nil : $0 }
+                            )) {
+                                Text("Auto").tag("")
+                                ForEach(pluginRuntime.host.manifests) { m in
+                                    Text(m.name).tag(m.id)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 150)
+                            .focusEffectDisabled()
+                        }
+                        SettingsRow(title: "Right ear plugin", isLast: true) {
+                            Picker("", selection: Binding(
+                                get: { pluginRuntime.host.pinnedRightPluginId ?? "" },
+                                set: { pluginRuntime.host.pinnedRightPluginId = $0.isEmpty ? nil : $0 }
+                            )) {
+                                Text("Auto").tag("")
+                                ForEach(pluginRuntime.host.manifests) { m in
+                                    Text(m.name).tag(m.id)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 150)
+                            .focusEffectDisabled()
+                        }
                     }
                 }
             }

@@ -8,21 +8,23 @@ struct NotchPluginTabBar: View {
 
     var body: some View {
         if !pluginRuntime.host.manifests.isEmpty {
-            HStack(spacing: 4) {
-                tabButton(id: PluginRuntimeCoordinator.musicPluginId, icon: "music.note", title: "Music")
-                ForEach(pluginRuntime.host.manifests) { manifest in
-                    tabButton(id: manifest.id, icon: manifest.icon, title: manifest.shortName)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    tabButton(id: PluginRuntimeCoordinator.musicPluginId, icon: "music.note", title: "Music")
+                    ForEach(pluginRuntime.host.manifests) { manifest in
+                        tabButton(id: manifest.id, icon: manifest.icon, title: manifest.shortName)
+                    }
+                    Button(action: onOpenPluginStore) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(MagnetiteColor.textMuted)
+                            .frame(width: 22, height: 22)
+                            .background(Color.white.opacity(0.06), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .focusEffectDisabled()
+                    .help("Browse NotchThing Plugins")
                 }
-                Button(action: onOpenPluginStore) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textMuted)
-                        .frame(width: 22, height: 22)
-                        .background(Color.white.opacity(0.06), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .focusEffectDisabled()
-                .help("Browse NotchThing Plugins")
             }
             .padding(.bottom, 4)
         }

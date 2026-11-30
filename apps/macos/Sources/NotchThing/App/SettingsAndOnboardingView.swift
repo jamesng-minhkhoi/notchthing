@@ -104,6 +104,9 @@ struct SettingsAndLicenseView: View {
         .preferredColorScheme(.dark)
         .focusEffectDisabled()
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.selectPluginsTab"))) { _ in
+            navigate(to: .plugins)
+        }
         .onChange(of: searchText) { _, _ in
             if let first = filteredCategories.first, !filteredCategories.contains(selectedCategory) {
                 navigate(to: first)

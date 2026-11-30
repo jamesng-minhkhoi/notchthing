@@ -6,17 +6,32 @@ public final class PluginHostManager {
     public private(set) var manifests: [PluginManifest] = []
     public private(set) var renderRevision: Int = 0
     public private(set) var recentNotifications: [PluginNotificationEvent] = []
+    public var onNotification: ((PluginNotificationEvent) -> Void)?
 
-    public var collapsedMode: CollapsedSlotMode = .smartPriority
-    public var pinnedLeftPluginId: String?
-    public var pinnedRightPluginId: String?
+    public var collapsedMode: CollapsedSlotMode = .smartPriority {
+        didSet { UserDefaults.standard.set(collapsedMode.rawValue, forKey: "nt.collapsedMode") }
+    }
+    public var pinnedLeftPluginId: String? {
+        didSet { UserDefaults.standard.set(pinnedLeftPluginId, forKey: "nt.pinnedLeftPluginId") }
+    }
+    public var pinnedRightPluginId: String? {
+        didSet { UserDefaults.standard.set(pinnedRightPluginId, forKey: "nt.pinnedRightPluginId") }
+    }
     public var carouselIndex: Int = 0
 
     public let permissionStore: PluginPermissionStore
     private var instances: [String: JSPluginInstance] = [:]
 
-    public init(permissionStore: PluginPermissionStore = PluginPermissionStore()) {
+    public init(permissionStore: PluginPermissionStore = PluginPermissionStore(), restorePreferences: Bool = false) {
         self.permissionStore = permissionStore
+        if restorePreferences {
+            if let raw = UserDefaults.standard.string(forKey: "nt.collapsedMode"),
+               let mode = CollapsedSlotMode(rawValue: raw) {
+                self.collapsedMode = mode
+            }
+            self.pinnedLeftPluginId = UserDefaults.standard.string(forKey: "nt.pinnedLeftPluginId")
+            self.pinnedRightPluginId = UserDefaults.standard.string(forKey: "nt.pinnedRightPluginId")
+        }
     }
 
     public func loadPlugin(from directoryURL: URL, autoApprovePermissions: Bool = false) throws -> PluginManifest {
@@ -36,7 +51,12 @@ public final class PluginHostManager {
             permissionStore: permissionStore
         )
         instance.onNotify = { [weak self] event in
-            self?.recentNotifications.append(event)
+            guard let self else { return }
+            self.recentNotifications.append(event)
+            if self.recentNotifications.count > 25 {
+                self.recentNotifications.removeFirst(self.recentNotifications.count - 25)
+            }
+            self.onNotification?(event)
         }
 
         instances[manifest.id] = instance
@@ -48,6 +68,7 @@ public final class PluginHostManager {
     }
 
     public func unloadPlugin(id: String) {
+        instances[id]?.teardown()
         instances.removeValue(forKey: id)
         manifests.removeAll { $0.id == id }
         renderRevision += 1
@@ -63,10 +84,15 @@ public final class PluginHostManager {
     }
 
     public func tickAll() {
+        var anyMutated = false
         for instance in instances.values {
-            instance.dispatchTick()
+            if instance.dispatchTick() {
+                anyMutated = true
+            }
         }
-        renderRevision += 1
+        if anyMutated {
+            renderRevision += 1
+        }
     }
 
     /// Smart Drop Router: routes dropped payload to the first enabled plugin claiming that DropType.

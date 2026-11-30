@@ -109,6 +109,8 @@ final class PlaybackEngine: NSObject {
 
     func pause() {
         avPlayer?.pause()
+        webTimerTask?.cancel()
+        webTimerTask = nil
         webView?.evaluateJavaScript("document.querySelector('video')?.pause();")
         status = .paused
         updateNowPlayingInfo()
@@ -127,6 +129,7 @@ final class PlaybackEngine: NSObject {
 
     func stop() {
         stopCurrentAdapters()
+        webView?.loadHTMLString("", baseURL: nil)
         playbackGeneration += 1
         status = .stopped
         elapsedSeconds = 0

@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// Localhost-only (127.0.0.1) HTTP JSON-RPC MCP server for AI agents (Claude Code, Codex, Cursor) and CLI tools.
+/// Localhost-only (127.0.0.1) HTTP JSON-RPC 2.0 MCP server for AI agents (Claude Code, Codex, Cursor) and CLI tools.
 public final class LocalMCPServer {
     public let port: UInt16
     public let bearerToken: String
@@ -56,7 +56,7 @@ public final class LocalMCPServer {
         }
     }
 
-    /// Processes an incoming HTTP request string; exposed internally for deterministic unit tests.
+    /// Processes an incoming HTTP JSON-RPC 2.0 MCP request; exposed for deterministic unit tests.
     public func handleRawHTTPRequest(_ raw: String) -> (status: String, body: String) {
         let parts = raw.components(separatedBy: "\r\n\r\n")
         let headerBlock = parts.first ?? ""
@@ -68,13 +68,24 @@ public final class LocalMCPServer {
             .contains { $0.lowercased().trimmingCharacters(in: .whitespaces) == expectedAuth }
 
         guard hasAuth else {
-            return ("401 Unauthorized", #"{"error":"Invalid or missing Bearer token"}"#)
+            return ("401 Unauthorized", #"{"jsonrpc":"2.0","error":{"code":-32001,"message":"Invalid or missing Bearer token"}}"#)
         }
 
         guard let bodyData = bodyText.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: bodyData) as? [String: Any],
               let method = json["method"] as? String else {
-            return ("400 Bad Request", #"{"error":"Invalid JSON-RPC payload"}"#)
+            return ("400 Bad Request", #"{"jsonrpc":"2.0","error":{"code":-32700,"message":"Invalid JSON-RPC payload"}}"#)
+        }
+
+        let rpcId: Any = json["id"] ?? 1
+
+        if method == "initialize" {
+            let result: [String: Any] = [
+                "protocolVersion": "2024-11-05",
+                "serverInfo": ["name": "notchthing-local-mcp", "version": "2.0.0"],
+                "capabilities": ["tools": [:]]
+            ]
+            return ("200 OK", encodeRPC(id: rpcId, result: result))
         }
 
         if method == "tools/list" {
@@ -85,10 +96,7 @@ public final class LocalMCPServer {
                     "pluginId": item.pluginId
                 ]
             }
-            if let data = try? JSONSerialization.data(withJSONObject: ["tools": tools]),
-               let str = String(data: data, encoding: .utf8) {
-                return ("200 OK", str)
-            }
+            return ("200 OK", encodeRPC(id: rpcId, result: ["tools": tools]))
         }
 
         if method == "tools/call",
@@ -98,11 +106,23 @@ public final class LocalMCPServer {
             let argsObj = params["arguments"] ?? [:]
             let argsData = (try? JSONSerialization.data(withJSONObject: argsObj)) ?? Data("{}".utf8)
             let argsJSON = String(data: argsData, encoding: .utf8) ?? "{}"
-            let result = hostManager.callMCPTool(pluginId: pluginId, toolName: toolName, argsJSON: argsJSON)
-            return ("200 OK", result)
+            let resultText = hostManager.callMCPTool(pluginId: pluginId, toolName: toolName, argsJSON: argsJSON)
+            let mcpResult: [String: Any] = [
+                "content": [["type": "text", "text": resultText]]
+            ]
+            return ("200 OK", encodeRPC(id: rpcId, result: mcpResult))
         }
 
-        return ("404 Not Found", #"{"error":"Unsupported MCP method"}"#)
+        return ("404 Not Found", #"{"jsonrpc":"2.0","error":{"code":-32601,"message":"Unsupported MCP method"}}"#)
+    }
+
+    private func encodeRPC(id: Any, result: [String: Any]) -> String {
+        let envelope: [String: Any] = ["jsonrpc": "2.0", "id": id, "result": result]
+        guard let data = try? JSONSerialization.data(withJSONObject: envelope),
+              let str = String(data: data, encoding: .utf8) else {
+            return #"{"jsonrpc":"2.0","result":{}}"#
+        }
+        return str
     }
 
     public static func generateToken() -> String {

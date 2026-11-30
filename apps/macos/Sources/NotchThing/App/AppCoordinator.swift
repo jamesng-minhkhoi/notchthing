@@ -34,6 +34,9 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
 
     func start() {
         NSApp.setActivationPolicy(.accessory)
+        pluginRuntime.host.onNotification = { [weak self] event in
+            self?.notchController.showToast(title: event.title, subtitle: event.body, kind: .success, showPlayAction: false)
+        }
         pluginRuntime.start()
         setupMenuBar()
         showNotchHUD()
@@ -67,7 +70,10 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             library: library,
             pluginRuntime: pluginRuntime,
             onOpenSpotlight: { [weak self] in self?.toggleSpotlight() },
-            onOpenPluginStore: { [weak self] in self?.openSettings() },
+            onOpenPluginStore: { [weak self] in
+                self?.openSettings()
+                NotificationCenter.default.post(name: Notification.Name("nt.selectPluginsTab"), object: nil)
+            },
             onDetachMiniPlayer: { [weak self] in self?.detachMiniPlayer() },
             onHandleDroppedURLs: { [weak self] urls, folder in
                 Task { await self?.ingest(urls: urls, folder: folder) }
@@ -259,20 +265,13 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func exportJSON() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "notch-music-backup.json"
-        if panel.runModal() == .OK, let url = panel.url, let data = try? LibraryBackup.exportJSON(from: library) {
-            try? data.write(to: url)
-        }
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "notch-music-backup.json"
+        if panel.runModal() == .OK, let url = panel.url, let data = try? LibraryBackup.exportJSON(from: library) { try? data.write(to: url) }
     }
 
     func exportM3U() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "notch-music-playlist.m3u"
-        if panel.runModal() == .OK, let url = panel.url {
-            let m3u = LibraryBackup.exportM3U(tracks: library.tracks)
-            try? m3u.write(to: url, atomically: true, encoding: .utf8)
-        }
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "notch-music-playlist.m3u"
+        if panel.runModal() == .OK, let url = panel.url { try? LibraryBackup.exportM3U(tracks: library.tracks).write(to: url, atomically: true, encoding: .utf8) }
     }
 }
 

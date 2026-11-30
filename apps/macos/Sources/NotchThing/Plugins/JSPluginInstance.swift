@@ -23,6 +23,11 @@ public final class JSPluginInstance {
     private let permissionStore: PluginPermissionStore
     public var onNotify: ((PluginNotificationEvent) -> Void)?
 
+    private var cachedCollapsed: CollapsedRender?
+    private var hasCachedCollapsed = false
+    private var cachedExpanded: NotchNode?
+    private var hasCachedExpanded = false
+
     public init(
         manifest: PluginManifest,
         source: String,
@@ -66,38 +71,62 @@ public final class JSPluginInstance {
         }
     }
 
+    public func teardown() {
+        context.exceptionHandler = nil
+        context.setObject(nil, forKeyedSubscript: "__ntHostNotify" as NSString)
+        invalidateRenderCache()
+    }
+
     public func renderCollapsed() -> CollapsedRender? {
+        if hasCachedCollapsed { return cachedCollapsed }
         guard let json = context.evaluateScript("__ntRenderCollapsed()")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
+            cachedCollapsed = nil
+            hasCachedCollapsed = true
             return nil
         }
-        return try? JSONDecoder().decode(CollapsedRender.self, from: data)
+        let decoded = try? JSONDecoder().decode(CollapsedRender.self, from: data)
+        cachedCollapsed = decoded
+        hasCachedCollapsed = true
+        return decoded
     }
 
     public func renderExpanded() -> NotchNode? {
+        if hasCachedExpanded { return cachedExpanded }
         guard let json = context.evaluateScript("__ntRenderExpanded()")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
+            cachedExpanded = nil
+            hasCachedExpanded = true
             return nil
         }
-        return try? JSONDecoder().decode(NotchNode.self, from: data)
+        let decoded = try? JSONDecoder().decode(NotchNode.self, from: data)
+        cachedExpanded = decoded
+        hasCachedExpanded = true
+        return decoded
     }
 
-    public func dispatchTick() {
-        _ = context.evaluateScript("__ntDispatchTick()")
+    /// Returns `true` only if the plugin actually mutated state during this tick (prevents idle redraw storms).
+    @discardableResult
+    public func dispatchTick() -> Bool {
+        let mutated = context.evaluateScript("__ntDispatchTick()")?.toBool() ?? false
+        if mutated { invalidateRenderCache() }
+        return mutated
     }
 
     public func dispatchAction(actionId: String, payloadJSON: String? = nil) {
         let escapedId = Self.jsStringLiteral(actionId)
         let payloadExpr = payloadJSON ?? "undefined"
         _ = context.evaluateScript("__ntDispatchAction(\(escapedId), \(payloadExpr))")
+        invalidateRenderCache()
     }
 
     public func dispatchDrop(_ payload: PluginDropPayload) {
         guard let data = try? JSONEncoder().encode(payload),
               let json = String(data: data, encoding: .utf8) else { return }
         _ = context.evaluateScript("__ntDispatchDrop(\(json))")
+        invalidateRenderCache()
     }
 
     public func dispatchMCP(toolName: String, argsJSON: String) -> String {
@@ -106,7 +135,13 @@ public final class JSPluginInstance {
         }
         let escapedTool = Self.jsStringLiteral(toolName)
         let result = context.evaluateScript("__ntDispatchMCP(\(escapedTool), \(argsJSON))")?.toString()
+        invalidateRenderCache()
         return result ?? #"{"ok":false,"error":"No response from plugin"}"#
+    }
+
+    private func invalidateRenderCache() {
+        hasCachedCollapsed = false
+        hasCachedExpanded = false
     }
 
     private static func jsStringLiteral(_ str: String) -> String {
@@ -141,11 +176,13 @@ public final class JSPluginInstance {
       dropzone: function(label, accepts) { return { type: "dropzone", label: label, accepts: accepts || [] }; }
     };
 
+    globalThis.__ntDirty = false;
     function __ntMakeCtx() {
       return {
         get state() { return globalThis.__ntState; },
         setState: function(patch) {
           globalThis.__ntState = Object.assign({}, globalThis.__ntState, patch || {});
+          globalThis.__ntDirty = true;
         },
         notify: function(title, body) {
           __ntHostNotify(String(title || ""), String(body || ""));
@@ -169,7 +206,10 @@ public final class JSPluginInstance {
 
     function __ntDispatchTick() {
       var p = globalThis.__notchthingPlugin;
-      if (p && typeof p.onTick === "function") p.onTick(__ntMakeCtx());
+      if (!p || typeof p.onTick !== "function") return false;
+      globalThis.__ntDirty = false;
+      p.onTick(__ntMakeCtx());
+      return Boolean(globalThis.__ntDirty);
     }
 
     function __ntDispatchAction(actionId, payload) {

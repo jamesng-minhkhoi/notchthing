@@ -28,7 +28,7 @@ public final class PluginRuntimeCoordinator {
         let permStore = PluginPermissionStore(
             storageURL: root.appendingPathComponent("plugin-permissions.json")
         )
-        let hostManager = PluginHostManager(permissionStore: permStore)
+        let hostManager = PluginHostManager(permissionStore: permStore, restorePreferences: true)
         self.host = hostManager
 
         let savedToken = UserDefaults.standard.string(forKey: "nt.mcpBearerToken")
@@ -106,13 +106,16 @@ public final class PluginRuntimeCoordinator {
 
     private func startTickLoop() {
         tickTimer?.invalidate()
-        tickTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.host.tickAll()
-                if self?.host.collapsedMode == .autoCycle {
-                    self?.host.carouselIndex += 1
+                guard let self else { return }
+                self.host.tickAll()
+                if self.host.collapsedMode == .autoCycle, self.host.manifests.count > 1 {
+                    self.host.carouselIndex += 1
                 }
             }
         }
+        timer.tolerance = 0.2
+        tickTimer = timer
     }
 }

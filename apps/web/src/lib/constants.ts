@@ -2,7 +2,7 @@ export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
-export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-1.0.0-arm64.dmg`;
+export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.0.0-arm64.dmg`;
 
 export interface DemoTrack {
   id: string;
@@ -123,6 +123,19 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.0.0",
+    date: "November 2026",
+    title: "Modular Plugin Platform, Local MCP Bridge & Apple Notarization",
+    highlights: [
+      "Feature-agnostic NotchThing Core with isolated JavaScriptCore plugin runtime and declarative @notchthing/sdk.",
+      "NotchOwl-style Top Pill Switcher inside the expanded HUD + Smart Priority, User-Pinned, and Auto-Cycle collapsed notch slots.",
+      "Built-in first-party SDK plugins: Focus Timer, AI Agent Monitor (Local MCP), and File Shelf (Smart Drop Router) alongside Music Stash.",
+      "Local MCP JSON-RPC 2.0 server (127.0.0.1:41920) for Claude Code, Codex, and Cursor + Settings → Plugins open registry browser.",
+      "Performance & battery hardening: zero idle redraws, cached declarative renders, timer coalescing, and automatic WKWebView cleanup.",
+      "Signed with Apple Developer ID and Apple-notarized for zero Gatekeeper warnings.",
+    ],
+  },
   {
     version: "v1.0.0 Beta",
     date: "November 2026",
