@@ -61,6 +61,16 @@ cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 chmod +x "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
 
+SPARKLE_FW="$MACOS_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+if [[ -d "$SPARKLE_FW" ]]; then
+  mkdir -p "$APP_BUNDLE/Contents/Frameworks"
+  cp -R "$SPARKLE_FW" "$APP_BUNDLE/Contents/Frameworks/"
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}" 2>/dev/null || true
+fi
+
+SU_FEED_URL="${SU_FEED_URL:-https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing/main/apps/web/public/appcast.xml}"
+SU_PUBLIC_ED_KEY="${SU_PUBLIC_ED_KEY:-k/Xve9Dra6USyXWy/xYhViFWE+WfH54/SvJvDGWkvus=}"
+
 cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -93,6 +103,12 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>SUFeedURL</key>
+    <string>${SU_FEED_URL}</string>
+    <key>SUPublicEDKey</key>
+    <string>${SU_PUBLIC_ED_KEY}</string>
+    <key>SUEnableAutomaticChecks</key>
     <true/>
     <key>CFBundleDocumentTypes</key>
     <array>

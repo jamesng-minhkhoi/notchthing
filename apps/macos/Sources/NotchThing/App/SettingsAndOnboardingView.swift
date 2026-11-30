@@ -53,6 +53,7 @@ struct SettingsAndLicenseView: View {
     let library: LibraryStore
     let licenseManager: LicenseManager
     let pluginRuntime: PluginRuntimeCoordinator
+    let updateManager: UpdateManager
     let onExportJSON: () -> Void
     let onExportM3U: () -> Void
 
@@ -361,6 +362,8 @@ struct SettingsAndLicenseView: View {
                     }
                 }
             }
+
+            SettingsUpdatesSection(updateManager: updateManager)
         }
     }
 
@@ -420,12 +423,8 @@ struct SettingsAndLicenseView: View {
                             .textFieldStyle(.roundedBorder)
                             .focusEffectDisabled()
                         PrimaryPillButton(title: "Activate") {
-                            if licenseManager.activate(key: licenseInput) {
-                                library.setPro(true)
-                                licenseFeedback = "Pro activated."
-                            } else {
-                                licenseFeedback = "Invalid key."
-                            }
+                            if licenseManager.activate(key: licenseInput) { library.setPro(true); licenseFeedback = "Pro activated." }
+                            else { licenseFeedback = "Invalid key." }
                         }
                         .focusEffectDisabled()
                     }

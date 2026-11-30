@@ -8,6 +8,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     let library: LibraryStore
     let playback = PlaybackEngine()
     let pluginRuntime = PluginRuntimeCoordinator()
+    let updateManager = UpdateManager()
     let windowState = NotchWindowState()
     let notchController: NotchPanelController
     let spotlightController = SpotlightPanelController()
@@ -255,13 +256,8 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func importLocalFiles() {
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        panel.allowedContentTypes = [.audio]
-        if panel.runModal() == .OK {
-            Task { await ingest(urls: panel.urls, folder: LibraryStore.defaultFolder) }
-        }
+        let panel = NSOpenPanel(); panel.allowsMultipleSelection = true; panel.canChooseDirectories = true; panel.allowedContentTypes = [.audio]
+        if panel.runModal() == .OK { Task { await ingest(urls: panel.urls, folder: LibraryStore.defaultFolder) } }
     }
 
     func exportJSON() {
@@ -354,6 +350,7 @@ extension AppCoordinator {
                 library: library,
                 licenseManager: licenseManager,
                 pluginRuntime: pluginRuntime,
+                updateManager: updateManager,
                 onExportJSON: { [weak self] in self?.exportJSON() },
                 onExportM3U: { [weak self] in self?.exportM3U() }
             )
@@ -391,6 +388,7 @@ extension AppCoordinator {
         self.hoverMenuItem = hoverItem
         menu.addItem(hoverItem)
         menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(menuCheckForUpdates), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Welcome Guide…", action: #selector(menuOpenOnboarding), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Settings…", action: #selector(menuOpenSettings), keyEquivalent: ","))
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -401,18 +399,17 @@ extension AppCoordinator {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
-        hoverMenuItem?.state = hoverEnabled ? .on : .off
+        hoverMenuItem?.state = (UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true) ? .on : .off
     }
 
     @objc private func menuOpenSpotlight() { toggleSpotlight() }
     @objc private func menuPasteURL() { pasteFromClipboard() }
     @objc private func menuToggleHover() {
-        let current = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
-        let next = !current
+        let next = !(UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true)
         UserDefaults.standard.set(next, forKey: "nmp.hoverToExpand")
         hoverMenuItem?.state = next ? .on : .off
     }
+    @objc private func menuCheckForUpdates() { updateManager.checkForUpdates() }
     @objc private func menuOpenOnboarding() { openOnboarding() }
     @objc private func menuOpenSettings() { openSettings() }
 

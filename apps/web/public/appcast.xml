@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>NotchThing Updates</title>
+    <link>https://github.com/jamesng-minhkhoi/notchthing/releases</link>
+    <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
+    <language>en</language>
+    <item>
+      <title>NotchThing 2.0.0</title>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>2.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 30 Nov 2026 16:50:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.0.0 — Modular Plugin Platform</h3>
+        <ul>
+          <li>Feature-agnostic JavaScriptCore plugin runtime &amp; @notchthing/sdk.</li>
+          <li>NotchOwl-style Top Pill Switcher &amp; Smart Priority / User-Pinned / Auto-Cycle collapsed slots.</li>
+          <li>Built-in Focus Timer, AI Agent Monitor (Local MCP), File Shelf, and Music Stash.</li>
+          <li>Signed &amp; Apple-Notarized with Sparkle 2 auto-updates.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.0.0/NotchThing-2.0.0-arm64.dmg"
+        length="1843679"
+        type="application/octet-stream"
+      />
+    </item>
+  </channel>
+</rss>
