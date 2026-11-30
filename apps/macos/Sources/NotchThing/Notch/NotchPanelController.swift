@@ -52,6 +52,12 @@ final class NotchPanelController: NSObject {
             name: .notchLayoutSettingsChanged,
             object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(repositionPanels),
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil
+        )
     }
 
     func showNotchPanel<Content: View>(rootView: Content) {
@@ -230,10 +236,20 @@ final class NotchPanelController: NSObject {
         let hasNotch = screen.safeAreaInsets.top > 0
         windowState.hasHardwareNotch = hasNotch
 
-        let hideFS = NotchSettingsDefaults.bool(forKey: NotchSettingsKey.hideInFullScreen, fallback: false)
+        let hideFS = NotchSettingsDefaults.bool(
+            forKey: NotchSettingsKey.hideInFullScreen,
+            fallback: NotchSettingsDefaults.hideInFullScreen
+        )
         panel.collectionBehavior = hideFS
             ? [.canJoinAllSpaces, .ignoresCycle]
             : [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+
+        let hideShare = NotchSettingsDefaults.bool(
+            forKey: NotchSettingsKey.hideInScreenShare,
+            fallback: NotchSettingsDefaults.hideInScreenShare
+        )
+        panel.sharingType = hideShare ? .none : .readOnly
+        miniPanel?.sharingType = hideShare ? .none : .readOnly
 
         let expandedWidth = CGFloat(NotchSettingsDefaults.double(
             forKey: NotchSettingsKey.expandedWidth,

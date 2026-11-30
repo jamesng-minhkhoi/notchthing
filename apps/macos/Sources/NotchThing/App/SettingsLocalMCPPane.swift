@@ -83,6 +83,55 @@ struct SettingsLocalMCPPane: View {
                     }
                 }
             }
+
+            SettingsSection(
+                title: "Plugin Developer Console & Hot-Reload",
+                footnote: "Drop any in-development plugin folder into DevPlugins/ for automatic <20ms hot-reload on save."
+            ) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        SoftPillButton(title: "Open DevPlugins Folder") {
+                            NSWorkspace.shared.open(pluginRuntime.devPluginsDirectory)
+                        }
+                        .focusEffectDisabled()
+
+                        SoftPillButton(title: "Reload Now") {
+                            pluginRuntime.reloadDevPlugins()
+                        }
+                        .focusEffectDisabled()
+
+                        Spacer()
+
+                        if !pluginRuntime.host.devLogs.isEmpty {
+                            SoftPillButton(title: "Clear Logs") {
+                                pluginRuntime.host.clearDevLogs()
+                            }
+                            .focusEffectDisabled()
+                        }
+                    }
+
+                    if pluginRuntime.host.devLogs.isEmpty {
+                        Text("No console.log or JS error events yet.")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(MagnetiteColor.textMuted)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+                    } else {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(pluginRuntime.host.devLogs.suffix(8)) { entry in
+                                Text("[\(entry.level.uppercased())] \(entry.pluginId): \(entry.message)")
+                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(entry.level == "error" ? Color.red : Color.white.opacity(0.85))
+                                    .lineLimit(2)
+                            }
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+            }
         }
     }
 }

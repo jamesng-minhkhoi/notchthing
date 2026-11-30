@@ -6,6 +6,7 @@ public final class PluginHostManager {
     public private(set) var manifests: [PluginManifest] = []
     public private(set) var renderRevision: Int = 0
     public private(set) var recentNotifications: [PluginNotificationEvent] = []
+    public private(set) var devLogs: [PluginLogEntry] = []
     public var onNotification: ((PluginNotificationEvent) -> Void)?
 
     public var collapsedMode: CollapsedSlotMode = .smartPriority {
@@ -20,10 +21,16 @@ public final class PluginHostManager {
     public var carouselIndex: Int = 0
 
     public let permissionStore: PluginPermissionStore
-    private var instances: [String: JSPluginInstance] = [:]
+    public let storageStore: PluginStorageStore
+    private var instances: [String: any NotchPlugin] = [:]
 
-    public init(permissionStore: PluginPermissionStore = PluginPermissionStore(), restorePreferences: Bool = false) {
+    public init(
+        permissionStore: PluginPermissionStore = PluginPermissionStore(),
+        storageStore: PluginStorageStore = PluginStorageStore(),
+        restorePreferences: Bool = false
+    ) {
         self.permissionStore = permissionStore
+        self.storageStore = storageStore
         if restorePreferences {
             if let raw = UserDefaults.standard.string(forKey: "nt.collapsedMode"),
                let mode = CollapsedSlotMode(rawValue: raw) {
@@ -32,6 +39,10 @@ public final class PluginHostManager {
             self.pinnedLeftPluginId = UserDefaults.standard.string(forKey: "nt.pinnedLeftPluginId")
             self.pinnedRightPluginId = UserDefaults.standard.string(forKey: "nt.pinnedRightPluginId")
         }
+    }
+
+    public func clearDevLogs() {
+        devLogs.removeAll()
     }
 
     public func loadPlugin(from directoryURL: URL, autoApprovePermissions: Bool = false) throws -> PluginManifest {
@@ -45,10 +56,19 @@ public final class PluginHostManager {
 
         let entryURL = directoryURL.appendingPathComponent(manifest.entry)
         let source = try String(contentsOf: entryURL, encoding: .utf8)
+        instances[manifest.id]?.teardown()
         let instance = try JSPluginInstance(
             manifest: manifest,
             source: source,
-            permissionStore: permissionStore
+            permissionStore: permissionStore,
+            storageStore: storageStore,
+            onLog: { [weak self] entry in
+                guard let self else { return }
+                self.devLogs.append(entry)
+                if self.devLogs.count > 80 {
+                    self.devLogs.removeFirst(self.devLogs.count - 80)
+                }
+            }
         )
         instance.onNotify = { [weak self] event in
             guard let self else { return }
@@ -58,13 +78,28 @@ public final class PluginHostManager {
             }
             self.onNotification?(event)
         }
+        instance.onAsyncStateChange = { [weak self] in
+            self?.renderRevision += 1
+        }
 
         instances[manifest.id] = instance
-        if !manifests.contains(where: { $0.id == manifest.id }) {
+        if let existingIndex = manifests.firstIndex(where: { $0.id == manifest.id }) {
+            manifests[existingIndex] = manifest
+        } else {
             manifests.append(manifest)
         }
         renderRevision += 1
         return manifest
+    }
+
+    public func faultInfo(pluginId: String) -> String? {
+        guard let instance = instances[pluginId], instance.isFaulted else { return nil }
+        return instance.lastError ?? "Plugin paused after repeated errors."
+    }
+
+    public func resetFault(pluginId: String) {
+        instances[pluginId]?.resetFault()
+        renderRevision += 1
     }
 
     public func unloadPlugin(id: String) {

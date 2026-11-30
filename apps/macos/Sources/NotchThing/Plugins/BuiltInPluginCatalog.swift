@@ -14,6 +14,42 @@ public struct RegistryEntry: Codable, Identifiable, Hashable, Sendable {
     public let minHostVersion: String
     public let permissions: [PluginPermission]
     public let dropTypes: [DropType]?
+    public let downloadUrl: String?
+    public let sha256: String?
+
+    public init(
+        id: String,
+        name: String,
+        shortName: String?,
+        author: String,
+        official: Bool?,
+        builtIn: Bool?,
+        description: String,
+        repo: String,
+        path: String?,
+        latestVersion: String,
+        minHostVersion: String,
+        permissions: [PluginPermission],
+        dropTypes: [DropType]?,
+        downloadUrl: String? = nil,
+        sha256: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.shortName = shortName
+        self.author = author
+        self.official = official
+        self.builtIn = builtIn
+        self.description = description
+        self.repo = repo
+        self.path = path
+        self.latestVersion = latestVersion
+        self.minHostVersion = minHostVersion
+        self.permissions = permissions
+        self.dropTypes = dropTypes
+        self.downloadUrl = downloadUrl
+        self.sha256 = sha256
+    }
 }
 
 public struct RegistryResponse: Codable, Sendable {

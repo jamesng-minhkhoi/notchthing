@@ -1,6 +1,6 @@
 {
   "name": "@notchthing/sdk",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "TypeScript SDK for building declarative macOS notch plugins for NotchThing.",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -12,9 +12,32 @@
       "import": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "notchthing",
+    "macos",
+    "notch",
+    "plugins",
+    "sdk",
+    "mcp"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jamesng-minhkhoi/notchthing.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://notchthing.vercel.app/docs",
+  "bugs": "https://github.com/jamesng-minhkhoi/notchthing/issues",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "typescript": "^5.8.0"

@@ -1,6 +1,6 @@
-# NotchThing Plugin Standard — v1.0 Specification
+# NotchThing Plugin Standard — v2.0 Specification
 
-This document defines the open standard for building, packaging, signing, and distributing **NotchThing** plugins.
+This document defines the open standard for building, packaging, signing, and distributing **NotchThing** plugins (SDK v2.0, SOLID capability architecture).
 
 ---
 
@@ -104,6 +104,26 @@ Plugins never render HTML/DOM. Instead, `renderCollapsed()` and `renderExpanded(
 | `button` | `label`, `icon`, `style` (`primary`/`ghost`/`subtle`), `actionId`, `payload` | Native `MagnetiteButtonStyle` |
 | `list` | `items[]`, `reorderable`, `onSelect`, `onReorder` | `SpotlightReorderList` |
 | `dropzone` | `label`, `accepts[]` | Dashed hardware drop well |
+| `grid` | `columns`, `spacing`, `children` | `LazyVGrid` (flexible columns) |
+| `scroll` | `axis` (`vertical`/`horizontal`), `maxHeight`, `children` | `ScrollView` |
+| `slider` | `value`, `min`, `max`, `step`, `color`, `actionId` | Native SwiftUI `Slider` (dispatches numeric payload) |
+| `toggle` | `label`, `value`, `actionId` | Native macOS `Toggle` switch (dispatches boolean payload) |
+| `input` | `placeholder`, `value`, `actionId`, `submitLabel` | Native dark `TextField` (dispatches string payload on submit) |
+
+### SDK v2.0 Context Capabilities & Lifecycle Hooks
+- **Persistent Storage (`ctx.storage`):** Sandboxed per-plugin key-value store (`get`, `set`, `remove`, `keys`) persisted to `~/Library/Application Support/NotchThing/PluginStorage/<plugin-id>.json`.
+- **User Preferences (`ctx.preferences`):** Typed read access to `manifest.json` `preferences[]` defaults and user overrides.
+- **Capabilities (`PluginCapabilityProvider`):**
+  - `ctx.clipboard.read()` / `ctx.clipboard.write(text)` (requires `clipboard` permission)
+  - `ctx.openURL(url)` (opens `https://` / `http://` URLs via macOS `NSWorkspace`)
+  - `ctx.fetch(url, { method })` (requires `network` permission; optionally scoped to `manifest.allowedDomains[]`)
+  - `console.log` / `console.warn` / `console.error` / `ctx.log` → streams directly to **Settings → Local MCP → Plugin Developer Console**
+- **Lifecycle Hooks (ISP traits):** `onMount(ctx)`, `onUnmount(ctx)`, `onExpand(expanded, ctx)`, `onTick(ctx)`, `onAction(actionId, payload, ctx)`, `onDrop(items, ctx)`, `onMCP(toolName, args, ctx)`.
+
+### Developer CLI (`@notchthing/cli`)
+- `notchthing init <name>` — Scaffolds a ready-to-run TypeScript/JS plugin (`manifest.json` + `plugin.js`).
+- `notchthing validate [dir]` — Validates manifest schema, permissions, preferences, and entry bundle before submission.
+- `notchthing dev [dir]` — Watches the plugin directory and syncs live to `~/Library/Application Support/NotchThing/DevPlugins/`, triggering zero-polling `DispatchSourceFileSystemObject` hot-reload in NotchThing.
 
 ---
 

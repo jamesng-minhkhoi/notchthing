@@ -18,7 +18,12 @@ public final class PluginRuntimeCoordinator {
     }
 
     public private(set) var registryEntries: [RegistryEntry] = BuiltInPluginCatalog.fallbackEntries
+    public private(set) var installError: String?
+    public private(set) var installingPluginId: String?
     public let pluginsDirectory: URL
+    public let devPluginsDirectory: URL
+    private var devWatcher: PluginDevWatcher?
+    private var shortcutManager: GlobalShortcutManager?
     private var tickTimer: Timer?
 
     public init() {
@@ -26,11 +31,17 @@ public final class PluginRuntimeCoordinator {
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let root = appSupport.appendingPathComponent("NotchThing")
         self.pluginsDirectory = root.appendingPathComponent("Plugins")
+        self.devPluginsDirectory = root.appendingPathComponent("DevPlugins")
 
         let permStore = PluginPermissionStore(
             storageURL: root.appendingPathComponent("plugin-permissions.json")
         )
-        let hostManager = PluginHostManager(permissionStore: permStore, restorePreferences: true)
+        let storageStore = PluginStorageStore(baseDirectory: root)
+        let hostManager = PluginHostManager(
+            permissionStore: permStore,
+            storageStore: storageStore,
+            restorePreferences: true
+        )
         self.host = hostManager
 
         let savedToken = UserDefaults.standard.string(forKey: "nt.mcpBearerToken")
@@ -45,11 +56,41 @@ public final class PluginRuntimeCoordinator {
     public func start() {
         BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: pluginsDirectory)
         loadEnabledPlugins()
+        reloadDevPlugins()
+        let watcher = PluginDevWatcher(devPluginsURL: devPluginsDirectory) { [weak self] in
+            self?.reloadDevPlugins()
+        }
+        watcher.start()
+        devWatcher = watcher
+        let shortcuts = GlobalShortcutManager(
+            manifestsProvider: { [weak self] in self?.host.manifests ?? [] },
+            onTrigger: { [weak self] pluginId, commandId in
+                guard let self else { return }
+                self.activeTabId = pluginId
+                self.host.dispatchAction(pluginId: pluginId, actionId: "command:\(commandId)")
+            }
+        )
+        shortcuts.start()
+        shortcutManager = shortcuts
         if mcpEnabled {
             try? mcpServer.start()
         }
         startTickLoop()
         Task { await refreshRegistry() }
+    }
+
+    public func reloadDevPlugins() {
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: devPluginsDirectory,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+        for dir in entries {
+            let manifestURL = dir.appendingPathComponent("manifest.json")
+            if FileManager.default.fileExists(atPath: manifestURL.path) {
+                _ = try? host.loadPlugin(from: dir, autoApprovePermissions: true)
+            }
+        }
     }
 
     public func refreshRegistry() async {
@@ -59,6 +100,30 @@ public final class PluginRuntimeCoordinator {
     public func isPluginEnabled(_ id: String) -> Bool {
         if id == Self.musicPluginId { return musicEnabled }
         return host.manifests.contains(where: { $0.id == id })
+    }
+
+    public func hasUpdate(for entry: RegistryEntry) -> Bool {
+        guard let installed = host.manifests.first(where: { $0.id == entry.id }) else { return false }
+        return PluginInstallerService.isNewerVersion(entry.latestVersion, than: installed.version)
+    }
+
+    public func installOrUpdate(entry: RegistryEntry, approvedPermissions: [PluginPermission]) async {
+        installError = nil
+        let localDir = pluginsDirectory.appendingPathComponent(entry.id)
+        let localExists = FileManager.default.fileExists(atPath: localDir.appendingPathComponent("manifest.json").path)
+        let needsRemote = (!localExists || hasUpdate(for: entry)) && entry.downloadUrl != nil
+
+        if needsRemote {
+            installingPluginId = entry.id
+            defer { installingPluginId = nil }
+            do {
+                _ = try await PluginInstallerService.downloadAndInstall(entry: entry, into: pluginsDirectory)
+            } catch {
+                installError = error.localizedDescription
+                return
+            }
+        }
+        setPluginEnabled(entry.id, enabled: true, approvedPermissions: approvedPermissions)
     }
 
     public func setPluginEnabled(_ id: String, enabled: Bool, approvedPermissions: [PluginPermission]? = nil) {

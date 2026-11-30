@@ -139,4 +139,163 @@ struct PluginRuntimeTests {
         }
         #expect(host.renderRevision == baseline)
     }
+
+    @Test("SDK v2.0 capabilities: persistent storage, preferences, console logs, and rich UI nodes")
+    func sdkV2CapabilitiesAndRichUI() throws {
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let manifest = """
+        {
+          "id": "com.test.sdkv2",
+          "name": "SDK v2 Test",
+          "shortName": "Test",
+          "icon": "sparkles",
+          "version": "2.0.0",
+          "minHostVersion": "2.0.0",
+          "author": "test",
+          "repository": "https://example.com",
+          "description": "Tests storage, prefs, logs, and new UI primitives",
+          "entry": "plugin.js",
+          "permissions": [],
+          "preferences": [
+            { "key": "title", "title": "Title", "type": "text", "defaultValue": "Quick Note" }
+          ]
+        }
+        """
+        let pluginJS = """
+        definePlugin({
+          initialState: { note: "", volume: 0.5, enabled: true },
+          onMount(ctx) {
+            const saved = ctx.storage.get("note");
+            if (typeof saved === "string") ctx.setState({ note: saved });
+            console.log("mounted:" + ctx.preferences.title);
+          },
+          renderCollapsed() { return null; },
+          renderExpanded(state) {
+            return ui.vstack({ spacing: 6 }, [
+              ui.input({ placeholder: "Type...", value: state.note, actionId: "set_note" }),
+              ui.slider({ value: state.volume, min: 0, max: 1, actionId: "set_vol" }),
+              ui.toggle({ label: "Active", value: state.enabled, actionId: "set_enabled" }),
+              ui.grid({ columns: 2, spacing: 6 }, [ui.text("A"), ui.text("B")])
+            ]);
+          },
+          onAction(id, payload, ctx) {
+            if (id === "set_note" && payload) {
+              ctx.setState({ note: payload.value });
+              ctx.storage.set("note", payload.value);
+            }
+          }
+        });
+        """
+        try manifest.write(to: tmpDir.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        try pluginJS.write(to: tmpDir.appendingPathComponent("plugin.js"), atomically: true, encoding: .utf8)
+
+        let storage = PluginStorageStore(baseDirectory: tmpDir)
+        let host = PluginHostManager(storageStore: storage)
+        let loaded = try host.loadPlugin(from: tmpDir, autoApprovePermissions: true)
+
+        #expect(host.devLogs.contains(where: { $0.message == "mounted:Quick Note" }))
+        host.dispatchAction(pluginId: loaded.id, actionId: "set_note", payloadJSON: #"{"value":"Persisted!"}"#)
+
+        // Reload plugin in a brand-new host sharing the same storage directory -> verifies persistence across launches
+        let host2 = PluginHostManager(storageStore: PluginStorageStore(baseDirectory: tmpDir))
+        let reloaded = try host2.loadPlugin(from: tmpDir, autoApprovePermissions: true)
+        let expanded = host2.renderExpanded(pluginId: reloaded.id)
+        if case let .vstack(_, _, _, children) = expanded,
+           case let .input(_, value, _, _) = children.first {
+            #expect(value == "Persisted!")
+        } else {
+            Issue.record("Expected vstack with persisted input value")
+        }
+    }
+
+    @Test("Crash circuit breaker trips after 3 errors and recovers on resetFault")
+    func crashCircuitBreakerTripsAndRecovers() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nt-crash-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let manifestJSON = """
+        {
+          "id": "com.test.crasher",
+          "name": "Crasher",
+          "shortName": "Crash",
+          "icon": "bolt",
+          "version": "1.0.0",
+          "minHostVersion": "2.0.0",
+          "author": "test",
+          "repository": "https://example.com",
+          "description": "Crash test",
+          "entry": "plugin.js",
+          "permissions": []
+        }
+        """
+        let jsSource = """
+        definePlugin({
+          initialState: { ok: false },
+          renderCollapsed: function() { return null; },
+          renderExpanded: function() { return ui.text("ok"); },
+          onAction: function(id, _payload, ctx) {
+            if (id === "boom") { throw new Error("Simulated crash"); }
+            if (id === "recover") { ctx.setState({ ok: true }); }
+          }
+        });
+        """
+        try manifestJSON.write(to: dir.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        try jsSource.write(to: dir.appendingPathComponent("plugin.js"), atomically: true, encoding: .utf8)
+
+        let host = PluginHostManager()
+        _ = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+
+        host.dispatchAction(pluginId: "com.test.crasher", actionId: "boom")
+        host.dispatchAction(pluginId: "com.test.crasher", actionId: "boom")
+        #expect(host.faultInfo(pluginId: "com.test.crasher") == nil)
+
+        host.dispatchAction(pluginId: "com.test.crasher", actionId: "boom")
+        #expect(host.faultInfo(pluginId: "com.test.crasher") != nil)
+        #expect(host.renderExpanded(pluginId: "com.test.crasher") == nil)
+
+        host.resetFault(pluginId: "com.test.crasher")
+        #expect(host.faultInfo(pluginId: "com.test.crasher") == nil)
+        #expect(host.renderExpanded(pluginId: "com.test.crasher") != nil)
+    }
+
+    @Test("Keychain secret preferences, SHA-256 verification, and global shortcuts work deterministically")
+    func secretsSha256AndShortcuts() throws {
+        // 1. Secret preferences stored via SecretStore, not plaintext JSON
+        let tempRoot = FileManager.default.temporaryDirectory.appendingPathComponent("nt-sec-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let memSecrets = InMemorySecretStore()
+        let store = PluginStorageStore(baseDirectory: tempRoot, secretStore: memSecrets)
+        store.setPreference(pluginId: "com.test.api", key: "apiKey", value: .string("sk-live-secret"), isSecret: true)
+        let spec = PluginPreferenceSpec(key: "apiKey", title: "API Key", description: nil, type: "secret", defaultValue: nil, options: nil)
+        let resolved = store.allPreferences(pluginId: "com.test.api", specs: [spec])
+        #expect(resolved["apiKey"] == .string("sk-live-secret"))
+        let plainFile = tempRoot.appendingPathComponent("PluginPrefs/com.test.api.json")
+        #expect(!FileManager.default.fileExists(atPath: plainFile.path))
+
+        // 2. SHA-256 verification & semver comparison
+        let payload = Data("notchthing-plugin-bundle".utf8)
+        let validDigest = PluginInstallerService.sha256Hex(of: payload)
+        try PluginInstallerService.verifySHA256(data: payload, expectedHex: validDigest)
+        var threwMismatch = false
+        do {
+            try PluginInstallerService.verifySHA256(data: payload, expectedHex: String(repeating: "0", count: 64))
+        } catch PluginInstallError.checksumMismatch {
+            threwMismatch = true
+        }
+        #expect(threwMismatch)
+        #expect(PluginInstallerService.isNewerVersion("2.1.0", than: "2.0.9"))
+        #expect(!PluginInstallerService.isNewerVersion("2.0.0", than: "2.0.0"))
+
+        // 3. Global shortcut parsing & dispatch
+        let parsed = ParsedShortcut.parse("option+command+f")
+        #expect(parsed != nil)
+        #expect(parsed?.matches(keyChar: "f", flags: [.option, .command]) == true)
+        #expect(parsed?.matches(keyChar: "f", flags: [.command]) == false)
+    }
 }

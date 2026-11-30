@@ -47,6 +47,22 @@ public struct PluginMCPToolSpec: Codable, Hashable, Sendable {
     public let description: String
 }
 
+public struct PluginPreferenceSpec: Codable, Identifiable, Hashable, Sendable {
+    public var id: String { key }
+    public let key: String
+    public let title: String
+    public let description: String?
+    public let type: String
+    public let defaultValue: AnyCodableValue?
+    public let options: [String]?
+}
+
+public struct PluginCommandSpec: Codable, Identifiable, Hashable, Sendable {
+    public let id: String
+    public let title: String
+    public let defaultShortcut: String?
+}
+
 public struct PluginManifest: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
@@ -59,9 +75,28 @@ public struct PluginManifest: Codable, Identifiable, Hashable, Sendable {
     public let description: String
     public let entry: String
     public let permissions: [PluginPermission]
+    public let allowedDomains: [String]?
     public let dropTypes: [DropType]?
+    public let preferences: [PluginPreferenceSpec]?
+    public let commands: [PluginCommandSpec]?
     public let collapsed: PluginCollapsedConfig?
     public let mcpTools: [PluginMCPToolSpec]?
+}
+
+/// Liskov Substitution contract implemented by both sandboxed JS plugins and native Swift plugins.
+public protocol NotchPlugin: AnyObject {
+    var manifest: PluginManifest { get }
+    var isFaulted: Bool { get }
+    var lastError: String? { get }
+    func renderCollapsed() -> CollapsedRender?
+    func renderExpanded() -> NotchNode?
+    @discardableResult func dispatchTick() -> Bool
+    func dispatchAction(actionId: String, payloadJSON: String?)
+    func dispatchDrop(_ payload: PluginDropPayload)
+    func dispatchMCP(toolName: String, argsJSON: String) -> String
+    func dispatchLifecycle(_ hook: String)
+    func resetFault()
+    func teardown()
 }
 
 public struct PluginDropPayload: Codable, Hashable, Sendable {
@@ -97,6 +132,8 @@ public enum CollapsedSlotMode: String, Codable, CaseIterable, Sendable {
 public indirect enum NotchNode: Codable, Equatable, Sendable {
     case hstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode])
     case vstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode])
+    case grid(columns: Int, spacing: Double?, children: [NotchNode])
+    case scroll(axis: String?, maxHeight: Double?, children: [NotchNode])
     case spacer(minLength: Double?)
     case text(
         value: String,
@@ -110,13 +147,16 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
     case image(src: String, size: Double?, radius: Double?)
     case badge(label: String, color: NotchColorToken?, pulse: Bool?)
     case progress(value: Double, color: NotchColorToken?, interactive: Bool?, actionId: String?)
+    case slider(value: Double, min: Double?, max: Double?, actionId: String, color: NotchColorToken?)
+    case toggle(label: String, value: Bool, actionId: String)
+    case input(placeholder: String, value: String, actionId: String, submitActionId: String?)
     case waveform(active: Bool, color: NotchColorToken?)
     case button(label: String, icon: String?, style: String?, actionId: String, payloadJSON: String?)
     case dropzone(label: String, accepts: [DropType])
 
     private enum CodingKeys: String, CodingKey {
-        case type, spacing, align, padding, children, minLength
-        case value, size, weight, color, mono, lines
+        case type, spacing, align, padding, children, minLength, columns, axis, maxHeight
+        case value, size, weight, color, mono, lines, min, max, placeholder, submitActionId
         case sfSymbol, src, radius, label, pulse, interactive, actionId
         case active, icon, style, payload, accepts
     }
@@ -137,6 +177,18 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
                 spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
                 align: try c.decodeIfPresent(String.self, forKey: .align),
                 padding: try c.decodeIfPresent(Double.self, forKey: .padding),
+                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
+            )
+        case "grid":
+            self = .grid(
+                columns: max(1, try c.decodeIfPresent(Int.self, forKey: .columns) ?? 2),
+                spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
+                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
+            )
+        case "scroll":
+            self = .scroll(
+                axis: try c.decodeIfPresent(String.self, forKey: .axis),
+                maxHeight: try c.decodeIfPresent(Double.self, forKey: .maxHeight),
                 children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
             )
         case "spacer":
@@ -174,6 +226,27 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
                 color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
                 interactive: try c.decodeIfPresent(Bool.self, forKey: .interactive),
                 actionId: try c.decodeIfPresent(String.self, forKey: .actionId)
+            )
+        case "slider":
+            self = .slider(
+                value: try c.decode(Double.self, forKey: .value),
+                min: try c.decodeIfPresent(Double.self, forKey: .min),
+                max: try c.decodeIfPresent(Double.self, forKey: .max),
+                actionId: try c.decode(String.self, forKey: .actionId),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color)
+            )
+        case "toggle":
+            self = .toggle(
+                label: try c.decode(String.self, forKey: .label),
+                value: try c.decode(Bool.self, forKey: .value),
+                actionId: try c.decode(String.self, forKey: .actionId)
+            )
+        case "input":
+            self = .input(
+                placeholder: try c.decode(String.self, forKey: .placeholder),
+                value: try c.decode(String.self, forKey: .value),
+                actionId: try c.decode(String.self, forKey: .actionId),
+                submitActionId: try c.decodeIfPresent(String.self, forKey: .submitActionId)
             )
         case "waveform":
             self = .waveform(
@@ -219,6 +292,16 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
             try c.encodeIfPresent(align, forKey: .align)
             try c.encodeIfPresent(padding, forKey: .padding)
             try c.encode(children, forKey: .children)
+        case let .grid(columns, spacing, children):
+            try c.encode("grid", forKey: .type)
+            try c.encode(columns, forKey: .columns)
+            try c.encodeIfPresent(spacing, forKey: .spacing)
+            try c.encode(children, forKey: .children)
+        case let .scroll(axis, maxHeight, children):
+            try c.encode("scroll", forKey: .type)
+            try c.encodeIfPresent(axis, forKey: .axis)
+            try c.encodeIfPresent(maxHeight, forKey: .maxHeight)
+            try c.encode(children, forKey: .children)
         case let .spacer(minLength):
             try c.encode("spacer", forKey: .type)
             try c.encodeIfPresent(minLength, forKey: .minLength)
@@ -251,6 +334,24 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
             try c.encodeIfPresent(color, forKey: .color)
             try c.encodeIfPresent(interactive, forKey: .interactive)
             try c.encodeIfPresent(actionId, forKey: .actionId)
+        case let .slider(value, min, max, actionId, color):
+            try c.encode("slider", forKey: .type)
+            try c.encode(value, forKey: .value)
+            try c.encodeIfPresent(min, forKey: .min)
+            try c.encodeIfPresent(max, forKey: .max)
+            try c.encode(actionId, forKey: .actionId)
+            try c.encodeIfPresent(color, forKey: .color)
+        case let .toggle(label, value, actionId):
+            try c.encode("toggle", forKey: .type)
+            try c.encode(label, forKey: .label)
+            try c.encode(value, forKey: .value)
+            try c.encode(actionId, forKey: .actionId)
+        case let .input(placeholder, value, actionId, submitActionId):
+            try c.encode("input", forKey: .type)
+            try c.encode(placeholder, forKey: .placeholder)
+            try c.encode(value, forKey: .value)
+            try c.encode(actionId, forKey: .actionId)
+            try c.encodeIfPresent(submitActionId, forKey: .submitActionId)
         case let .waveform(active, color):
             try c.encode("waveform", forKey: .type)
             try c.encode(active, forKey: .active)
@@ -269,7 +370,7 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
     }
 }
 
-public enum AnyCodableValue: Codable, Equatable, Sendable {
+public enum AnyCodableValue: Codable, Equatable, Hashable, Sendable {
     case string(String)
     case number(Double)
     case bool(Bool)

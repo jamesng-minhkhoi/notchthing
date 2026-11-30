@@ -5,6 +5,7 @@ struct SettingsPluginsPane: View {
     @State private var filter: String = "all"
     @State private var searchText: String = ""
     @State private var pendingInstall: RegistryEntry?
+    @State private var configuringManifest: PluginManifest?
 
     private var filteredEntries: [RegistryEntry] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -91,6 +92,13 @@ struct SettingsPluginsPane: View {
                 }
                 .padding(.bottom, 6)
 
+                if let err = pluginRuntime.installError {
+                    Text(err)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Color(red: 1.0, green: 90 / 255, blue: 95 / 255))
+                        .padding(.bottom, 4)
+                }
+
                 VStack(spacing: 8) {
                     ForEach(filteredEntries) { entry in
                         pluginRow(entry)
@@ -100,6 +108,11 @@ struct SettingsPluginsPane: View {
         }
         .sheet(item: $pendingInstall) { entry in
             permissionApprovalSheet(entry)
+        }
+        .sheet(item: $configuringManifest) { manifest in
+            PluginPreferencesSheet(manifest: manifest, storageStore: pluginRuntime.host.storageStore) {
+                pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: "preferences_changed")
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestPluginInstall"))) { note in
             guard let id = note.userInfo?["pluginId"] as? String else { return }
@@ -112,6 +125,10 @@ struct SettingsPluginsPane: View {
     private func pluginRow(_ entry: RegistryEntry) -> some View {
         let enabled = pluginRuntime.isPluginEnabled(entry.id)
         let isBuiltIn = entry.builtIn ?? false
+        let installedManifest = pluginRuntime.host.manifests.first(where: { $0.id == entry.id })
+        let hasConfig = !(installedManifest?.preferences ?? []).isEmpty || !(installedManifest?.commands ?? []).isEmpty
+        let hasUpdate = pluginRuntime.hasUpdate(for: entry)
+        let isInstalling = pluginRuntime.installingPluginId == entry.id
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -133,7 +150,9 @@ struct SettingsPluginsPane: View {
                         .foregroundStyle(MagnetiteColor.textMuted)
                 }
                 Spacer()
-                if isBuiltIn {
+                if isInstalling {
+                    ProgressView().controlSize(.small)
+                } else if isBuiltIn {
                     Text("Built-in")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(MagnetiteColor.equalizerGreen)
@@ -141,10 +160,24 @@ struct SettingsPluginsPane: View {
                         .padding(.vertical, 4)
                         .background(MagnetiteColor.equalizerGreen.opacity(0.14), in: Capsule())
                 } else if enabled {
-                    SoftPillButton(title: "Disable") {
-                        pluginRuntime.setPluginEnabled(entry.id, enabled: false)
+                    HStack(spacing: 6) {
+                        if hasUpdate {
+                            PrimaryPillButton(title: "Update") {
+                                Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions) }
+                            }
+                            .focusEffectDisabled()
+                        }
+                        if hasConfig, let manifest = installedManifest {
+                            SoftPillButton(title: "Configure") {
+                                configuringManifest = manifest
+                            }
+                            .focusEffectDisabled()
+                        }
+                        SoftPillButton(title: "Disable") {
+                            pluginRuntime.setPluginEnabled(entry.id, enabled: false)
+                        }
+                        .focusEffectDisabled()
                     }
-                    .focusEffectDisabled()
                 } else {
                     PrimaryPillButton(title: "Enable") {
                         pendingInstall = entry
@@ -217,7 +250,9 @@ struct SettingsPluginsPane: View {
                 Spacer()
                 SoftPillButton(title: "Cancel") { pendingInstall = nil }
                 PrimaryPillButton(title: "Approve & Enable") {
-                    pluginRuntime.setPluginEnabled(entry.id, enabled: true, approvedPermissions: entry.permissions)
+                    Task {
+                        await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions)
+                    }
                     pendingInstall = nil
                 }
             }

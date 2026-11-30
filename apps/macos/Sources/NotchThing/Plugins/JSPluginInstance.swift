@@ -15,13 +15,21 @@ public enum JSPluginError: Error, LocalizedError {
     }
 }
 
-/// Isolated per-plugin JavaScriptCore runtime implementing NotchThing Plugin Standard v1.0.
-public final class JSPluginInstance {
+/// Isolated per-plugin JavaScriptCore runtime implementing NotchThing Plugin Standard v2.0.
+public final class JSPluginInstance: NotchPlugin {
     public let manifest: PluginManifest
     private let vm: JSVirtualMachine
     private let context: JSContext
     private let permissionStore: PluginPermissionStore
+    private let capabilities: [any PluginCapabilityProvider]
     public var onNotify: ((PluginNotificationEvent) -> Void)?
+    public var onLog: ((PluginLogEntry) -> Void)?
+    public var onAsyncStateChange: (() -> Void)?
+
+    public private(set) var consecutiveErrors: Int = 0
+    public private(set) var isFaulted: Bool = false
+    public private(set) var lastError: String?
+    private static let faultThreshold = 3
 
     private var cachedCollapsed: CollapsedRender?
     private var hasCachedCollapsed = false
@@ -31,37 +39,59 @@ public final class JSPluginInstance {
     public init(
         manifest: PluginManifest,
         source: String,
-        permissionStore: PluginPermissionStore
+        permissionStore: PluginPermissionStore,
+        storageStore: PluginStorageStore = PluginStorageStore(),
+        capabilities: [any PluginCapabilityProvider] = DefaultPluginCapabilities.makeAll(),
+        onLog: ((PluginLogEntry) -> Void)? = nil
     ) throws {
         self.manifest = manifest
         self.permissionStore = permissionStore
+        self.capabilities = capabilities
+        self.onLog = onLog
         self.vm = JSVirtualMachine()
         guard let ctx = JSContext(virtualMachine: vm) else {
             throw JSPluginError.failedToCreateContext
         }
         self.context = ctx
 
-        var lastException: String?
-        ctx.exceptionHandler = { _, exception in
-            lastException = exception?.toString() ?? "Unknown JS exception"
+        var bootException: String?
+        var isBooting = true
+        let pluginId = manifest.id
+        ctx.exceptionHandler = { [weak self] _, exception in
+            let msg = exception?.toString() ?? "Unknown JS exception"
+            if isBooting { bootException = msg }
+            self?.recordRuntimeError(msg)
         }
 
-        // Inject permission-gated host notification bridge
-        let pluginId = manifest.id
         let notifyBridge: @convention(block) (String, String) -> Void = { [weak self] title, body in
             guard let self else { return }
-            guard self.permissionStore.isAllowed(pluginId: pluginId, permission: .notifications) else {
-                return
-            }
+            guard self.permissionStore.isAllowed(pluginId: pluginId, permission: .notifications) else { return }
             self.onNotify?(PluginNotificationEvent(pluginId: pluginId, title: title, body: body))
         }
         ctx.setObject(notifyBridge, forKeyedSubscript: "__ntHostNotify" as NSString)
 
-        // Bootstrap SDK globals (`definePlugin`, `ui.*`, state management)
+        let asyncMutateBridge: @convention(block) () -> Void = { [weak self] in
+            guard let self else { return }
+            self.invalidateRenderCache()
+            self.onAsyncStateChange?()
+        }
+        ctx.setObject(asyncMutateBridge, forKeyedSubscript: "__ntNotifyAsyncMutation" as NSString)
+
+        for provider in capabilities {
+            provider.install(
+                into: ctx,
+                manifest: manifest,
+                permissionStore: permissionStore,
+                storageStore: storageStore,
+                onLog: { [weak self] entry in self?.onLog?(entry) }
+            )
+        }
+
         ctx.evaluateScript(Self.bootstrapScript)
         ctx.evaluateScript(source)
+        isBooting = false
 
-        if let err = lastException {
+        if let err = bootException {
             throw JSPluginError.scriptException(err)
         }
 
@@ -69,53 +99,87 @@ public final class JSPluginInstance {
         if !registered {
             throw JSPluginError.missingPluginRegistration
         }
+        dispatchLifecycle("onMount")
     }
 
     public func teardown() {
+        dispatchLifecycle("onUnmount")
         context.exceptionHandler = nil
         context.setObject(nil, forKeyedSubscript: "__ntHostNotify" as NSString)
+        context.setObject(nil, forKeyedSubscript: "__ntNotifyAsyncMutation" as NSString)
+        for provider in capabilities {
+            provider.teardown(from: context)
+        }
         invalidateRenderCache()
     }
 
+    public func resetFault() {
+        consecutiveErrors = 0
+        isFaulted = false
+        lastError = nil
+        invalidateRenderCache()
+    }
+
+    private func recordRuntimeError(_ message: String) {
+        consecutiveErrors += 1
+        lastError = message
+        onLog?(PluginLogEntry(pluginId: manifest.id, level: "error", message: message))
+        if consecutiveErrors >= Self.faultThreshold && !isFaulted {
+            isFaulted = true
+            onLog?(PluginLogEntry(
+                pluginId: manifest.id,
+                level: "error",
+                message: "Circuit breaker tripped after \(Self.faultThreshold) consecutive errors."
+            ))
+            invalidateRenderCache()
+            onAsyncStateChange?()
+        }
+    }
+
     public func renderCollapsed() -> CollapsedRender? {
+        guard !isFaulted else { return nil }
         if hasCachedCollapsed { return cachedCollapsed }
+        let beforeErrors = consecutiveErrors
         guard let json = context.evaluateScript("__ntRenderCollapsed()")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
-            cachedCollapsed = nil
-            hasCachedCollapsed = true
-            return nil
+            if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
+            cachedCollapsed = nil; hasCachedCollapsed = true; return nil
         }
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         let decoded = try? JSONDecoder().decode(CollapsedRender.self, from: data)
-        cachedCollapsed = decoded
-        hasCachedCollapsed = true
+        cachedCollapsed = decoded; hasCachedCollapsed = true
         return decoded
     }
 
     public func renderExpanded() -> NotchNode? {
+        guard !isFaulted else { return nil }
         if hasCachedExpanded { return cachedExpanded }
+        let beforeErrors = consecutiveErrors
         guard let json = context.evaluateScript("__ntRenderExpanded()")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
-            cachedExpanded = nil
-            hasCachedExpanded = true
-            return nil
+            if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
+            cachedExpanded = nil; hasCachedExpanded = true; return nil
         }
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         let decoded = try? JSONDecoder().decode(NotchNode.self, from: data)
-        cachedExpanded = decoded
-        hasCachedExpanded = true
+        cachedExpanded = decoded; hasCachedExpanded = true
         return decoded
     }
 
-    /// Returns `true` only if the plugin actually mutated state during this tick (prevents idle redraw storms).
     @discardableResult
     public func dispatchTick() -> Bool {
+        guard !isFaulted else { return false }
+        let beforeErrors = consecutiveErrors
         let mutated = context.evaluateScript("__ntDispatchTick()")?.toBool() ?? false
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         if mutated { invalidateRenderCache() }
         return mutated
     }
 
     public func dispatchAction(actionId: String, payloadJSON: String? = nil) {
+        guard !isFaulted else { return }
         let escapedId = Self.jsStringLiteral(actionId)
         let payloadExpr = payloadJSON ?? "undefined"
         _ = context.evaluateScript("__ntDispatchAction(\(escapedId), \(payloadExpr))")
@@ -123,6 +187,7 @@ public final class JSPluginInstance {
     }
 
     public func dispatchDrop(_ payload: PluginDropPayload) {
+        guard !isFaulted else { return }
         guard let data = try? JSONEncoder().encode(payload),
               let json = String(data: data, encoding: .utf8) else { return }
         _ = context.evaluateScript("__ntDispatchDrop(\(json))")
@@ -130,6 +195,9 @@ public final class JSPluginInstance {
     }
 
     public func dispatchMCP(toolName: String, argsJSON: String) -> String {
+        guard !isFaulted else {
+            return #"{"ok":false,"error":"Plugin paused by circuit breaker after repeated errors."}"#
+        }
         guard permissionStore.isAllowed(pluginId: manifest.id, permission: .mcp) else {
             return #"{"ok":false,"error":"Permission 'mcp' not granted for plugin."}"#
         }
@@ -139,6 +207,12 @@ public final class JSPluginInstance {
         return result ?? #"{"ok":false,"error":"No response from plugin"}"#
     }
 
+    public func dispatchLifecycle(_ hook: String) {
+        let escaped = Self.jsStringLiteral(hook)
+        _ = context.evaluateScript("__ntDispatchLifecycle(\(escaped))")
+        invalidateRenderCache()
+    }
+
     private func invalidateRenderCache() {
         hasCachedCollapsed = false
         hasCachedExpanded = false
@@ -146,64 +220,104 @@ public final class JSPluginInstance {
 
     private static func jsStringLiteral(_ str: String) -> String {
         guard let data = try? JSONEncoder().encode(str),
-              let encoded = String(data: data, encoding: .utf8) else {
-            return "\"\""
-        }
+              let encoded = String(data: data, encoding: .utf8) else { return "\"\"" }
         return encoded
     }
 
     private static let bootstrapScript = """
     globalThis.__notchthingPlugin = null;
     globalThis.__ntState = {};
-
+    globalThis.__ntDirty = false;
+    globalThis.__ntFetchCallbacks = {};
+    globalThis.__ntFetchSeq = 1;
+    function __ntResolveFetch(reqId, jsonStr) {
+      var cb = globalThis.__ntFetchCallbacks[reqId];
+      delete globalThis.__ntFetchCallbacks[reqId];
+      if (cb) {
+        var parsed = { ok: false, status: 0, body: "Invalid response" };
+        try { parsed = JSON.parse(jsonStr); } catch (e) {}
+        cb(parsed);
+        Promise.resolve().then(function() {
+          if (globalThis.__ntDirty && typeof __ntNotifyAsyncMutation === "function") {
+            globalThis.__ntDirty = false;
+            __ntNotifyAsyncMutation();
+          }
+        });
+      }
+    }
+    globalThis.console = {
+      log: function() { if (typeof __ntLog === "function") __ntLog("info", Array.prototype.slice.call(arguments).join(" ")); },
+      warn: function() { if (typeof __ntLog === "function") __ntLog("warn", Array.prototype.slice.call(arguments).join(" ")); },
+      error: function() { if (typeof __ntLog === "function") __ntLog("error", Array.prototype.slice.call(arguments).join(" ")); }
+    };
     globalThis.definePlugin = function(def) {
       globalThis.__notchthingPlugin = def;
       globalThis.__ntState = Object.assign({}, def.initialState || {});
       return def;
     };
-
     globalThis.ui = {
-      hstack: function(opts, children) { return Object.assign({ type: "hstack", children: children || [] }, opts || {}); },
-      vstack: function(opts, children) { return Object.assign({ type: "vstack", children: children || [] }, opts || {}); },
-      spacer: function(minLength) { return { type: "spacer", minLength: minLength }; },
-      text: function(value, opts) { return Object.assign({ type: "text", value: String(value) }, opts || {}); },
-      icon: function(sfSymbol, opts) { return Object.assign({ type: "icon", sfSymbol: sfSymbol }, opts || {}); },
-      image: function(src, opts) { return Object.assign({ type: "image", src: src }, opts || {}); },
-      badge: function(label, opts) { return Object.assign({ type: "badge", label: label }, opts || {}); },
-      progress: function(value, opts) { return Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(value) || 0)) }, opts || {}); },
-      waveform: function(active, color) { return { type: "waveform", active: Boolean(active), color: color || "green" }; },
-      button: function(opts) { return Object.assign({ type: "button" }, opts || {}); },
-      dropzone: function(label, accepts) { return { type: "dropzone", label: label, accepts: accepts || [] }; }
+      hstack: function(o, c) { return Object.assign({ type: "hstack", children: c || [] }, o || {}); },
+      vstack: function(o, c) { return Object.assign({ type: "vstack", children: c || [] }, o || {}); },
+      grid: function(o, c) { return Object.assign({ type: "grid", columns: 2, children: c || [] }, o || {}); },
+      scroll: function(o, c) { return Object.assign({ type: "scroll", children: c || [] }, o || {}); },
+      spacer: function(m) { return { type: "spacer", minLength: m }; },
+      text: function(v, o) { return Object.assign({ type: "text", value: String(v) }, o || {}); },
+      icon: function(s, o) { return Object.assign({ type: "icon", sfSymbol: s }, o || {}); },
+      image: function(s, o) { return Object.assign({ type: "image", src: s }, o || {}); },
+      badge: function(l, o) { return Object.assign({ type: "badge", label: l }, o || {}); },
+      progress: function(v, o) { return Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
+      slider: function(o) { return Object.assign({ type: "slider" }, o || {}); },
+      toggle: function(o) { return Object.assign({ type: "toggle" }, o || {}); },
+      input: function(o) { return Object.assign({ type: "input" }, o || {}); },
+      waveform: function(a, c) { return { type: "waveform", active: Boolean(a), color: c || "green" }; },
+      button: function(o) { return Object.assign({ type: "button" }, o || {}); },
+      dropzone: function(l, a) { return { type: "dropzone", label: l, accepts: a || [] }; }
     };
-
-    globalThis.__ntDirty = false;
     function __ntMakeCtx() {
       return {
         get state() { return globalThis.__ntState; },
+        get preferences() { return typeof __ntGetPrefs === "function" ? JSON.parse(__ntGetPrefs()) : {}; },
+        storage: {
+          get: function(k) { return typeof __ntStorageGet === "function" ? JSON.parse(__ntStorageGet(String(k))) : null; },
+          set: function(k, v) { if (typeof __ntStorageSet === "function") __ntStorageSet(String(k), JSON.stringify(v)); },
+          delete: function(k) { if (typeof __ntStorageDelete === "function") __ntStorageDelete(String(k)); }
+        },
+        clipboard: {
+          readText: function() { return typeof __ntClipboardRead === "function" ? __ntClipboardRead() : null; },
+          writeText: function(t) { return typeof __ntClipboardWrite === "function" ? Boolean(__ntClipboardWrite(String(t))) : false; }
+        },
         setState: function(patch) {
           globalThis.__ntState = Object.assign({}, globalThis.__ntState, patch || {});
           globalThis.__ntDirty = true;
         },
-        notify: function(title, body) {
-          __ntHostNotify(String(title || ""), String(body || ""));
-        }
+        notify: function(t, b) { __ntHostNotify(String(t || ""), String(b || "")); },
+        openURL: function(u) { return typeof __ntOpenURL === "function" ? Boolean(__ntOpenURL(String(u))) : false; },
+        fetch: function(u, o) {
+          return new Promise(function(resolve) {
+            if (typeof __ntFetchAsync !== "function") {
+              resolve({ ok: false, status: 403, body: "Network disabled" });
+              return;
+            }
+            var id = globalThis.__ntFetchSeq++;
+            globalThis.__ntFetchCallbacks[id] = resolve;
+            __ntFetchAsync(id, String(u), String((o && o.method) || "GET"));
+          });
+        },
+        log: function(m) { if (typeof __ntLog === "function") __ntLog("info", String(m)); }
       };
     }
-
     function __ntRenderCollapsed() {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.renderCollapsed !== "function") return "null";
-      var res = p.renderCollapsed(globalThis.__ntState);
-      return res ? JSON.stringify(res) : "null";
+      var r = p.renderCollapsed(globalThis.__ntState);
+      return r ? JSON.stringify(r) : "null";
     }
-
     function __ntRenderExpanded() {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.renderExpanded !== "function") return "null";
-      var res = p.renderExpanded(globalThis.__ntState);
-      return res ? JSON.stringify(res) : "null";
+      var r = p.renderExpanded(globalThis.__ntState);
+      return r ? JSON.stringify(r) : "null";
     }
-
     function __ntDispatchTick() {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.onTick !== "function") return false;
@@ -211,22 +325,23 @@ public final class JSPluginInstance {
       p.onTick(__ntMakeCtx());
       return Boolean(globalThis.__ntDirty);
     }
-
-    function __ntDispatchAction(actionId, payload) {
+    function __ntDispatchAction(id, payload) {
       var p = globalThis.__notchthingPlugin;
-      if (p && typeof p.onAction === "function") p.onAction(actionId, payload, __ntMakeCtx());
+      if (p && typeof p.onAction === "function") p.onAction(id, payload, __ntMakeCtx());
     }
-
     function __ntDispatchDrop(payload) {
       var p = globalThis.__notchthingPlugin;
       if (p && typeof p.onDrop === "function") p.onDrop(payload, __ntMakeCtx());
     }
-
     function __ntDispatchMCP(toolName, args) {
       var p = globalThis.__notchthingPlugin;
-      if (!p || typeof p.onMCP !== "function") return JSON.stringify({ ok: false, error: "Plugin has no onMCP handler" });
+      if (!p || typeof p.onMCP !== "function") return JSON.stringify({ ok: false, error: "No onMCP handler" });
       var out = p.onMCP(toolName, args || {}, __ntMakeCtx());
       return JSON.stringify(out === undefined ? { ok: true } : out);
+    }
+    function __ntDispatchLifecycle(hook) {
+      var p = globalThis.__notchthingPlugin;
+      if (p && typeof p[hook] === "function") p[hook](__ntMakeCtx());
     }
     """
 }

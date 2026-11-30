@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  macos-swift:
+    name: macOS Swift Build, Tests & SOLID Gates
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run deterministic verification gates
+        run: ./scripts/verify.sh
+
+  sdk-cli-web:
+    name: TypeScript SDK, CLI & Marketing Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build @notchthing/sdk
+        working-directory: packages/sdk
+        run: |
+          npm ci
+          npm run build
+
+      - name: Validate reference plugins with @notchthing/cli
+        run: |
+          node packages/cli/bin/notchthing.mjs validate plugins/focus-timer
+          node packages/cli/bin/notchthing.mjs validate plugins/agent-monitor
+          node packages/cli/bin/notchthing.mjs validate plugins/file-shelf
+
+      - name: Build marketing website (apps/web)
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build

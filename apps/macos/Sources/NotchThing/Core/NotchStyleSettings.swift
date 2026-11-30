@@ -20,7 +20,8 @@ enum NotchSettingsKey {
     static let collapseDelayMs = "nmp.collapseDelayMs"     // Double: 120...800 (default 280)
     static let displayPlacement = "nmp.displayPlacement"   // "primary" | "cursor" | "builtin"
     static let pillAlignment = "nmp.pillAlignment"         // "left" | "center" | "right"
-    static let hideInFullScreen = "nmp.hideInFullScreen"   // Bool (default false)
+    static let hideInFullScreen = "nmp.hideInFullScreen"   // Bool (default true)
+    static let hideInScreenShare = "nmp.hideInScreenShare" // Bool (default true)
 }
 
 enum NotchSettingsDefaults {
@@ -38,7 +39,8 @@ enum NotchSettingsDefaults {
     static let collapseDelayMs: Double = 280
     static let displayPlacement = "primary"
     static let pillAlignment = "center"
-    static let hideInFullScreen = false
+    static let hideInFullScreen = true
+    static let hideInScreenShare = true
 
     static func double(forKey key: String, fallback: Double, defaults: UserDefaults = .standard) -> Double {
         defaults.object(forKey: key) as? Double ?? fallback

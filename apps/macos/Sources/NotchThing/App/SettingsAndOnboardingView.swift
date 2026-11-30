@@ -63,6 +63,7 @@ struct SettingsAndLicenseView: View {
     @AppStorage(NotchSettingsKey.displayPlacement) private var displayPlacement = NotchSettingsDefaults.displayPlacement
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
     @AppStorage(NotchSettingsKey.hideInFullScreen) private var hideInFullScreen = NotchSettingsDefaults.hideInFullScreen
+    @AppStorage(NotchSettingsKey.hideInScreenShare) private var hideInScreenShare = NotchSettingsDefaults.hideInScreenShare
 
     @State private var selectedCategory: SettingsCategory = .appearance
     @State private var hoveredCategory: SettingsCategory?
@@ -70,8 +71,6 @@ struct SettingsAndLicenseView: View {
     @State private var historyIndex = 0
     @State private var searchText = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var licenseInput = ""
-    @State private var licenseFeedback: String?
     @Namespace private var sidebarNS
 
     private var paneTransition: AnyTransition {
@@ -384,14 +383,22 @@ struct SettingsAndLicenseView: View {
                         ]
                     )
                 }
-                SettingsRow(title: "Hide in full-screen", isLast: true) {
+                SettingsRow(title: "Hide in full-screen") {
                     Toggle("", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                }
+                SettingsRow(
+                    title: "Hide during screen sharing",
+                    subtitle: "Keeps the notch private on Zoom, Meet, and recordings",
+                    isLast: true
+                ) {
+                    Toggle("", isOn: $hideInScreenShare).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                 }
             }
         }
         .onChange(of: displayPlacement) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: pillAlignment) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: hideInFullScreen) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
+        .onChange(of: hideInScreenShare) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
     }
 
     private var backupPane: some View {

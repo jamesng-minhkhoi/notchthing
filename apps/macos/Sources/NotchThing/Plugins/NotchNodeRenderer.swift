@@ -28,6 +28,32 @@ public struct NotchNodeRenderer: View {
             }
             .padding(CGFloat(padding ?? 0))
 
+        case let .grid(columns, spacing, children):
+            let gridItems = Array(repeating: GridItem(.flexible(), spacing: CGFloat(spacing ?? 8)), count: max(1, columns))
+            LazyVGrid(columns: gridItems, spacing: CGFloat(spacing ?? 8)) {
+                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                    NotchNodeRenderer(node: child, onAction: onAction)
+                }
+            }
+
+        case let .scroll(axis, maxHeight, children):
+            ScrollView(axis == "horizontal" ? .horizontal : .vertical, showsIndicators: false) {
+                if axis == "horizontal" {
+                    HStack(spacing: 8) {
+                        ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                            NotchNodeRenderer(node: child, onAction: onAction)
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                            NotchNodeRenderer(node: child, onAction: onAction)
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: maxHeight.map { CGFloat($0) })
+
         case let .spacer(minLength):
             Spacer(minLength: minLength.map { CGFloat($0) })
 
@@ -75,6 +101,59 @@ public struct NotchNodeRenderer: View {
                 }
             }
             .frame(height: 4)
+
+        case let .slider(value, minVal, maxVal, actionId, color):
+            let lo = minVal ?? 0
+            let hi = maxVal ?? 1
+            Slider(
+                value: Binding(
+                    get: { value },
+                    set: { newVal in onAction(actionId, #"{"value":\#(newVal)}"#) }
+                ),
+                in: lo...max(lo + 0.01, hi)
+            )
+            .tint(resolvedColor(color ?? .green))
+            .controlSize(.mini)
+
+        case let .toggle(label, value, actionId):
+            HStack {
+                Text(label)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { value },
+                    set: { newVal in onAction(actionId, #"{"value":\#(newVal)}"#) }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+            }
+
+        case let .input(placeholder, value, actionId, submitActionId):
+            TextField(
+                placeholder,
+                text: Binding(
+                    get: { value },
+                    set: { newText in
+                        if let data = try? JSONEncoder().encode(["value": newText]),
+                           let json = String(data: data, encoding: .utf8) {
+                            onAction(actionId, json)
+                        }
+                    }
+                )
+            )
+            .textFieldStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .onSubmit {
+                if let submit = submitActionId {
+                    onAction(submit, nil)
+                }
+            }
 
         case let .waveform(active, color):
             HStack(alignment: .bottom, spacing: 2) {

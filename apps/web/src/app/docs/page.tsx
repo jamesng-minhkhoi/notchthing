@@ -187,11 +187,13 @@ export default function DocsPage() {
                 </thead>
                 <tbody className="divide-y divide-black/[0.05] text-[#737373]">
                   {[
-                    ["ui.hstack / ui.vstack", "Native HStack / VStack with spacing, align & padding"],
+                    ["ui.hstack / ui.vstack / ui.grid", "Native HStack, VStack & LazyVGrid layouts"],
+                    ["ui.scroll({ axis, maxHeight })", "Native horizontal or vertical ScrollView"],
                     ["ui.text(value, opts)", "SF Pro or tabular SF Mono text with color tokens"],
                     ["ui.icon(sfSymbol)", "Native macOS SF Symbol image"],
                     ["ui.badge(label, opts)", "Status pill with optional live pulse dot"],
-                    ["ui.progress(0..1)", "Capsule progress bar / interactive scrubber"],
+                    ["ui.progress(0..1) / ui.slider", "Capsule progress bar & interactive value slider"],
+                    ["ui.toggle / ui.input", "Native macOS switch & text input with onSubmit"],
                     ["ui.waveform(active)", "4-bar Apple System Green (#30D158) equalizer"],
                     ["ui.button({ actionId })", "Native Magnetite capsule button triggering onAction()"],
                     ["ui.dropzone(label)", "Hardware-styled dashed drop target"],

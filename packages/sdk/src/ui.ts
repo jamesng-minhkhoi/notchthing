@@ -15,6 +15,17 @@ export const ui = {
     return { type: "vstack", ...opts, children };
   },
 
+  grid(opts: { columns: number; spacing?: number }, children: NotchNode[]): NotchNode {
+    return { type: "grid", ...opts, children };
+  },
+
+  scroll(
+    opts: { axis?: "horizontal" | "vertical"; maxHeight?: number },
+    children: NotchNode[]
+  ): NotchNode {
+    return { type: "scroll", ...opts, children };
+  },
+
   spacer(minLength?: number): NotchNode {
     return { type: "spacer", minLength };
   },
@@ -49,6 +60,29 @@ export const ui = {
     opts?: { color?: NotchColor; interactive?: boolean; actionId?: string }
   ): NotchNode {
     return { type: "progress", value: Math.max(0, Math.min(1, value)), ...opts };
+  },
+
+  slider(opts: {
+    value: number;
+    actionId: string;
+    min?: number;
+    max?: number;
+    color?: NotchColor;
+  }): NotchNode {
+    return { type: "slider", ...opts };
+  },
+
+  toggle(opts: { label: string; value: boolean; actionId: string }): NotchNode {
+    return { type: "toggle", ...opts };
+  },
+
+  input(opts: {
+    placeholder: string;
+    value: string;
+    actionId: string;
+    submitActionId?: string;
+  }): NotchNode {
+    return { type: "input", ...opts };
   },
 
   waveform(active: boolean, color: NotchColor = "green"): NotchNode {

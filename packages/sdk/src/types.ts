@@ -25,12 +25,35 @@ export type NotchColor =
 
 export type TextSize = "xs" | "sm" | "md" | "lg" | "xl";
 
+export type PreferenceFieldType = "text" | "number" | "toggle" | "select" | "secret";
+
+export interface PluginPreferenceSpec {
+  key: string;
+  title: string;
+  description?: string;
+  type: PreferenceFieldType;
+  defaultValue?: string | number | boolean;
+  options?: string[];
+}
+
 export type NotchNode =
   | {
       type: "hstack" | "vstack";
       spacing?: number;
       align?: "leading" | "center" | "trailing";
       padding?: number;
+      children: NotchNode[];
+    }
+  | {
+      type: "grid";
+      columns: number;
+      spacing?: number;
+      children: NotchNode[];
+    }
+  | {
+      type: "scroll";
+      axis?: "horizontal" | "vertical";
+      maxHeight?: number;
       children: NotchNode[];
     }
   | {
@@ -72,6 +95,27 @@ export type NotchNode =
       actionId?: string;
     }
   | {
+      type: "slider";
+      value: number;
+      min?: number;
+      max?: number;
+      actionId: string;
+      color?: NotchColor;
+    }
+  | {
+      type: "toggle";
+      label: string;
+      value: boolean;
+      actionId: string;
+    }
+  | {
+      type: "input";
+      placeholder: string;
+      value: string;
+      actionId: string;
+      submitActionId?: string;
+    }
+  | {
       type: "waveform";
       active: boolean;
       color?: NotchColor;
@@ -102,10 +146,42 @@ export interface DropPayload {
   fileName?: string;
 }
 
+export interface PluginStorageAPI {
+  get<T = unknown>(key: string): T | null;
+  set(key: string, value: unknown): void;
+  delete(key: string): void;
+}
+
+export interface PluginClipboardAPI {
+  readText(): string | null;
+  writeText(text: string): boolean;
+}
+
+export interface PluginNetworkResponse {
+  ok: boolean;
+  status: number;
+  body: string;
+}
+
 export interface PluginContext<S extends Record<string, unknown>> {
-  state: S;
-  setState: (patch: Partial<S>) => void;
-  notify: (title: string, body?: string) => void;
+  readonly state: S;
+  readonly preferences: Record<string, string | number | boolean>;
+  readonly storage: PluginStorageAPI;
+  readonly clipboard: PluginClipboardAPI;
+  setState(patch: Partial<S>): void;
+  notify(title: string, body?: string): void;
+  openURL(url: string): boolean;
+  fetch(
+    url: string,
+    opts?: { method?: string; headers?: Record<string, string>; body?: string }
+  ): Promise<PluginNetworkResponse>;
+  log(message: string): void;
+}
+
+export interface PluginCommandSpec {
+  id: string;
+  title: string;
+  defaultShortcut?: string;
 }
 
 export interface PluginManifest {
@@ -120,7 +196,10 @@ export interface PluginManifest {
   description: string;
   entry: string;
   permissions: PluginPermission[];
+  allowedDomains?: string[];
   dropTypes?: DropType[];
+  preferences?: PluginPreferenceSpec[];
+  commands?: PluginCommandSpec[];
   collapsed?: {
     supportsLeftSlot?: boolean;
     supportsRightSlot?: boolean;
@@ -133,20 +212,36 @@ export interface PluginManifest {
   }>;
 }
 
-export interface NotchPluginDefinition<S extends Record<string, unknown>> {
-  initialState: S;
-  renderCollapsed: (state: S) => CollapsedRender | null;
-  renderExpanded: (state: S) => NotchNode;
+/** Segregated optional plugin traits (ISP) composed into NotchPluginDefinition. */
+export interface LifecycleAware<S extends Record<string, unknown>> {
+  onMount?: (ctx: PluginContext<S>) => void;
+  onUnmount?: (ctx: PluginContext<S>) => void;
+  onExpand?: (ctx: PluginContext<S>) => void;
   onTick?: (ctx: PluginContext<S>) => void;
-  onAction?: (
-    actionId: string,
-    payload: Record<string, unknown> | undefined,
-    ctx: PluginContext<S>
-  ) => void;
+}
+
+export interface DropHandler<S extends Record<string, unknown>> {
   onDrop?: (payload: DropPayload, ctx: PluginContext<S>) => void;
+}
+
+export interface MCPHandler<S extends Record<string, unknown>> {
   onMCP?: (
     toolName: string,
     args: Record<string, unknown>,
     ctx: PluginContext<S>
   ) => Record<string, unknown> | void;
+}
+
+export interface NotchPluginDefinition<S extends Record<string, unknown>>
+  extends LifecycleAware<S>,
+    DropHandler<S>,
+    MCPHandler<S> {
+  initialState: S;
+  renderCollapsed: (state: S) => CollapsedRender | null;
+  renderExpanded: (state: S) => NotchNode;
+  onAction?: (
+    actionId: string,
+    payload: Record<string, unknown> | undefined,
+    ctx: PluginContext<S>
+  ) => void;
 }
