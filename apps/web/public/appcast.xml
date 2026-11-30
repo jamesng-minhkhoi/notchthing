@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.2.1</title>
+      <sparkle:version>2.2.1</sparkle:version>
+      <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 01 Dec 2026 00:02:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.2.1 — Swiss Precision Overview, Outer Halo Aura &amp; Flush Bezel</h3>
+        <ul>
+          <li>Fixed Overview tab crash by replacing LazyVGrid with crash-free 3A-2A Swiss Precision editorial hairline grid.</li>
+          <li>Moved reactive aura glow cleanly to the outer NotchEarShape contour (zero inner outline boxes).</li>
+          <li>Auto-matched physical MacBook notch height (safeAreaInsets.top) with calm Ready status ear when idle.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.2.1/NotchThing-2.2.1-arm64.dmg"
+        sparkle:edSignature="2u9VL/8kbPFyJlQ5RtzRnA+cFmL6ZX7jeVD0CwSb8xO+tvmA8c7lx63dv6YmpZ0L+l1WrVLIF7Q93cEfCdyfAA=="
+        length="3054063"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.2.0</title>
       <sparkle:version>2.2.0</sparkle:version>
       <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>

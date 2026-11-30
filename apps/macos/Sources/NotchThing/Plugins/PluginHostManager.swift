@@ -198,6 +198,10 @@ public final class PluginHostManager {
         instances[pluginId]?.renderCollapsed()?.accentColor
     }
 
+    public func collapsedRender(for pluginId: String) -> CollapsedRender? {
+        instances[pluginId]?.renderCollapsed()
+    }
+
     public func requestedProcessPatterns() -> [String] {
         var all: Set<String> = []
         for manifest in manifests {
@@ -217,7 +221,9 @@ public final class PluginHostManager {
             let patterns = processPatterns(for: manifest)
             guard !patterns.isEmpty else { continue }
             let matched = ProcessMatcher.match(entries: snapshot, patterns: patterns, excludingPID: -1)
-            guard let data = try? JSONEncoder().encode(matched),
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            guard let data = try? encoder.encode(matched),
                   let json = String(data: data, encoding: .utf8) else { continue }
             if lastProcessSignatures[manifest.id] == json { continue }
             lastProcessSignatures[manifest.id] = json

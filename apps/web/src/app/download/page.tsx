@@ -35,7 +35,7 @@ export default function DownloadPage() {
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/12 px-3 py-1 text-[11.5px] font-semibold text-[#1c8a38]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-          v2.2.0 · Signed &amp; Apple-Notarized · Free Beta
+          v2.2.1 · Signed &amp; Apple-Notarized · Free Beta
         </span>
 
         <h1 className="mt-4 text-[26px] leading-[1.15] font-medium tracking-[-0.028em] text-[#111114] sm:text-[32px]">

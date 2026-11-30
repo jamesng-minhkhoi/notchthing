@@ -19,6 +19,7 @@ final class NotchWindowState {
     var toastID = UUID()
     var isMiniPlayerDetached: Bool = false
     var hasHardwareNotch: Bool = false
+    var hardwareNotchHeight: CGFloat = 32
     var isInteractionLocked: Bool = false
     var isPinnedOpen: Bool = false
     var isInSubView: Bool = false
@@ -235,6 +236,9 @@ final class NotchPanelController: NSObject {
         guard let screen = activeScreen(), let panel else { return }
         let hasNotch = screen.safeAreaInsets.top > 0
         windowState.hasHardwareNotch = hasNotch
+        if hasNotch {
+            windowState.hardwareNotchHeight = max(30, screen.safeAreaInsets.top)
+        }
 
         let hideFS = NotchSettingsDefaults.bool(
             forKey: NotchSettingsKey.hideInFullScreen,

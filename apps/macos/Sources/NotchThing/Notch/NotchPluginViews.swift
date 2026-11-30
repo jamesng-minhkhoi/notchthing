@@ -1,6 +1,48 @@
 import SwiftUI
 
-/// NotchOwl-style compact top pill switcher supporting Adaptive (Overview + Tabs), Single Tab, and Bento Grid modes.
+/// Resolves outer NotchEarShape reactive aura color generically from active plugin's `accentColor` token (OCP).
+enum NotchAuraStyle {
+    static func strokeColor(
+        pluginRuntime: PluginRuntimeCoordinator,
+        hudGlowStyle: String,
+        statusSignalStyle: String,
+        auraColorOverride: String
+    ) -> Color {
+        guard statusSignalStyle != "mono", hudGlowStyle != "stealth" else { return .clear }
+        if hudGlowStyle == "obsidian" { return Color.white.opacity(0.14) }
+        let token: NotchColorToken?
+        if auraColorOverride != "auto" {
+            token = NotchColorToken(rawValue: auraColorOverride)
+        } else {
+            token = pluginRuntime.host.activeAccentColor(for: pluginRuntime.activeTabId)
+                ?? pluginRuntime.host.resolveCollapsedSlots()?.accentColor
+        }
+        let base = color(for: token)
+        return base.opacity(hudGlowStyle == "halo" ? 0.52 : 0.24)
+    }
+
+    static func color(for token: NotchColorToken?) -> Color {
+        switch token {
+        case .purple: Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
+        case .amber: Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+        case .blue: Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255)
+        case .green: Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
+        case .red: Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
+        default: Color.white
+        }
+    }
+
+    static func textValue(of node: NotchNode?) -> String? {
+        guard let node else { return nil }
+        switch node {
+        case .text(let value, _, _, _, _, _): return value
+        case .badge(let label, _, _): return label
+        default: return nil
+        }
+    }
+}
+
+/// NotchOwl-style compact top pill switcher supporting Adaptive (Overview + Tabs), Single Tab, and Bento modes.
 struct NotchPluginTabBar: View {
     static let overviewTabId = "__notchthing_overview__"
     let pluginRuntime: PluginRuntimeCoordinator
@@ -68,82 +110,105 @@ struct NotchPluginTabBar: View {
     }
 }
 
-/// Renders either the 2-column Bento Overview or the active declarative JS plugin inside the expanded Notch HUD.
+/// Renders either the 3A-2A Swiss Precision Hairline Overview or the active plugin inside the expanded HUD.
 struct NotchActivePluginStage: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let pluginId: String
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
-    @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
-    private var showBento: Bool {
+    private var showOverview: Bool {
         hudLayoutMode == "bento" || (hudLayoutMode == "adaptive" && pluginId == NotchPluginTabBar.overviewTabId)
-    }
-
-    private var auraColor: Color {
-        guard statusSignalStyle != "mono", hudGlowStyle != "obsidian", hudGlowStyle != "stealth" else {
-            return hudGlowStyle == "obsidian" ? Color.white.opacity(0.12) : .clear
-        }
-        let token: NotchColorToken? = auraColorOverride == "auto"
-            ? pluginRuntime.host.activeAccentColor(for: pluginId)
-            : NotchColorToken(rawValue: auraColorOverride)
-        let base: Color = switch token {
-        case .purple: Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        case .amber: Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-        case .blue: Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
-        case .green: Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-        case .red: Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
-        default: Color.white
-        }
-        return base.opacity(hudGlowStyle == "halo" ? 0.34 : 0.18)
     }
 
     var body: some View {
         let _ = pluginRuntime.host.renderRevision
         Group {
-            if showBento {
-                bentoOverview
+            if showOverview {
+                swissHairlineOverview
             } else {
                 singlePluginView(for: pluginId)
             }
         }
         .saturation(statusSignalStyle == "mono" || hudGlowStyle == "stealth" ? 0 : 1)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(auraColor, lineWidth: hudGlowStyle == "halo" ? 1.25 : 0.75)
-                .allowsHitTesting(false)
-        )
-        .shadow(color: (hudGlowStyle == "halo" || hudGlowStyle == "glass") ? auraColor : .clear, radius: hudGlowStyle == "halo" ? 16 : 8, y: 2)
     }
 
-    private var bentoOverview: some View {
-        let cols = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-        let plugins = Array(pluginRuntime.host.manifests.prefix(4))
-        return LazyVGrid(columns: cols, spacing: 8) {
-            ForEach(plugins) { manifest in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 5) {
-                        Image(systemName: manifest.icon)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(MagnetiteColor.textSecondary)
-                        Text(manifest.shortName)
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(MagnetiteColor.textPrimary)
-                        Spacer()
-                    }
-                    singlePluginView(for: manifest.id)
-                }
-                .padding(9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75)
-                )
-            }
+    /// 3A-2A · Swiss Precision Editorial Hairline Grid (non-lazy, zero NSHostingView layout recursion).
+    private var swissHairlineOverview: some View {
+        let items = Array(pluginRuntime.host.manifests.prefix(4))
+        let rows: [[PluginManifest]] = stride(from: 0, to: items.count, by: 2).map {
+            Array(items[$0..<min($0 + 2, items.count)])
         }
-        .padding(.vertical, 4)
+        let hairline = Color.white.opacity(0.08)
+
+        return VStack(spacing: 0) {
+            Rectangle().fill(hairline).frame(height: 0.5)
+            ForEach(Array(rows.enumerated()), id: \.offset) { rowIdx, pair in
+                HStack(spacing: 0) {
+                    overviewCell(for: pair[0])
+                    if pair.count > 1 {
+                        Rectangle().fill(hairline).frame(width: 0.5)
+                        overviewCell(for: pair[1])
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                if rowIdx < rows.count - 1 {
+                    Rectangle().fill(hairline).frame(height: 0.5)
+                }
+            }
+            Rectangle().fill(hairline).frame(height: 0.5)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func overviewCell(for manifest: PluginManifest) -> some View {
+        let collapsed = pluginRuntime.host.collapsedRender(for: manifest.id)
+        let isActive = collapsed != nil
+        let accent = NotchAuraStyle.color(for: collapsed?.accentColor)
+        let primaryMetric = NotchAuraStyle.textValue(of: collapsed?.right)
+            ?? NotchAuraStyle.textValue(of: collapsed?.left)
+            ?? "Ready"
+        let subLabel = NotchAuraStyle.textValue(of: collapsed?.left) ?? manifest.name
+
+        return Button {
+            withAnimation(MagnetiteMotion.subviewSlide) {
+                pluginRuntime.activeTabId = manifest.id
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    if isActive {
+                        Circle()
+                            .fill(accent)
+                            .frame(width: 5, height: 5)
+                    }
+                    Text(manifest.shortName.uppercased())
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(isActive ? accent : MagnetiteColor.textMuted)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.28))
+                }
+                Text(primaryMetric)
+                    .font(.system(size: 15, weight: isActive ? .semibold : .medium, design: .monospaced))
+                    .foregroundStyle(isActive ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                    .lineLimit(1)
+                Text(subLabel)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
+        .focusEffectDisabled()
     }
 
     @ViewBuilder
@@ -176,7 +241,7 @@ struct NotchActivePluginStage: View {
             }
             .padding(10)
             .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .padding(.vertical, 6)
+            .padding(.vertical, 4)
         } else if targetId == "com.notchthing.file-shelf" {
             NotchFileShelfView(store: pluginRuntime.fileShelf) {
                 pluginRuntime.host.dispatchAction(pluginId: targetId, actionId: "clear_all")

@@ -29,6 +29,9 @@ struct NotchHUDView: View {
     @AppStorage(NotchSettingsKey.eqStyle) private var eqStyle = NotchSettingsDefaults.eqStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
+    @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
+    @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
+    @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
     @State private var errorShakeOffset: CGFloat = 0
 
@@ -177,14 +180,15 @@ struct NotchHUDView: View {
         }
         .clipShape(NotchEarShape(topEarRadius: 11, bottomRadius: MagnetiteRadius.hud))
         .overlay {
-            let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
+            let aura = NotchAuraStyle.strokeColor(pluginRuntime: pluginRuntime, hudGlowStyle: hudGlowStyle, statusSignalStyle: statusSignalStyle, auraColorOverride: auraColorOverride)
+            let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (aura != .clear ? 1.0 : (rimStyle == "none" ? 0 : 1))
             if rimWidth > 0 {
                 NotchEarShape(topEarRadius: 11, bottomRadius: MagnetiteRadius.hud, closeTop: false, inset: rimWidth / 2)
-                    .stroke(expandedRimColor, lineWidth: rimWidth)
+                    .stroke(windowState.isDraggingOver ? expandedRimColor : (aura != .clear ? aura : expandedRimColor), lineWidth: rimWidth)
             }
         }
         .offset(x: errorShakeOffset)
-        .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
+        .shadow(color: hudGlowStyle == "halo" ? NotchAuraStyle.strokeColor(pluginRuntime: pluginRuntime, hudGlowStyle: hudGlowStyle, statusSignalStyle: statusSignalStyle, auraColorOverride: auraColorOverride).opacity(0.75) : .black.opacity(0.55), radius: hudGlowStyle == "halo" ? 20 : 18, y: 8)
         .onHover(perform: onHoverChanged)
         .onExitCommand(perform: onCollapse)
         .gesture(
@@ -306,9 +310,11 @@ private extension NotchHUDView {
         return HStack(spacing: 10) {
             if let leftNode = pluginSlot?.left, !playback.isPlaying {
                 NotchNodeRenderer(node: leftNode) { _, _ in }
-            } else {
+            } else if playback.isPlaying || (pluginRuntime.musicEnabled && liveTrack != nil) {
                 NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
                     .matchedGeometryEffect(id: "art", in: morphNS)
+            } else {
+                Circle().fill(MagnetiteColor.equalizerGreen).frame(width: 6, height: 6)
             }
             if windowState.hasHardwareNotch {
                 Spacer().frame(width: 112)
@@ -322,17 +328,15 @@ private extension NotchHUDView {
             }
             if let rightNode = pluginSlot?.right {
                 NotchNodeRenderer(node: rightNode) { _, _ in }
-            } else if eqStyle != "off" {
-                FourBarEqualizer(
-                    isPlaying: playback.isPlaying,
-                    isDimmed: playback.status == .mirroringExternal,
-                    tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint
-                )
-                .matchedGeometryEffect(id: "eq", in: morphNS)
+            } else if playback.isPlaying || (pluginRuntime.musicEnabled && eqStyle != "off") {
+                FourBarEqualizer(isPlaying: playback.isPlaying, isDimmed: playback.status == .mirroringExternal, tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint)
+                    .matchedGeometryEffect(id: "eq", in: morphNS)
+            } else {
+                Text("Ready").font(.system(size: 10, weight: .medium)).foregroundStyle(MagnetiteColor.textMuted)
             }
         }
         .padding(.horizontal, MagnetiteSpace.s3 + ear)
-        .frame(width: windowState.hasHardwareNotch ? nil : collapsedWidth + ear * 2, height: collapsedHeight)
+        .frame(width: windowState.hasHardwareNotch ? nil : collapsedWidth + ear * 2, height: windowState.hasHardwareNotch ? windowState.hardwareNotchHeight : collapsedHeight)
         .background(NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: false))
         .clipShape(shape)
         .overlay {
