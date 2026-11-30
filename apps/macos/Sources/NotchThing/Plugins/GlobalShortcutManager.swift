@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Foundation
 
 public struct ParsedShortcut: Equatable, Sendable {
@@ -47,6 +48,16 @@ public final class GlobalShortcutManager {
     ) {
         self.manifestsProvider = manifestsProvider
         self.onTrigger = onTrigger
+    }
+
+    public static var isAccessibilityTrusted: Bool {
+        AXIsProcessTrusted()
+    }
+
+    public static func requestAccessibilityPermission() {
+        let key = "AXTrustedCheckOptionPrompt" as CFString
+        let options = [key: kCFBooleanTrue as Any] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
     }
 
     public func start() {

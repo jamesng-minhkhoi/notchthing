@@ -2,7 +2,7 @@ export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
-export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.0.0-arm64.dmg`;
+export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.1.0-arm64.dmg`;
 
 export interface DemoTrack {
   id: string;
@@ -123,6 +123,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.1.0",
+    date: "November 2026",
+    title: "SDK v2.0, Quick Notes & World Clock, Screen-Share Privacy & ⌘Q Quit",
+    highlights: [
+      "100% Free Public Beta — removed legacy Pro paywall and made every plugin (including Music Stash) completely optional.",
+      "Two new SDK v2.0 plugins: Quick Notes (persistent scratchpad with clipboard copy) and World Clock (customizable remote time zones).",
+      "SDK v2.0 SOLID runtime: persistent ctx.storage, macOS Keychain secret preferences, auto-generated Configure UI, non-blocking async ctx.fetch, crash circuit breaker, and global plugin shortcuts.",
+      "Hide during screen sharing (Zoom, Meet, OBS) and full-screen video enabled by default, plus instant ⌘Q quit support.",
+      "File Shelf native drag-out thumbnail tiles, SHA-256 verified community plugin installer, and zero-polling DevPlugins hot-reload.",
+    ],
+  },
   {
     version: "v2.0.0",
     date: "November 2026",

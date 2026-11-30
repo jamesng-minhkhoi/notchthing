@@ -70,6 +70,21 @@ struct SettingsPluginsPane: View {
                 }
             }
 
+            if !GlobalShortcutManager.isAccessibilityTrusted {
+                SettingsGroupBox {
+                    SettingsRow(
+                        title: "Global plugin shortcuts",
+                        subtitle: "Grant Accessibility permission so plugin hotkeys work in any app",
+                        isLast: true
+                    ) {
+                        SoftPillButton(title: "Enable Shortcuts") {
+                            GlobalShortcutManager.requestAccessibilityPermission()
+                        }
+                        .focusEffectDisabled()
+                    }
+                }
+            }
+
             SettingsSection(
                 title: "Open Plugin Registry",
                 footnote: "Synced from github.com/jamesng-minhkhoi/notchthing-registry"

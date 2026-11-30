@@ -134,6 +134,36 @@ public enum BuiltInPluginCatalog {
             minHostVersion: "2.0.0",
             permissions: [.files],
             dropTypes: [.file, .image]
+        ),
+        RegistryEntry(
+            id: "com.notchthing.quick-notes",
+            name: "Quick Notes",
+            shortName: "Notes",
+            author: "notchthing",
+            official: true,
+            builtIn: false,
+            description: "Instant persistent scratchpad in your notch — jot down ideas, copy to clipboard, and never lose a thought.",
+            repo: "jamesng-minhkhoi/notchthing",
+            path: "plugins/quick-notes",
+            latestVersion: "1.0.0",
+            minHostVersion: "2.1.0",
+            permissions: [.clipboard],
+            dropTypes: [.text]
+        ),
+        RegistryEntry(
+            id: "com.notchthing.world-clock",
+            name: "World Clock",
+            shortName: "Clock",
+            author: "notchthing",
+            official: true,
+            builtIn: false,
+            description: "Glanceable time zones for remote teams — customize cities and 24-hour format in Settings.",
+            repo: "jamesng-minhkhoi/notchthing",
+            path: "plugins/world-clock",
+            latestVersion: "1.0.0",
+            minHostVersion: "2.1.0",
+            permissions: [],
+            dropTypes: []
         )
     ]
 
@@ -154,7 +184,9 @@ public enum BuiltInPluginCatalog {
     private static let bundledSources: [(String, String, String)] = [
         ("com.notchthing.focus-timer", focusManifest, focusJS),
         ("com.notchthing.agent-monitor", agentManifest, agentJS),
-        ("com.notchthing.file-shelf", shelfManifest, shelfJS)
+        ("com.notchthing.file-shelf", shelfManifest, shelfJS),
+        ("com.notchthing.quick-notes", notesManifest, notesJS),
+        ("com.notchthing.world-clock", clockManifest, clockJS)
     ]
 
     private static let focusManifest = """
@@ -198,6 +230,39 @@ public enum BuiltInPluginCatalog {
       renderExpanded:function(s){if(!s.files||!s.files.length)return ui.dropzone("Drop any file or image to stash",["drop:file","drop:image"]);var rows=s.files.slice(0,3).map(function(f,i){return ui.hstack({align:"center",spacing:8},[ui.icon("doc.fill",{color:"blue",size:12}),ui.text(f.name,{size:"xs",color:"primary",lines:1}),ui.spacer(),ui.button({label:"Remove",style:"ghost",actionId:"remove_file",payload:{index:i}})]);});rows.push(ui.hstack({align:"center",spacing:8},[ui.text(s.files.length+" stashed",{size:"xs",color:"muted"}),ui.spacer(),ui.button({label:"Clear All",style:"subtle",actionId:"clear_all"})]));return ui.vstack({align:"leading",spacing:6},rows);},
       onDrop:function(p,ctx){var n=p.fileName||p.value.split("/").pop()||"Untitled";ctx.setState({files:[{name:n,path:p.value}].concat(ctx.state.files||[]).slice(0,12)});},
       onAction:function(id,p,ctx){if(id==="clear_all")ctx.setState({files:[]});if(id==="remove_file"&&p&&typeof p.index==="number"){var c=(ctx.state.files||[]).slice();c.splice(p.index,1);ctx.setState({files:c});}}
+    });
+    """
+
+    private static let notesManifest = """
+    {"id":"com.notchthing.quick-notes","name":"Quick Notes","shortName":"Notes","icon":"note.text","version":"1.0.0","minHostVersion":"2.1.0","author":"notchthing","repository":"https://github.com/jamesng-minhkhoi/notchthing","description":"Instant persistent scratchpad in your notch.","entry":"plugin.js","permissions":["clipboard"],"dropTypes":["drop:text"],"preferences":[{"key":"placeholder","title":"Prompt Placeholder","type":"text","defaultValue":"Jot down a quick note..."}],"commands":[{"id":"focus_notes","title":"Open Quick Notes","defaultShortcut":"option+command+n"}]}
+    """
+
+    private static let notesJS = """
+    definePlugin({
+      initialState:{draft:"",notes:[]},
+      onMount:function(ctx){var s=ctx.storage.get("notes");if(Array.isArray(s))ctx.setState({notes:s});},
+      renderCollapsed:function(s){if(!s.notes||!s.notes.length)return null;return{left:ui.icon("note.text",{color:"amber",size:11}),right:ui.text(s.notes.length+" notes",{size:"xs",mono:true,color:"secondary"}),priority:35};},
+      renderExpanded:function(s){var items=(s.notes||[]).slice(0,3);return ui.vstack({spacing:8},[ui.hstack({align:"center",spacing:6},[ui.input({placeholder:"Jot down a quick note...",value:s.draft||"",actionId:"draft_change",submitActionId:"add_note"}),ui.button({label:"Save",style:"primary",actionId:"add_note"})]),items.length===0?ui.text("Notes persist automatically across restarts.",{size:"xs",color:"muted"}):ui.vstack({spacing:4},items.map(function(n,i){return ui.hstack({align:"center",spacing:6},[ui.text(n,{size:"xs",color:"primary",lines:1}),ui.spacer(),ui.button({label:"Copy",style:"ghost",actionId:"copy_note",payload:{index:i}}),ui.button({label:"×",style:"ghost",actionId:"delete_note",payload:{index:i}})]);}))]);},
+      onAction:function(id,p,ctx){if(id==="draft_change"&&p&&typeof p.value==="string"){ctx.setState({draft:p.value});return;}if(id==="add_note"){var t=String((p&&p.value)||ctx.state.draft||"").trim();if(!t)return;var n=[t].concat(ctx.state.notes||[]).slice(0,12);ctx.storage.set("notes",n);ctx.setState({notes:n,draft:""});return;}if(id==="copy_note"&&p&&typeof p.index==="number"){var target=(ctx.state.notes||[])[p.index];if(target)ctx.clipboard.writeText(target);return;}if(id==="delete_note"&&p&&typeof p.index==="number"){var next=(ctx.state.notes||[]).filter(function(_,i){return i!==p.index;});ctx.storage.set("notes",next);ctx.setState({notes:next});}},
+      onDrop:function(p,ctx){if(p&&p.kind==="drop:text"&&p.value){var n=[String(p.value).trim()].concat(ctx.state.notes||[]).slice(0,12);ctx.storage.set("notes",n);ctx.setState({notes:n});}}
+    });
+    """
+
+    private static let clockManifest = """
+    {"id":"com.notchthing.world-clock","name":"World Clock","shortName":"Clock","icon":"globe","version":"1.0.0","minHostVersion":"2.1.0","author":"notchthing","repository":"https://github.com/jamesng-minhkhoi/notchthing","description":"Glanceable time zones for remote teams.","entry":"plugin.js","permissions":[],"dropTypes":[],"preferences":[{"key":"use24h","title":"Use 24-Hour Clock","type":"toggle","defaultValue":false},{"key":"primaryZone","title":"Primary City","type":"select","defaultValue":"America/New_York","options":["America/New_York","America/Los_Angeles","Europe/London","Asia/Tokyo","Asia/Ho_Chi_Minh"]},{"key":"secondaryZone","title":"Secondary City","type":"select","defaultValue":"Asia/Tokyo","options":["America/New_York","America/Los_Angeles","Europe/London","Asia/Tokyo","Asia/Ho_Chi_Minh"]}]}
+    """
+
+    private static let clockJS = """
+    function fmtZ(tz,u){try{return new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:!u}).format(new Date());}catch(e){return"--:--";}}
+    function lblZ(tz){var p=String(tz||"UTC").split("/");return(p[p.length-1]||tz).replace(/_/g," ");}
+    function updZ(ctx){var pr=ctx.preferences||{};var z1=pr.primaryZone||"America/New_York";var z2=pr.secondaryZone||"Asia/Tokyo";var u=Boolean(pr.use24h);ctx.setState({minuteKey:String(Math.floor(Date.now()/60000)),primaryLabel:lblZ(z1),primaryTime:fmtZ(z1,u),secondaryLabel:lblZ(z2),secondaryTime:fmtZ(z2,u)});}
+    definePlugin({
+      initialState:{minuteKey:"",primaryLabel:"New York",primaryTime:"--:--",secondaryLabel:"Tokyo",secondaryTime:"--:--"},
+      onMount:function(ctx){updZ(ctx);},
+      onTick:function(ctx){if(String(Math.floor(Date.now()/60000))!==ctx.state.minuteKey)updZ(ctx);},
+      onAction:function(id,_p,ctx){if(id==="preferences_changed")updZ(ctx);},
+      renderCollapsed:function(s){return{left:ui.icon("globe",{color:"blue",size:11}),right:ui.text(s.primaryTime||"--:--",{size:"xs",mono:true,color:"secondary"}),priority:25};},
+      renderExpanded:function(s){return ui.grid({columns:2,spacing:10},[ui.vstack({spacing:2},[ui.text(s.primaryLabel||"New York",{size:"xs",color:"muted"}),ui.text(s.primaryTime||"--:--",{size:"lg",weight:"semibold",mono:true})]),ui.vstack({spacing:2},[ui.text(s.secondaryLabel||"Tokyo",{size:"xs",color:"muted"}),ui.text(s.secondaryTime||"--:--",{size:"lg",weight:"semibold",mono:true})])]);}
     });
     """
 }

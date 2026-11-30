@@ -35,7 +35,7 @@ export default function DownloadPage() {
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/12 px-3 py-1 text-[11.5px] font-semibold text-[#1c8a38]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-          v2.0.0 · Signed &amp; Apple-Notarized · Free
+          v2.1.0 · Signed &amp; Apple-Notarized · Free Beta
         </span>
 
         <h1 className="mt-4 text-[26px] leading-[1.15] font-medium tracking-[-0.028em] text-[#111114] sm:text-[32px]">
@@ -64,6 +64,13 @@ export default function DownloadPage() {
             <span>All GitHub Releases</span>
             <ExternalLink className="h-3.5 w-3.5 text-[#8e8e93]" />
           </a>
+        </div>
+
+        <div className="mx-auto mt-5 max-w-[460px] rounded-[12px] bg-[#111114]/[0.04] px-3.5 py-2.5 text-left ring-1 ring-black/[0.06]">
+          <div className="text-[10.5px] font-medium text-[#8e8e93]">Or install with Homebrew</div>
+          <code className="mt-0.5 block font-mono-tabular text-[12px] text-[#111114] select-all">
+            brew install --cask jamesng-minhkhoi/tap/notchthing
+          </code>
         </div>
       </div>
 

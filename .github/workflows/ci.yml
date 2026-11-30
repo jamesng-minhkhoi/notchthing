@@ -40,6 +40,8 @@ jobs:
           node packages/cli/bin/notchthing.mjs validate plugins/focus-timer
           node packages/cli/bin/notchthing.mjs validate plugins/agent-monitor
           node packages/cli/bin/notchthing.mjs validate plugins/file-shelf
+          node packages/cli/bin/notchthing.mjs validate plugins/quick-notes
+          node packages/cli/bin/notchthing.mjs validate plugins/world-clock
 
       - name: Build marketing website (apps/web)
         working-directory: apps/web

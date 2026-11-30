@@ -1,0 +1,36 @@
+{
+  "id": "com.notchthing.world-clock",
+  "name": "World Clock",
+  "shortName": "Clock",
+  "icon": "globe",
+  "version": "1.0.0",
+  "minHostVersion": "2.1.0",
+  "author": "notchthing",
+  "repository": "https://github.com/jamesng-minhkhoi/notchthing",
+  "description": "Glanceable time zones for remote teams — customize cities and 24-hour format in Settings.",
+  "entry": "plugin.js",
+  "permissions": [],
+  "dropTypes": [],
+  "preferences": [
+    {
+      "key": "use24h",
+      "title": "Use 24-Hour Clock",
+      "type": "toggle",
+      "defaultValue": false
+    },
+    {
+      "key": "primaryZone",
+      "title": "Primary City",
+      "type": "select",
+      "defaultValue": "America/New_York",
+      "options": ["America/New_York", "America/Los_Angeles", "Europe/London", "Asia/Tokyo", "Asia/Ho_Chi_Minh"]
+    },
+    {
+      "key": "secondaryZone",
+      "title": "Secondary City",
+      "type": "select",
+      "defaultValue": "Asia/Tokyo",
+      "options": ["America/New_York", "America/Los_Angeles", "Europe/London", "Asia/Tokyo", "Asia/Ho_Chi_Minh"]
+    }
+  ]
+}

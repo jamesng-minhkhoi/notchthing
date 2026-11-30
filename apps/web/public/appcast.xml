@@ -6,6 +6,29 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.1.0</title>
+      <sparkle:version>2.1.0</sparkle:version>
+      <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 30 Nov 2026 22:05:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.1.0 — SDK v2.0, Quick Notes, World Clock &amp; Screen-Share Privacy</h3>
+        <ul>
+          <li>100% Free Public Beta — removed legacy Pro paywall and made every plugin optional.</li>
+          <li>New first-party SDK v2.0 plugins: Quick Notes (persistent scratchpad) &amp; World Clock.</li>
+          <li>Auto-generated Plugin Preferences UI with macOS Keychain secrets &amp; global plugin shortcuts.</li>
+          <li>Non-blocking async ctx.fetch(), 3-strike crash circuit breaker, and SHA-256 community plugin installer.</li>
+          <li>Hide during screen sharing &amp; full-screen video enabled by default, plus instant ⌘Q quit.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.1.0/NotchThing-2.1.0-arm64.dmg"
+        sparkle:edSignature="v2laj0ohPhdtcscTW2QMvmOSyX8k8eZ2FAITV1WlyR+2EwioEGhf5ombefA0rPXbQcdu4ofxaoMmFPIkJhmlCA=="
+        length="2969302"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.0.0</title>
       <sparkle:version>2</sparkle:version>
       <sparkle:shortVersionString>2.0.0</sparkle:shortVersionString>

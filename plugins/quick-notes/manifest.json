@@ -1,0 +1,29 @@
+{
+  "id": "com.notchthing.quick-notes",
+  "name": "Quick Notes",
+  "shortName": "Notes",
+  "icon": "note.text",
+  "version": "1.0.0",
+  "minHostVersion": "2.1.0",
+  "author": "notchthing",
+  "repository": "https://github.com/jamesng-minhkhoi/notchthing",
+  "description": "Instant persistent scratchpad in your notch — jot down ideas, copy to clipboard, and never lose a thought.",
+  "entry": "plugin.js",
+  "permissions": ["clipboard"],
+  "dropTypes": ["drop:text"],
+  "preferences": [
+    {
+      "key": "placeholder",
+      "title": "Prompt Placeholder",
+      "type": "text",
+      "defaultValue": "Jot down a quick note..."
+    }
+  ],
+  "commands": [
+    {
+      "id": "focus_notes",
+      "title": "Open Quick Notes",
+      "defaultShortcut": "option+command+n"
+    }
+  ]
+}
