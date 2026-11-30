@@ -345,12 +345,22 @@ struct PluginRuntimeTests {
         host.dispatchAction(pluginId: "com.notchthing.focus-timer", actionId: "toggle")
         #expect(host.resolveCollapsedSlots() != nil)
 
-        if case .vstack(_, _, _, let children) = host.renderExpanded(pluginId: "com.notchthing.focus-timer"),
+        if case .vstack(_, _, _, let children) = host.renderCard(pluginId: "com.notchthing.focus-timer"),
            case .ring(let val, let label, _, _) = children.first {
             #expect(val > 0.9)
             #expect(label == "25:00")
         } else {
-            Issue.record("Expected ui.ring node inside Focus Timer expanded render")
+            Issue.record("Expected ui.ring node inside Focus Timer renderCard")
+        }
+
+        if case .vstack(_, _, _, let expChildren) = host.renderExpanded(pluginId: "com.notchthing.focus-timer"),
+           expChildren.count >= 2,
+           case .vstack(_, _, _, let dialChildren) = expChildren[1],
+           case .ruler(let rVal, let ticks, _) = dialChildren.first {
+            #expect(rVal > 0.9)
+            #expect(ticks == 41)
+        } else {
+            Issue.record("Expected ui.ruler precision dial inside Focus Timer renderExpanded")
         }
 
         let pausedOnSleep = host.broadcastSystemEvent(name: "system:sleep")

@@ -69,6 +69,13 @@ export const ui = {
     return { type: "ring", value: Math.max(0, Math.min(1, value)), ...opts };
   },
 
+  ruler(
+    value: number,
+    opts?: { ticks?: number; color?: NotchColor }
+  ): NotchNode {
+    return { type: "ruler", value: Math.max(0, Math.min(1, value)), ...opts };
+  },
+
   slider(opts: {
     value: number;
     actionId: string;

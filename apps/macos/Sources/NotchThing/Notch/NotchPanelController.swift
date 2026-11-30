@@ -275,9 +275,9 @@ final class NotchPanelController: NSObject {
             forKey: NotchSettingsKey.hudLayoutMode,
             fallback: NotchSettingsDefaults.hudLayoutMode
         )
-        let desiredWidth: CGFloat = layoutMode == "studio" ? 760 : max(490, expandedWidth + 60)
+        let desiredWidth: CGFloat = layoutMode == "studio" ? 800 : max(520, expandedWidth + 90)
         let width: CGFloat = min(screen.frame.width - 32, desiredWidth)
-        let height: CGFloat = 310
+        let height: CGFloat = 330
 
         let style = NotchSettingsDefaults.string(forKey: NotchSettingsKey.notchStyle, fallback: NotchSettingsDefaults.notchStyle)
         let isPill = (style == "pill") || (style == "auto" && !hasNotch)

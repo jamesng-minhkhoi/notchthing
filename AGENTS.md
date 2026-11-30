@@ -3,7 +3,7 @@
 Read these before editing any file:
 1. [docs/implementation-plan.md](docs/implementation-plan.md) — Pick **one** lane and edit only files owned by that lane.
 2. [docs/ui-ontology.md](docs/ui-ontology.md) — Binding surface/component graph, causal `IF/THEN/BECAUSE` rules, and `NEVER` invariants.
-3. [docs/design-system.md](docs/design-system.md) & [docs/motion-system.md](docs/motion-system.md) — Exact tokens, 18 `transitions.dev` mappings, and Reduce Motion rules.
+3. [docs/design-system.md](docs/design-system.md), [docs/motion-system.md](docs/motion-system.md) & [docs/ui-ux-guidelines.md](docs/ui-ux-guidelines.md) — Exact tokens, Refined Magnetic spring rules, camera safe zones, and macOS Notch HUD anti-regression guidelines.
 4. [docs/wireframes.md](docs/wireframes.md) & [docs/prd.md](docs/prd.md) — Exact layouts, edge states, and acceptance criteria.
 
 ## Mandatory Gates

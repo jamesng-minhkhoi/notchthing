@@ -2,70 +2,51 @@ import SwiftUI
 
 struct SettingsPluginsPane: View {
     let pluginRuntime: PluginRuntimeCoordinator
-    @State private var filter: String = "all"
+    @State private var showStore: Bool = false
     @State private var searchText: String = ""
     @State private var pendingInstall: RegistryEntry?
     @State private var configuringManifest: PluginManifest?
+    @State private var hoveredEntry: RegistryEntry?
 
-    private var filteredEntries: [RegistryEntry] {
+    private var displayedEntries: [RegistryEntry] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return pluginRuntime.registryEntries.filter { entry in
-            let installedMatch = filter == "all" || pluginRuntime.isPluginEnabled(entry.id)
+            let scopeMatch = showStore || pluginRuntime.isPluginEnabled(entry.id)
             let queryMatch = q.isEmpty
                 || entry.name.lowercased().contains(q)
                 || entry.description.lowercased().contains(q)
-            return installedMatch && queryMatch
+            return scopeMatch && queryMatch
+        }
+    }
+
+    private var modeHelperText: String {
+        switch pluginRuntime.host.collapsedMode {
+        case .smartPriority: return "Automatically shows whichever app is active right now"
+        case .autoCycle: return "Gently takes turns every few seconds when multiple apps are running"
+        case .userPinned: return "Always shows the apps you pinned to the left and right sides above"
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            SettingsSection(title: "Collapsed Notch Multi-Plugin Slots") {
+            SettingsNotchPreviewCard(pluginRuntime: pluginRuntime, hoveredEntry: hoveredEntry)
+
+            SettingsSection(title: "When more than one app is active") {
                 SettingsGroupBox {
                     SettingsRow(
-                        title: "Slot behavior",
-                        subtitle: "Controls what appears beside the camera when multiple plugins run",
-                        isLast: pluginRuntime.host.collapsedMode != .userPinned
+                        title: "What appears in the notch",
+                        subtitle: modeHelperText,
+                        isLast: true
                     ) {
                         Picker("", selection: Bindable(pluginRuntime.host).collapsedMode) {
-                            Text("Smart Priority").tag(CollapsedSlotMode.smartPriority)
-                            Text("User-Pinned").tag(CollapsedSlotMode.userPinned)
-                            Text("Auto-Cycle").tag(CollapsedSlotMode.autoCycle)
+                            Text("Automatic").tag(CollapsedSlotMode.smartPriority)
+                            Text("Rotate").tag(CollapsedSlotMode.autoCycle)
+                            Text("Pinned").tag(CollapsedSlotMode.userPinned)
                         }
+                        .pickerStyle(.segmented)
                         .labelsHidden()
-                        .frame(width: 150)
+                        .frame(width: 224)
                         .focusEffectDisabled()
-                    }
-
-                    if pluginRuntime.host.collapsedMode == .userPinned {
-                        SettingsRow(title: "Left ear plugin") {
-                            Picker("", selection: Binding(
-                                get: { pluginRuntime.host.pinnedLeftPluginId ?? "" },
-                                set: { pluginRuntime.host.pinnedLeftPluginId = $0.isEmpty ? nil : $0 }
-                            )) {
-                                Text("Auto").tag("")
-                                ForEach(pluginRuntime.host.manifests) { m in
-                                    Text(m.name).tag(m.id)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 150)
-                            .focusEffectDisabled()
-                        }
-                        SettingsRow(title: "Right ear plugin", isLast: true) {
-                            Picker("", selection: Binding(
-                                get: { pluginRuntime.host.pinnedRightPluginId ?? "" },
-                                set: { pluginRuntime.host.pinnedRightPluginId = $0.isEmpty ? nil : $0 }
-                            )) {
-                                Text("Auto").tag("")
-                                ForEach(pluginRuntime.host.manifests) { m in
-                                    Text(m.name).tag(m.id)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 150)
-                            .focusEffectDisabled()
-                        }
                     }
                 }
             }
@@ -73,8 +54,8 @@ struct SettingsPluginsPane: View {
             if !GlobalShortcutManager.isAccessibilityTrusted {
                 SettingsGroupBox {
                     SettingsRow(
-                        title: "Global plugin shortcuts",
-                        subtitle: "Grant Accessibility permission so plugin hotkeys work in any app",
+                        title: "Keyboard shortcuts",
+                        subtitle: "Allow macOS Accessibility access so notch shortcuts work in any app",
                         isLast: true
                     ) {
                         SoftPillButton(title: "Enable Shortcuts") {
@@ -85,38 +66,55 @@ struct SettingsPluginsPane: View {
                 }
             }
 
-            SettingsSection(
-                title: "Open Plugin Registry",
-                footnote: "Synced from github.com/jamesng-minhkhoi/notchthing-registry"
-            ) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Picker("", selection: $filter) {
-                        Text("Browse Registry").tag("all")
-                        Text("Installed").tag("installed")
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 210)
-                    .focusEffectDisabled()
-
+                    Text(showStore ? "Get More Apps" : "Your Apps")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textPrimary)
                     Spacer()
-
-                    TextField("Search plugins…", text: $searchText)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 190)
-                        .focusEffectDisabled()
+                    if showStore {
+                        TextField("Search apps…", text: $searchText)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 170)
+                            .focusEffectDisabled()
+                    }
+                    Button {
+                        withAnimation(MagnetiteMotion.morph) {
+                            showStore.toggle()
+                            if !showStore { searchText = "" }
+                        }
+                    } label: {
+                        Text(showStore ? "Done" : "+ Get More Apps")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(showStore ? Color.white : Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255))
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 5)
+                            .background(
+                                (showStore ? Color.white.opacity(0.14) : Color(red: 10 / 255, green: 132 / 255, blue: 1.0).opacity(0.16)),
+                                in: Capsule()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .focusEffectDisabled()
                 }
-                .padding(.bottom, 6)
 
                 if let err = pluginRuntime.installError {
                     Text(err)
                         .font(.system(size: 11.5))
                         .foregroundStyle(Color(red: 1.0, green: 90 / 255, blue: 95 / 255))
-                        .padding(.bottom, 4)
                 }
 
-                VStack(spacing: 8) {
-                    ForEach(filteredEntries) { entry in
-                        pluginRow(entry)
+                SettingsGroupBox {
+                    if displayedEntries.isEmpty {
+                        Text(showStore ? "No matching apps found." : "Turn on apps from \"+ Get More Apps\" to customize your notch.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(MagnetiteColor.textMuted)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.vertical, 20)
+                    } else {
+                        ForEach(Array(displayedEntries.enumerated()), id: \.element.id) { idx, entry in
+                            pluginRow(entry, isLast: idx == displayedEntries.count - 1)
+                        }
                     }
                 }
             }
@@ -137,59 +135,29 @@ struct SettingsPluginsPane: View {
         }
     }
 
-    private func pluginRow(_ entry: RegistryEntry) -> some View {
+    private func pluginRow(_ entry: RegistryEntry, isLast: Bool) -> some View {
         let enabled = pluginRuntime.isPluginEnabled(entry.id)
         let installedManifest = pluginRuntime.host.manifests.first(where: { $0.id == entry.id })
         let hasConfig = !(installedManifest?.preferences ?? []).isEmpty || !(installedManifest?.commands ?? []).isEmpty
-        let firstShortcut = installedManifest?.commands?.first?.defaultShortcut
         let hasUpdate = pluginRuntime.hasUpdate(for: entry)
         let isInstalling = pluginRuntime.installingPluginId == entry.id
         let badgeMeta = Self.iconStyle(for: entry.id)
 
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 12) {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(LinearGradient(colors: badgeMeta.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
                     .overlay(
                         Image(systemName: installedManifest?.icon ?? badgeMeta.symbol)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(.white)
                     )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
-                    )
-                    .frame(width: 34, height: 34)
+                    .frame(width: 32, height: 32)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(entry.name)
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(MagnetiteColor.textPrimary)
-                        if enabled {
-                            Text("Active")
-                                .font(.system(size: 9.5, weight: .semibold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(MagnetiteColor.equalizerGreen.opacity(0.16), in: Capsule())
-                                .foregroundStyle(MagnetiteColor.equalizerGreen)
-                        } else if entry.official == true {
-                            Text("Official")
-                                .font(.system(size: 9.5, weight: .medium))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.white.opacity(0.08), in: Capsule())
-                                .foregroundStyle(MagnetiteColor.textSecondary)
-                        }
-                        if let shortcut = firstShortcut {
-                            Text(shortcut)
-                                .font(.system(size: 9.5, design: .monospaced))
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 4))
-                                .foregroundStyle(MagnetiteColor.textMuted)
-                        }
-                    }
+                    Text(entry.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textPrimary)
                     Text(entry.description)
                         .font(.system(size: 11.5))
                         .foregroundStyle(MagnetiteColor.textSecondary)
@@ -212,15 +180,15 @@ struct SettingsPluginsPane: View {
                             Button {
                                 configuringManifest = manifest
                             } label: {
-                                Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(MagnetiteColor.textSecondary)
-                                    .frame(width: 26, height: 26)
-                                    .background(Color.white.opacity(0.08), in: Circle())
+                                Text("Options…")
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundStyle(Color.white.opacity(0.82))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 4)
+                                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                             }
                             .buttonStyle(.plain)
                             .focusEffectDisabled()
-                            .help("Configure \(entry.name)")
                         }
                         Toggle("", isOn: Binding(
                             get: { enabled },
@@ -238,43 +206,17 @@ struct SettingsPluginsPane: View {
                     }
                 }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                hoveredEntry = hovering ? entry : (hoveredEntry?.id == entry.id ? nil : hoveredEntry)
+            }
 
-            if !entry.permissions.isEmpty {
-                HStack(spacing: 6) {
-                    Text("@\(entry.author) · v\(entry.latestVersion)")
-                        .font(.system(size: 10))
-                        .foregroundStyle(MagnetiteColor.textMuted)
-                    Spacer()
-                    ForEach(entry.permissions, id: \.self) { perm in
-                        let allowed = pluginRuntime.host.permissionStore.isAllowed(pluginId: entry.id, permission: perm)
-                        Button {
-                            guard enabled else { return }
-                            pluginRuntime.host.permissionStore.setPermission(perm, granted: !allowed, for: entry.id)
-                        } label: {
-                            HStack(spacing: 4) {
-                                Circle()
-                                    .fill(enabled && allowed ? MagnetiteColor.equalizerGreen : Color.white.opacity(0.25))
-                                    .frame(width: 5, height: 5)
-                                Text(perm.rawValue)
-                                    .font(.system(size: 9.5, design: .monospaced))
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .foregroundStyle(MagnetiteColor.textSecondary)
-                        }
-                        .buttonStyle(.plain)
-                        .focusEffectDisabled()
-                    }
-                }
+            if !isLast {
+                Divider().overlay(Color.white.opacity(0.07)).padding(.leading, 58)
             }
         }
-        .padding(12)
-        .background(Color.white.opacity(enabled ? 0.055 : 0.035), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(Color.white.opacity(enabled ? 0.11 : 0.06), lineWidth: 0.75)
-        )
     }
 
     private static func iconStyle(for id: String) -> (symbol: String, colors: [Color]) {

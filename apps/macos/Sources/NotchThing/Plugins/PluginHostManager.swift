@@ -114,6 +114,10 @@ public final class PluginHostManager {
         instances[pluginId]?.renderExpanded()
     }
 
+    public func renderCard(pluginId: String) -> NotchNode? {
+        instances[pluginId]?.renderCard()
+    }
+
     public func dispatchAction(pluginId: String, actionId: String, payloadJSON: String? = nil) {
         instances[pluginId]?.dispatchAction(actionId: actionId, payloadJSON: payloadJSON)
         renderRevision += 1

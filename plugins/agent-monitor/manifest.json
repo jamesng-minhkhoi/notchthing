@@ -3,22 +3,30 @@
   "name": "AI Agent Monitor",
   "shortName": "Agents",
   "icon": "sparkles",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "minHostVersion": "2.1.0",
   "author": "notchthing",
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",
-  "description": "Auto-detects multiple running AI coding agents (Antigravity, Claude Code, Codex, OpenCode) and merges live Local MCP progress & approval alerts.",
+  "description": "Auto-detects Antigravity, Claude Code, Codex, OpenCode & Pi with monochrome brand marks, live status & account usage.",
   "entry": "plugin.js",
   "permissions": ["mcp", "notifications", "processes"],
-  "processMatch": ["antigravity", "claude", "codex", "opencode", "aider"],
+  "processMatch": ["antigravity", "claude", "codex", "opencode", "pi", "aider"],
   "dropTypes": [],
   "preferences": [
+    {
+      "key": "visualStyle",
+      "title": "Visual Style",
+      "description": "Choose between Frosted Monochrome Tiles, Pure Obsidian, or Swiss Hairline with thinking dots",
+      "type": "select",
+      "defaultValue": "Frosted Tiles",
+      "options": ["Frosted Tiles", "Obsidian", "Swiss Hairline"]
+    },
     {
       "key": "watchedProcesses",
       "title": "Watched Process Patterns",
       "description": "Comma-separated binary or CLI names to auto-detect",
       "type": "text",
-      "defaultValue": "antigravity, claude, codex, opencode, aider"
+      "defaultValue": "antigravity, claude, codex, opencode, pi, aider"
     },
     {
       "key": "showCpu",
@@ -44,6 +52,20 @@
           "progress": { "type": "number" },
           "done": { "type": "boolean" },
           "needsInput": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "update_usage",
+      "description": "Push AI account usage, email, plan & quota percentage to the notch",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent": { "type": "string" },
+          "email": { "type": "string" },
+          "plan": { "type": "string" },
+          "percentUsed": { "type": "number" },
+          "detail": { "type": "string" }
         }
       }
     }

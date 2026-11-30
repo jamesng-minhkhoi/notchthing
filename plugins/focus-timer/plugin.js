@@ -5,6 +5,13 @@ function formatMMSS(sec) {
   return String(m) + ":" + (s < 10 ? "0" + String(s) : String(s));
 }
 
+function formatETA(sec) {
+  const d = new Date(Date.now() + Math.max(0, Math.floor(sec)) * 1000);
+  const h = d.getHours();
+  const m = d.getMinutes();
+  return (h < 10 ? "0" + h : String(h)) + ":" + (m < 10 ? "0" + m : String(m));
+}
+
 definePlugin({
   initialState: {
     remainingSec: 1500,
@@ -23,13 +30,54 @@ definePlugin({
     };
   },
 
-  renderExpanded(state) {
+  renderCard(state) {
     const pct = state.totalSec > 0 ? Math.max(0, Math.min(1, state.remainingSec / state.totalSec)) : 1;
     return ui.vstack({ align: "center", spacing: 10 }, [
       ui.ring(pct, { label: formatMMSS(state.remainingSec), color: "amber", size: 68 }),
       ui.hstack({ align: "center", spacing: 6 }, [
         ui.button({ label: "+5m", style: "subtle", actionId: "add_5m" }),
         ui.button({ label: state.running ? "Pause" : "Start", style: "primary", actionId: "toggle" }),
+      ]),
+    ]);
+  },
+
+  renderExpanded(state) {
+    const pct = state.totalSec > 0 ? Math.max(0, Math.min(1, state.remainingSec / state.totalSec)) : 1;
+    const totalMins = Math.round((state.totalSec || 1500) / 60);
+    const etaText = (state.running ? "Running · Ends at " : "Ends at ") + formatETA(state.remainingSec);
+
+    return ui.vstack({ align: "leading", spacing: 12 }, [
+      ui.hstack({ align: "center", spacing: 12 }, [
+        ui.vstack({ align: "leading", spacing: 2 }, [
+          ui.hstack({ align: "center", spacing: 6 }, [
+            ui.badge(state.label || "Deep Work", { color: "amber", pulse: state.running }),
+          ]),
+          ui.text(formatMMSS(state.remainingSec), { size: "hero", color: "primary" }),
+          ui.text(etaText, { size: "xs", color: "amber" }),
+        ]),
+        ui.spacer(),
+        ui.hstack({ align: "center", spacing: 8 }, [
+          ui.button({ label: "+5", style: "orb", actionId: "add_5m" }),
+          ui.button({ label: "", icon: "arrow.counterclockwise", style: "orb", actionId: "reset" }),
+          ui.button({
+            label: "",
+            icon: state.running ? "pause.fill" : "play.fill",
+            style: state.running ? "orb_amber_solid" : "orb_amber",
+            actionId: "toggle",
+          }),
+        ]),
+      ]),
+      ui.vstack({ align: "leading", spacing: 4 }, [
+        ui.ruler(pct, { ticks: 41, color: "amber" }),
+        ui.hstack({ align: "center", spacing: 0 }, [
+          ui.button({ label: "15m", style: totalMins === 15 ? "text_active" : "text_muted", actionId: "preset_15" }),
+          ui.spacer(),
+          ui.button({ label: "25m", style: totalMins === 25 ? "text_active" : "text_muted", actionId: "preset_25" }),
+          ui.spacer(),
+          ui.button({ label: "45m", style: totalMins === 45 ? "text_active" : "text_muted", actionId: "preset_45" }),
+          ui.spacer(),
+          ui.button({ label: "60m", style: totalMins === 60 ? "text_active" : "text_muted", actionId: "preset_60" }),
+        ]),
       ]),
     ]);
   },
@@ -56,6 +104,13 @@ definePlugin({
       const next = ctx.state.remainingSec + 300;
       ctx.setState({ remainingSec: next, totalSec: Math.max(ctx.state.totalSec || 1500, next) });
     }
+    if (actionId === "reset") {
+      ctx.setState({ remainingSec: ctx.state.totalSec || 1500, running: false });
+    }
+    if (actionId === "preset_15") ctx.setState({ remainingSec: 900, totalSec: 900, running: false, label: "Quick Sprint" });
+    if (actionId === "preset_25") ctx.setState({ remainingSec: 1500, totalSec: 1500, running: false, label: "Deep Work" });
+    if (actionId === "preset_45") ctx.setState({ remainingSec: 2700, totalSec: 2700, running: false, label: "Flow State" });
+    if (actionId === "preset_60") ctx.setState({ remainingSec: 3600, totalSec: 3600, running: false, label: "Hour Block" });
   },
 
   onMCP(toolName, args, ctx) {

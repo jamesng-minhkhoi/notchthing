@@ -44,7 +44,7 @@ enum NotchSettingsDefaults {
     static let displayPlacement = "primary"
     static let pillAlignment = "center"
     static let hideInFullScreen = true
-    static let hideInScreenShare = true
+    static let hideInScreenShare = false
     static let hudGlowStyle = "obsidian"
     static let hudLayoutMode = "studio"
     static let statusSignalStyle = "calm"

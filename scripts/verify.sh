@@ -14,6 +14,7 @@ required_files=(
   "docs/ui-ontology.md"
   "docs/design-system.md"
   "docs/motion-system.md"
+  "docs/ui-ux-guidelines.md"
   "docs/wireframes.md"
   "docs/build-spec.md"
   "docs/implementation-plan.md"
@@ -54,6 +55,43 @@ if [[ -d "$MACOS_DIR/Sources" ]]; then
   # Ontology NEVER invariant: No CoreAudio Process Tap prompt in v1 launch path
   if grep -rn "AudioHardwareCreateProcessTap" "$MACOS_DIR/Sources/" >/dev/null 2>&1; then
     echo "FAIL [ONTOLOGY]: AudioHardwareCreateProcessTap is forbidden in v1 (causes OS capture prompt)."
+    exit 1
+  fi
+
+  # UI/UX Regression Harness (see docs/ui-ux-guidelines.md)
+  STYLE_FILE="$MACOS_DIR/Sources/NotchThing/Core/NotchStyleSettings.swift"
+  if [[ -f "$STYLE_FILE" ]] && grep -qE 'static let hideInScreenShare\s*=\s*true' "$STYLE_FILE"; then
+    echo "FAIL [UI-HARNESS]: hideInScreenShare must default to false (true hides HUD from macOS screenshots)."
+    exit 1
+  fi
+
+  TABBAR_FILE="$MACOS_DIR/Sources/NotchThing/Notch/NotchPluginViews.swift"
+  if [[ -f "$TABBAR_FILE" ]]; then
+    if grep -q 'ScrollView(.horizontal' "$TABBAR_FILE"; then
+      echo "FAIL [UI-HARNESS]: Do not use ScrollView(.horizontal) in NotchPluginViews.swift; use ViewThatFits + TouchBarDraggableStrip."
+      exit 1
+    fi
+    if ! grep -q 'Spacer(minLength: 186)' "$TABBAR_FILE"; then
+      echo "FAIL [UI-HARNESS]: Missing 186pt hardware camera dead-zone Spacer in NotchPluginViews.swift."
+      exit 1
+    fi
+  fi
+
+  STUDIO_FILE="$MACOS_DIR/Sources/NotchThing/Notch/NotchStudioWorkspaceView.swift"
+  if [[ -f "$STUDIO_FILE" ]]; then
+    if grep -q 'LazyVGrid' "$STUDIO_FILE"; then
+      echo "FAIL [UI-HARNESS]: LazyVGrid is forbidden inside borderless NSHostingView (AppKit SIGABRT)."
+      exit 1
+    fi
+    if ! grep -q '\.clipped()' "$STUDIO_FILE"; then
+      echo "FAIL [UI-HARNESS]: StudioOLEDCard must hard-clip height with .clipped() to prevent card overflow."
+      exit 1
+    fi
+  fi
+
+  HUD_FILE="$MACOS_DIR/Sources/NotchThing/Notch/NotchHUDView.swift"
+  if [[ -f "$HUD_FILE" ]] && ! grep -q 'hardwareNotchHeight' "$HUD_FILE"; then
+    echo "FAIL [UI-HARNESS]: NotchHUDView must reserve hardwareNotchHeight camera clearance."
     exit 1
   fi
 else

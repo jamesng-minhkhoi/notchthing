@@ -58,15 +58,24 @@ public struct NotchNodeRenderer: View {
             Spacer(minLength: minLength.map { CGFloat($0) })
 
         case let .text(value, size, weight, color, mono, lines):
+            let isNumeric = size == .hero || mono == true
             Text(value)
                 .font(resolvedFont(size: size, weight: weight, mono: mono ?? false))
                 .foregroundStyle(resolvedColor(color ?? .primary))
                 .lineLimit(lines)
+                .contentTransition(isNumeric && !MagnetiteMotion.reduceMotion ? .numericText(countsDown: true) : .identity)
+                .animation(isNumeric && !MagnetiteMotion.reduceMotion ? .snappy(duration: 0.28) : .none, value: value)
 
         case let .icon(sfSymbol, color, size):
-            Image(systemName: sfSymbol)
-                .font(.system(size: CGFloat(size ?? 13), weight: .medium))
-                .foregroundStyle(resolvedColor(color ?? .primary))
+            if sfSymbol.hasPrefix("brand:") {
+                NotchBrandGlyph(token: sfSymbol, tint: resolvedColor(color ?? .primary), size: CGFloat(size ?? 13))
+            } else if sfSymbol.hasPrefix("status:") {
+                NotchStatusGlyph(token: sfSymbol, tint: resolvedColor(color ?? .primary))
+            } else {
+                Image(systemName: sfSymbol)
+                    .font(.system(size: CGFloat(size ?? 13), weight: .medium))
+                    .foregroundStyle(resolvedColor(color ?? .primary))
+            }
 
         case let .image(src, size, radius):
             let dim = CGFloat(size ?? 36)
@@ -78,15 +87,21 @@ public struct NotchNodeRenderer: View {
             .frame(width: dim, height: dim)
             .clipShape(RoundedRectangle(cornerRadius: CGFloat(radius ?? 8), style: .continuous))
 
-        case let .badge(label, color, _):
+        case let .badge(label, color, pulse):
             HStack(spacing: 5) {
-                Circle()
-                    .fill(resolvedColor(color ?? .green))
-                    .frame(width: 6, height: 6)
+                if pulse == true {
+                    PulsingBadgeDot(color: resolvedColor(color ?? .green))
+                } else {
+                    Circle()
+                        .fill(resolvedColor(color ?? .green))
+                        .frame(width: 6, height: 6)
+                }
                 Text(label)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.9))
+                    .lineLimit(1)
             }
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(Color.white.opacity(0.08), in: Capsule())
@@ -112,6 +127,7 @@ public struct NotchNodeRenderer: View {
                     .trim(from: 0, to: clamped)
                     .stroke(resolvedColor(color ?? .amber), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.35), value: clamped)
                 if let label, !label.isEmpty {
                     Text(label)
                         .font(.system(size: max(11, dim * 0.21), weight: .semibold, design: .monospaced))
@@ -120,6 +136,13 @@ public struct NotchNodeRenderer: View {
                 }
             }
             .frame(width: dim, height: dim)
+
+        case let .ruler(value, ticks, color):
+            NotchPrecisionRuler(
+                value: value,
+                ticks: ticks ?? 41,
+                accent: resolvedColor(color ?? .amber)
+            )
 
         case let .slider(value, minVal, maxVal, actionId, color):
             let lo = minVal ?? 0
@@ -185,23 +208,24 @@ public struct NotchNodeRenderer: View {
             .frame(height: 12)
 
         case let .button(label, icon, style, actionId, payloadJSON):
-            Button {
-                onAction(actionId, payloadJSON)
-            } label: {
-                HStack(spacing: 4) {
-                    if let icon {
-                        Image(systemName: icon)
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    Text(label)
-                        .font(.system(size: 11.5, weight: .medium))
+            if style == "orb" || style == "orb_amber" || style == "orb_amber_solid" {
+                NotchOrbButton(
+                    label: label,
+                    icon: icon,
+                    style: style ?? "orb",
+                    amber: resolvedColor(.amber)
+                ) {
+                    onAction(actionId, payloadJSON)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .background(buttonBackground(style), in: Capsule())
-                .foregroundStyle(style == "primary" ? Color.black : Color.white)
+            } else {
+                Button {
+                    onAction(actionId, payloadJSON)
+                } label: {
+                    renderedButtonLabel(label: label, icon: icon, style: style)
+                }
+                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.95))
+                .focusEffectDisabled()
             }
-            .buttonStyle(.plain)
 
         case let .dropzone(label, _):
             HStack(spacing: 6) {
@@ -218,6 +242,39 @@ public struct NotchNodeRenderer: View {
                     .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .foregroundStyle(Color.white.opacity(0.24))
             )
+        }
+    }
+
+    @ViewBuilder
+    private func renderedButtonLabel(label: String, icon: String?, style: String?) -> some View {
+        let amber = resolvedColor(.amber)
+        switch style {
+        case "text_active", "text_muted":
+            let active = style == "text_active"
+            VStack(spacing: 3) {
+                Text(label)
+                    .font(.system(size: 10.5, weight: active ? .bold : .medium))
+                    .foregroundStyle(active ? amber : Color.white.opacity(0.38))
+                Capsule(style: .continuous)
+                    .fill(amber)
+                    .frame(width: active ? 16 : 0, height: 2)
+                    .shadow(color: active ? amber.opacity(0.75) : .clear, radius: 4)
+                    .opacity(active ? 1 : 0)
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .animation(MagnetiteMotion.morph, value: active)
+        default:
+            HStack(spacing: 4) {
+                if let icon {
+                    Image(systemName: icon).font(.system(size: 11, weight: .medium))
+                }
+                Text(label).font(.system(size: 11.5, weight: .medium))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(buttonBackground(style), in: Capsule())
+            .foregroundStyle(style == "primary" ? Color.black : Color.white)
         }
     }
 
@@ -246,12 +303,16 @@ public struct NotchNodeRenderer: View {
     }
 
     private func resolvedFont(size: NotchTextSize?, weight: String?, mono: Bool) -> Font {
+        if size == .hero {
+            return .system(size: 44, weight: .semibold, design: .rounded).monospacedDigit()
+        }
         let pt: CGFloat = switch size {
         case .xs: 11
         case .sm: 12.5
         case .md, .none: 14
         case .lg: 18
         case .xl: 26
+        case .hero: 44
         }
         let w: Font.Weight = switch weight {
         case "semibold": .semibold

@@ -1,0 +1,104 @@
+import CoreGraphics
+import SwiftUI
+import Testing
+@testable import NotchThing
+
+@Suite("NotchUIContracts")
+struct NotchUIContractTests {
+    @Test("Screenshot capture default: hideInScreenShare must default to false")
+    func hideInScreenShareDefaultsToFalse() {
+        #expect(NotchSettingsDefaults.hideInScreenShare == false)
+    }
+
+    @Test("NotchMorphMetrics resolves Collapsed Notch, Floating Pill, Dedicated View, and Overview accurately")
+    func morphMetricsAcrossAllFourStates() {
+        let collapsedNotch = NotchMorphMetrics.resolve(
+            isExpanded: false,
+            isStudioOverview: false,
+            useNotchStyle: true,
+            hasHardwareNotch: true,
+            hardwareNotchHeight: 34,
+            isAdPlaying: false,
+            collapsedWidth: 220,
+            collapsedHeight: 30,
+            expandedWidth: 432,
+            cornerRadius: 12,
+            pillTopOffset: 10
+        )
+        #expect(collapsedNotch.topEarRadius == 7)
+        #expect(collapsedNotch.topCornerRadius == 0)
+        #expect(collapsedNotch.topOffset == 0)
+        #expect(collapsedNotch.targetHeight == 34)
+        #expect(collapsedNotch.closeTopStroke == false)
+
+        let floatingPill = NotchMorphMetrics.resolve(
+            isExpanded: false,
+            isStudioOverview: false,
+            useNotchStyle: false,
+            hasHardwareNotch: false,
+            hardwareNotchHeight: 32,
+            isAdPlaying: false,
+            collapsedWidth: 220,
+            collapsedHeight: 30,
+            expandedWidth: 432,
+            cornerRadius: 12,
+            pillTopOffset: 10
+        )
+        #expect(floatingPill.topEarRadius == 0)
+        #expect(floatingPill.topCornerRadius > 0)
+        #expect(floatingPill.bottomRadius == floatingPill.topCornerRadius)
+        #expect(floatingPill.topOffset == 10)
+        #expect(floatingPill.targetWidth == 220)
+        #expect(floatingPill.closeTopStroke == true)
+
+        let dedicated = NotchMorphMetrics.resolve(
+            isExpanded: true,
+            isStudioOverview: false,
+            useNotchStyle: true,
+            hasHardwareNotch: true,
+            hardwareNotchHeight: 34,
+            isAdPlaying: false,
+            collapsedWidth: 220,
+            collapsedHeight: 30,
+            expandedWidth: 432,
+            cornerRadius: 12,
+            pillTopOffset: 10
+        )
+        #expect(dedicated.topEarRadius == 11)
+        #expect(dedicated.topCornerRadius == 0)
+        #expect(dedicated.bottomRadius == MagnetiteRadius.hud)
+        #expect(dedicated.targetWidth == 454)
+        #expect(dedicated.topOffset == 0)
+
+        let overview = NotchMorphMetrics.resolve(
+            isExpanded: true,
+            isStudioOverview: true,
+            useNotchStyle: true,
+            hasHardwareNotch: true,
+            hardwareNotchHeight: 34,
+            isAdPlaying: false,
+            collapsedWidth: 220,
+            collapsedHeight: 30,
+            expandedWidth: 432,
+            cornerRadius: 12,
+            pillTopOffset: 10
+        )
+        #expect(overview.targetWidth == 744)
+        #expect(overview.topEarRadius == 11)
+        #expect(overview.topOffset == 0)
+    }
+
+    @Test("NotchMorphShape produces valid continuous paths across Notch, Mid-Morph, and Pill states")
+    func morphShapeProducesValidPaths() {
+        let rect = CGRect(x: 0, y: 0, width: 240, height: 34)
+        let notchPath = NotchMorphShape(topEarRadius: 7, topCornerRadius: 0, bottomRadius: 12).path(in: rect)
+        let midPath = NotchMorphShape(topEarRadius: 3.5, topCornerRadius: 7.5, bottomRadius: 13.5).path(in: rect)
+        let pillPath = NotchMorphShape(topEarRadius: 0, topCornerRadius: 15, bottomRadius: 15).path(in: rect)
+
+        #expect(!notchPath.isEmpty)
+        #expect(!midPath.isEmpty)
+        #expect(!pillPath.isEmpty)
+        #expect(notchPath.boundingRect.width > 200)
+        #expect(pillPath.boundingRect.height >= 33)
+    }
+}

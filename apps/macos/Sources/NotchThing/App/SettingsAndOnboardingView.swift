@@ -2,12 +2,12 @@ import ServiceManagement
 import SwiftUI
 
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case appearance = "Interface"
-    case plugins = "Plugins"
-    case localMCP = "Local MCP"
+    case appearance = "Appearance"
+    case plugins = "Notch Apps"
     case behavior = "Behavior"
-    case display = "Display"
-    case backup = "Library"
+    case display = "Displays"
+    case backup = "Music Library"
+    case localMCP = "Advanced"
 
     var id: String { rawValue }
 

@@ -161,3 +161,23 @@ so my curated music stash stays organized and portable.
 | Should Spotify v1 strictly require Spotify Desktop app, or also support Web Playback SDK (Premium OAuth)? | Start with Spotify Desktop bridge + oEmbed `30s` fallback; Web Playback SDK in v1.1 | `inferred` | Founder | Pre-beta | Spike + feedback from first 20 beta testers |
 | Product name, domain, bundle ID, MoR/licensing provider (Lemon Squeezy vs Paddle), and exact Pro price (`$12/$15/$19`)? | TBD | `unverified` | Founder | Pre-alpha / before notarization | Founder business & naming lock |
 | Audio visualizer architecture (`AVAudioEngine` FFT + simulated streaming vs CoreAudio Process Tap)? | **Resolved:** Hybrid (`AVAudioEngine` FFT + reactive streaming, zero OS prompts) | `verified` (spec) | Founder | Locked (`build-spec.md`) | — |
+
+---
+
+## Plugin Workspace Navigation, Touch Bar Control Strip & Overflow Pagination (v2.3.1+)
+
+*(Locked product requirement — approved 2026-12-01.)*
+
+1. **Split Top Navigator & Physical Camera Safe Zones:**
+   - **Left wing:** `⊞ Overview` toggle button (shows `⊞ Overview` when active, shrinks to `⊞` icon-only when a dedicated plugin view is active).
+   - **Center camera dead zone:** In wide Overview (`744pt`) on hardware-notch Macs, reserve a hard `186pt` center dead zone so navigator controls never collide with the physical MacBook Pro camera cutout. In narrow dedicated views (`460pt`), reserve `max(34, hardwareNotchHeight + 2)` top clearance so the navigator sits cleanly below the camera.
+   - **Right wing:** Shrink-wrapped, right-aligned plugin pill container flush against the `+` Plugin Store button. Inactive plugins render as **compact icons only** (with native hover tooltips); the **active** plugin smoothly expands to show **Icon + Title**.
+2. **MacBook Touch Bar Control Strip Overflow (`> 5` installed plugins):**
+   - When total navigator tabs exceed `5`, the right-aligned pill container caps its compact view at `4` icons plus a **left chevron button (`‹`)** on its left edge (`[ ‹  icon1  icon2  icon3  icon4 ] (+)`) — preserving the `186pt` camera safe zone.
+   - Clicking `‹` expands the **current navigator row itself** leftward (tucking `⊞ Overview` aside and automatically applying `34pt` camera clearance on hardware-notch Macs), shrink-wrapping flush right when all plugins fit and expanding to full width with 1:1 click-and-drag + edge fade masks only when plugins overflow the row.
+   - Users can **drag horizontally** across the overflowing Touch Bar strip to browse the full plugin list, select any plugin (which auto-collapses the strip), or click **`›`** on the left edge to collapse back to the compact control strip.
+3. **Overview 4-Column Card Pagination (`> 4` total cards):**
+   - Every Overview column is hard-clamped to uniform `172pt` height with clean clipping and vertical scroll fallback for tall plugin lists (e.g., 6+ live AI Agent sessions).
+   - When total Overview cards exceed `4`, cards paginate into pages of `4` with **horizontal drag/swipe gesture navigation** (with elastic edge resistance and refined magnetic spring snap) plus a compact **`‹  • ◦  ›` pagination bar** (auto-hidden when `<= 4` cards).
+4. **Unified Morph Motion (Refined Magnetic):**
+   - Expanding, collapsing, and switching between Notch and Floating Pill must animate a single continuous silhouette (`NotchMorphShape`, `response: 0.38, dampingFraction: 0.84` expand/morph; `response: 0.34, dampingFraction: 0.88` collapse), automatically degrading to `.easeOut` when macOS Reduce Motion is enabled.

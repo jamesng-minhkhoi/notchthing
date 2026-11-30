@@ -42,71 +42,189 @@ enum NotchAuraStyle {
     }
 }
 
-/// NotchOwl-style compact top pill switcher supporting Adaptive (Overview + Tabs), Single Tab, and Bento modes.
+/// NotchOwl-style split top navigator with MacBook Touch Bar Control Strip overflow & hardware camera safe-zone awareness.
 struct NotchPluginTabBar: View {
     static let overviewTabId = "__notchthing_overview__"
+    private static let overflowThreshold = 5
+    private static let compactIconLimit = 4
+
     let pluginRuntime: PluginRuntimeCoordinator
+    let isWideOverview: Bool
+    let hasHardwareNotch: Bool
+    @Binding var isExpandedStrip: Bool
     let onOpenPluginStore: () -> Void
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
-    @Namespace private var tabNS
+
+    private struct TabItem: Identifiable {
+        let id: String
+        let icon: String
+        let title: String
+    }
+
+    private var allTabs: [TabItem] {
+        var items: [TabItem] = []
+        if pluginRuntime.musicEnabled {
+            items.append(TabItem(id: PluginRuntimeCoordinator.musicPluginId, icon: "music.note", title: "Music"))
+        }
+        items.append(contentsOf: pluginRuntime.host.manifests.map { TabItem(id: $0.id, icon: $0.icon, title: $0.shortName) })
+        return items
+    }
+
+    private var hasOverflow: Bool { allTabs.count > Self.overflowThreshold }
+    private var stripExpanded: Bool { hasOverflow && isExpandedStrip }
+    private var showOverviewButton: Bool { hudLayoutMode != "single" && allTabs.count >= 2 }
 
     var body: some View {
-        if hudLayoutMode != "bento" {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    if hudLayoutMode == "adaptive", pluginRuntime.host.manifests.count >= 2 {
-                        tabButton(id: Self.overviewTabId, icon: "square.grid.2x2", title: "Overview")
+        HStack(spacing: 8) {
+            if showOverviewButton && !stripExpanded {
+                overviewButton
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+            if stripExpanded {
+                Spacer(minLength: 0)
+            } else if isWideOverview && hasHardwareNotch {
+                Spacer(minLength: 186)
+            } else {
+                Spacer(minLength: 12)
+            }
+            HStack(spacing: 6) {
+                HStack(spacing: 2) {
+                    if hasOverflow {
+                        chevronToggleButton
                     }
-                    if pluginRuntime.musicEnabled {
-                        tabButton(id: PluginRuntimeCoordinator.musicPluginId, icon: "music.note", title: "Music")
+                    if stripExpanded {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 2) { expandedTabPills(isDragging: false) }
+                            TouchBarDraggableStrip { isDragging in expandedTabPills(isDragging: isDragging) }
+                        }
+                    } else if hasOverflow {
+                        TouchBarDraggableStrip { isDragging in
+                            compactTabPills(isDragging: isDragging)
+                        }
+                        .frame(width: 184)
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 2) { compactTabPills(isDragging: false) }
+                            TouchBarDraggableStrip { isDragging in compactTabPills(isDragging: isDragging) }
+                        }
                     }
-                    ForEach(pluginRuntime.host.manifests) { manifest in
-                        tabButton(id: manifest.id, icon: manifest.icon, title: manifest.shortName)
-                    }
-                    Button(action: onOpenPluginStore) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(MagnetiteColor.textMuted)
-                            .frame(width: 22, height: 22)
-                            .background(Color.white.opacity(0.06), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .focusEffectDisabled()
-                    .help("Browse NotchThing Plugins")
+                }
+                .padding(2)
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.white.opacity(stripExpanded ? 0.12 : 0.08))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(Color.white.opacity(stripExpanded ? 0.18 : 0.09), lineWidth: 0.5)
+                )
+
+                Button(action: onOpenPluginStore) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .frame(width: 22, height: 22)
+                        .background(Color.white.opacity(0.08), in: Circle())
+                }
+                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.94))
+                .focusEffectDisabled()
+                .help("Browse NotchThing Plugins")
+            }
+        }
+        .frame(height: 28)
+        .padding(.bottom, 6)
+        .animation(MagnetiteMotion.morph, value: pluginRuntime.activeTabId)
+        .animation(MagnetiteMotion.morph, value: stripExpanded)
+    }
+
+    private var chevronToggleButton: some View {
+        Button {
+            withAnimation(MagnetiteMotion.morph) {
+                isExpandedStrip.toggle()
+            }
+        } label: {
+            Image(systemName: stripExpanded ? "chevron.right" : "chevron.left")
+                .font(.system(size: 9.5, weight: .bold))
+                .foregroundStyle(stripExpanded ? Color.white : MagnetiteColor.textSecondary)
+                .frame(width: 20, height: 22)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.white.opacity(stripExpanded ? 0.18 : 0.08))
+                )
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.92))
+        .focusEffectDisabled()
+        .help(stripExpanded ? "Collapse Plugin Strip" : "Expand All Plugins")
+    }
+
+    @ViewBuilder
+    private func compactTabPills(isDragging: Bool) -> some View {
+        ForEach(allTabs) { item in
+            let isActive = pluginRuntime.activeTabId == item.id
+            TouchBarDraggableTabPill(
+                icon: item.icon,
+                title: item.title,
+                isActive: isActive,
+                showTitle: isActive,
+                isDragging: isDragging
+            ) {
+                withAnimation(MagnetiteMotion.morph) {
+                    pluginRuntime.activeTabId = item.id
                 }
             }
-            .padding(.bottom, 4)
         }
     }
 
-    private func tabButton(id: String, icon: String, title: String) -> some View {
-        let isActive = pluginRuntime.activeTabId == id
-        return Button {
-            withAnimation(MagnetiteMotion.subviewSlide) {
-                pluginRuntime.activeTabId = id
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .medium))
-                Text(title)
-                    .font(.system(size: 11, weight: isActive ? .semibold : .medium))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isActive ? Color.white : MagnetiteColor.textSecondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background {
-                if isActive {
-                    Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.14))
-                        .matchedGeometryEffect(id: "notchPluginPill", in: tabNS)
+    @ViewBuilder
+    private func expandedTabPills(isDragging: Bool) -> some View {
+        ForEach(allTabs) { item in
+            TouchBarDraggableTabPill(
+                icon: item.icon,
+                title: item.title,
+                isActive: pluginRuntime.activeTabId == item.id,
+                isDragging: isDragging
+            ) {
+                withAnimation(MagnetiteMotion.morph) {
+                    pluginRuntime.activeTabId = item.id
+                    isExpandedStrip = false
                 }
             }
-            .contentShape(Capsule())
         }
-        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
+    }
+
+    private var overviewButton: some View {
+        let isActive = pluginRuntime.activeTabId == Self.overviewTabId
+        return Button {
+            withAnimation(MagnetiteMotion.morph) {
+                pluginRuntime.activeTabId = Self.overviewTabId
+            }
+        } label: {
+            HStack(spacing: isActive ? 5 : 0) {
+                Image(systemName: "square.grid.2x2")
+                    .font(.system(size: 10, weight: .semibold))
+                if isActive {
+                    Text("Overview")
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .transition(.opacity.combined(with: .scale(scale: 0.88, anchor: .leading)))
+                }
+            }
+            .foregroundStyle(isActive ? Color.white : MagnetiteColor.textSecondary)
+            .padding(.horizontal, isActive ? 10 : 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(Color.white.opacity(isActive ? 0.18 : 0.08))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(Color.white.opacity(isActive ? 0.20 : 0.09), lineWidth: 0.5)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
         .focusEffectDisabled()
+        .help("Overview")
     }
 }
 
@@ -254,6 +372,9 @@ struct NotchActivePluginStage: View {
                     actionId: actionId,
                     payloadJSON: payloadJSON
                 )
+                if actionId == "refresh_usage" {
+                    Task { await pluginRuntime.refreshUsageNow(force: true) }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)

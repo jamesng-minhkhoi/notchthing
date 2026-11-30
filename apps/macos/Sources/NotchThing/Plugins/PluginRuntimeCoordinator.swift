@@ -10,7 +10,7 @@ public final class PluginRuntimeCoordinator {
     public let mcpServer: LocalMCPServer
     public let fileShelf = FileShelfStore()
     public var musicEnabled: Bool
-    public var activeTabId: String = PluginRuntimeCoordinator.musicPluginId
+    public var activeTabId: String = "__notchthing_overview__"
     public var mcpEnabled: Bool {
         didSet {
             UserDefaults.standard.set(mcpEnabled, forKey: "nt.mcpEnabled")
@@ -26,11 +26,18 @@ public final class PluginRuntimeCoordinator {
     private var devWatcher: PluginDevWatcher?
     private var shortcutManager: GlobalShortcutManager?
     private var processMonitorTask: Task<Void, Never>?
+    private var usageMonitorTask: Task<Void, Never>?
+    private var lastUsageSignature: String = ""
     private let processProvider: any ProcessSnapshotProvider
+    private let usageProvider: any AccountUsageProvider
     private var tickTimer: Timer?
 
-    public init(processProvider: any ProcessSnapshotProvider = SystemProcessSnapshotProvider()) {
+    public init(
+        processProvider: any ProcessSnapshotProvider = SystemProcessSnapshotProvider(),
+        usageProvider: any AccountUsageProvider = LocalCLIUsageScanner()
+    ) {
         self.processProvider = processProvider
+        self.usageProvider = usageProvider
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let root = appSupport.appendingPathComponent("NotchThing")
@@ -81,6 +88,7 @@ public final class PluginRuntimeCoordinator {
         }
         startTickLoop()
         startProcessMonitorLoop()
+        startUsageMonitorLoop()
         observeSystemSleepWake()
         Task { await refreshRegistry() }
     }
@@ -109,6 +117,28 @@ public final class PluginRuntimeCoordinator {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
+    }
+
+    private func startUsageMonitorLoop() {
+        usageMonitorTask?.cancel()
+        usageMonitorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { break }
+                await self.refreshUsageNow(force: false)
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+    }
+
+    public func refreshUsageNow(force: Bool = true) async {
+        let accounts = await usageProvider.scanLocalAccounts()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(accounts),
+              let json = String(data: data, encoding: .utf8) else { return }
+        if !force && json == lastUsageSignature { return }
+        lastUsageSignature = json
+        _ = host.broadcastSystemEvent(name: "usage", payloadJSON: json)
     }
 
     public func reloadDevPlugins() {

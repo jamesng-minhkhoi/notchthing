@@ -2,12 +2,12 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-private struct OnboardingPluginChoice: Identifiable {
+private struct OnboardingAppChoice: Identifiable {
     let id: String
     let title: String
     let subtitle: String
     let icon: String
-    let isCore: Bool
+    let tint: Color
 }
 
 struct OnboardingView: View {
@@ -15,50 +15,227 @@ struct OnboardingView: View {
     let onTrySample: (URL) -> Void
     let onFinish: () -> Void
 
+    @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
+    @State private var step = 0
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
-    private let choices: [OnboardingPluginChoice] = [
-        OnboardingPluginChoice(id: PluginRuntimeCoordinator.musicPluginId, title: "Music Stash", subtitle: "Drop YouTube, Spotify & local audio", icon: "music.note", isCore: false),
-        OnboardingPluginChoice(id: "com.notchthing.focus-timer", title: "Focus Timer", subtitle: "Pomodoro countdown beside the notch", icon: "timer", isCore: false),
-        OnboardingPluginChoice(id: "com.notchthing.file-shelf", title: "File Shelf", subtitle: "Stash & drag files out anywhere", icon: "tray.and.arrow.down", isCore: false),
-        OnboardingPluginChoice(id: "com.notchthing.agent-monitor", title: "AI Agent Monitor", subtitle: "Live Claude / Codex status via MCP", icon: "sparkles", isCore: false)
+    private let choices: [OnboardingAppChoice] = [
+        OnboardingAppChoice(
+            id: PluginRuntimeCoordinator.musicPluginId,
+            title: "Music",
+            subtitle: "Play, pause & skip right from your notch",
+            icon: "music.note",
+            tint: Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
+        ),
+        OnboardingAppChoice(
+            id: "com.notchthing.focus-timer",
+            title: "Focus Timer",
+            subtitle: "Apple Watch-style timer for deep work",
+            icon: "timer",
+            tint: Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+        ),
+        OnboardingAppChoice(
+            id: "com.notchthing.file-shelf",
+            title: "File Shelf",
+            subtitle: "Drop files here to keep them handy",
+            icon: "tray.and.arrow.down",
+            tint: Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255)
+        ),
+        OnboardingAppChoice(
+            id: "com.notchthing.agent-monitor",
+            title: "AI Assistants",
+            subtitle: "Live status when Claude, Codex or OpenCode runs",
+            icon: "sparkles",
+            tint: Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
+        )
     ]
 
-    private var activeCount: Int {
-        choices.filter { pluginRuntime.isPluginEnabled($0.id) }.count
+    private var activeChoices: [OnboardingAppChoice] {
+        choices.filter { pluginRuntime.isPluginEnabled($0.id) }
     }
 
     var body: some View {
         HStack(spacing: 0) {
-            leftChooser
+            leftStepper
             rightPreview
         }
-        .frame(width: 680, height: 440)
+        .frame(width: 720, height: 470)
         .background(Color(red: 14 / 255, green: 14 / 255, blue: 19 / 255))
         .ignoresSafeArea(.container, edges: .top)
         .preferredColorScheme(.dark)
         .focusEffectDisabled()
     }
 
-    private var leftChooser: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Pick what lives in your notch")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(MagnetiteColor.textPrimary)
-                Text("Disabled plugins use 0% CPU. You can add more anytime from the open registry.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
-            }
-
-            VStack(spacing: 8) {
-                ForEach(choices) { item in
-                    pluginToggleRow(item)
+    private var leftStepper: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { idx in
+                    Capsule(style: .continuous)
+                        .fill(idx == step ? Color.white : (idx < step ? MagnetiteColor.equalizerGreen : Color.white.opacity(0.20)))
+                        .frame(width: idx == step ? 20 : 6, height: 6)
+                        .onTapGesture { withAnimation(MagnetiteMotion.morph) { step = idx } }
                 }
             }
+            .padding(.bottom, 14)
 
+            Text(stepTitle)
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(MagnetiteColor.textPrimary)
+                .padding(.bottom, 4)
+
+            Text(stepSubtitle)
+                .font(.system(size: 12))
+                .foregroundStyle(MagnetiteColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 16)
+
+            Group {
+                if step == 0 {
+                    appsStepContent
+                } else if step == 1 {
+                    styleStepContent
+                } else {
+                    gesturesStepContent
+                }
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+
+            Spacer(minLength: 10)
+
+            HStack(spacing: 10) {
+                if step > 0 {
+                    SoftPillButton(title: "Back") {
+                        withAnimation(MagnetiteMotion.morph) { step -= 1 }
+                    }
+                    .focusEffectDisabled()
+                }
+                PrimaryPillButton(title: step < 2 ? "Continue →" : "Start Using NotchThing →") {
+                    if step < 2 {
+                        withAnimation(MagnetiteMotion.morph) { step += 1 }
+                    } else {
+                        onFinish()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .focusEffectDisabled()
+            }
+        }
+        .padding(.top, 44)
+        .padding(.horizontal, 26)
+        .padding(.bottom, 22)
+        .frame(width: 368)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Color.white.opacity(0.07)).frame(width: 0.75)
+        }
+        .animation(MagnetiteMotion.morph, value: step)
+    }
+
+    private var stepTitle: String {
+        switch step {
+        case 0: return "Pick your Notch Apps"
+        case 1: return "Choose your style"
+        default: return "Three ways to use it"
+        }
+    }
+
+    private var stepSubtitle: String {
+        switch step {
+        case 0: return "Choose what lives at the top of your screen. You can turn apps on or off anytime in Settings."
+        case 1: return "Match your MacBook camera notch, or float a clean pill below the menu bar."
+        default: return "Everything responds to quick hover, tap, or drag gestures."
+        }
+    }
+
+    private var appsStepContent: some View {
+        VStack(spacing: 8) {
+            ForEach(choices) { item in
+                let isOn = pluginRuntime.isPluginEnabled(item.id)
+                Button {
+                    withAnimation(MagnetiteMotion.morph) {
+                        pluginRuntime.setPluginEnabled(item.id, enabled: !isOn)
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.icon)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(isOn ? item.tint : MagnetiteColor.textMuted)
+                            .frame(width: 28, height: 28)
+                            .background(item.tint.opacity(isOn ? 0.16 : 0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(MagnetiteColor.textPrimary)
+                            Text(item.subtitle).font(.system(size: 10.5)).foregroundStyle(MagnetiteColor.textMuted).lineLimit(1)
+                        }
+                        Spacer()
+                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 15))
+                            .foregroundStyle(isOn ? MagnetiteColor.equalizerGreen : Color.white.opacity(0.22))
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(isOn ? 0.08 : 0.035), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(isOn ? 0.18 : 0.06), lineWidth: 0.75))
+                    .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                }
+                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
+                .focusEffectDisabled()
+            }
+        }
+    }
+
+    private var styleStepContent: some View {
+        VStack(spacing: 10) {
+            styleChoiceCard(
+                id: "auto",
+                title: "Notch (Recommended)",
+                subtitle: "Blends seamlessly into your MacBook camera bezel and expands smoothly when hovered.",
+                selected: notchStyle != "pill"
+            )
+            styleChoiceCard(
+                id: "pill",
+                title: "Floating Pill",
+                subtitle: "Floats cleanly below the menu bar — great for external monitors or non-notch Macs.",
+                selected: notchStyle == "pill"
+            )
+        }
+    }
+
+    private func styleChoiceCard(id: String, title: String, subtitle: String, selected: Bool) -> some View {
+        Button {
+            withAnimation(MagnetiteMotion.morph) {
+                notchStyle = id
+                NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(MagnetiteColor.textPrimary)
+                    Spacer()
+                    if selected {
+                        Text("Selected").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(MagnetiteColor.equalizerGreen)
+                    }
+                }
+                Text(subtitle)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(selected ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(selected ? Color.white : Color.white.opacity(0.08), lineWidth: selected ? 1 : 0.75))
+            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
+        .focusEffectDisabled()
+    }
+
+    private var gesturesStepContent: some View {
+        VStack(spacing: 8) {
+            gestureTip(icon: "hand.point.up.left.fill", title: "Hover or press ⌥N", detail: "Opens your Overview workspace from any app.")
+            gestureTip(icon: "arrow.left.and.right", title: "Tap or drag the top strip", detail: "Switch apps, or click ‹ to expand the full strip.")
+            gestureTip(icon: "tray.and.arrow.down.fill", title: "Drop files or links on the notch", detail: "Audio plays in Music; files & PDFs stash into File Shelf.")
             HStack {
-                Text("Launch at login")
+                Text("Start NotchThing at login")
                     .font(.system(size: 12))
                     .foregroundStyle(MagnetiteColor.textSecondary)
                 Spacer()
@@ -70,116 +247,76 @@ struct OnboardingView: View {
                         if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
                     }
             }
-            .padding(.top, 2)
-
-            Spacer()
-
-            PrimaryPillButton(title: "Start Using NotchThing →") {
-                onFinish()
-            }
-            .frame(maxWidth: .infinity)
-            .focusEffectDisabled()
-        }
-        .padding(.top, 42)
-        .padding(.horizontal, 24)
-        .padding(.bottom, 22)
-        .frame(width: 356)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Color.white.opacity(0.07)).frame(width: 0.75)
+            .padding(.top, 6)
         }
     }
 
-    private func pluginToggleRow(_ item: OnboardingPluginChoice) -> some View {
-        let isOn = pluginRuntime.isPluginEnabled(item.id)
-        return Button {
-            guard !item.isCore else { return }
-            withAnimation(MagnetiteMotion.subviewSlide) {
-                pluginRuntime.setPluginEnabled(item.id, enabled: !isOn)
+    private func gestureTip(icon: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(MagnetiteColor.textPrimary)
+                Text(detail).font(.system(size: 10.5)).foregroundStyle(MagnetiteColor.textMuted).fixedSize(horizontal: false, vertical: true)
             }
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: item.icon)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(isOn ? Color.white : MagnetiteColor.textMuted)
-                    .frame(width: 26, height: 26)
-                    .background(Color.white.opacity(isOn ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.title)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                    Text(item.subtitle)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(MagnetiteColor.textMuted)
-                }
-
-                Spacer()
-
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 15))
-                    .foregroundStyle(isOn ? MagnetiteColor.equalizerGreen : Color.white.opacity(0.22))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(Color.white.opacity(isOn ? 0.08 : 0.035))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .strokeBorder(Color.white.opacity(isOn ? 0.18 : 0.06), lineWidth: 0.75)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            Spacer(minLength: 0)
         }
-        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
-        .focusEffectDisabled()
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 0.5))
     }
 
     private var rightPreview: some View {
-        VStack(spacing: 16) {
+        let isPillPreview = step == 1 && notchStyle == "pill"
+        let isCollapsedPreview = step == 1
+        let morph = NotchMorphShape(
+            topEarRadius: isPillPreview ? 0 : 8,
+            topCornerRadius: isPillPreview ? 14 : 0,
+            bottomRadius: isPillPreview ? 14 : (isCollapsedPreview ? 12 : 16)
+        )
+
+        return VStack(spacing: 16) {
             ZStack(alignment: .top) {
                 LinearGradient(
                     colors: [
-                        Color(red: 39 / 255, green: 53 / 255, blue: 73 / 255),
-                        Color(red: 84 / 255, green: 102 / 255, blue: 122 / 255),
-                        Color(red: 184 / 255, green: 156 / 255, blue: 134 / 255)
+                        Color(red: 37 / 255, green: 52 / 255, blue: 75 / 255),
+                        Color(red: 77 / 255, green: 98 / 255, blue: 122 / 255),
+                        Color(red: 168 / 255, green: 143 / 255, blue: 122 / 255)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                .frame(height: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .frame(height: 226)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
-                VStack(spacing: 8) {
-                    HStack(spacing: 4) {
-                        ForEach(choices.filter { pluginRuntime.isPluginEnabled($0.id) }) { item in
-                            Image(systemName: item.icon)
-                                .font(.system(size: 9.5, weight: .medium))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3.5)
-                                .background(Color.white.opacity(0.14), in: Capsule())
-                        }
+                Group {
+                    if isCollapsedPreview {
+                        miniCollapsedPreview(isPill: isPillPreview)
+                    } else {
+                        miniOverviewPreview
                     }
-                    Text("\(activeCount) active · Smart Priority")
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(MagnetiteColor.textMuted)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 12)
-                .background(Color(red: 5 / 255, green: 5 / 255, blue: 7 / 255))
-                .clipShape(NotchEarShape(topEarRadius: 8, bottomRadius: 15))
-                .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+                .background(Color(red: 4 / 255, green: 4 / 255, blue: 6 / 255))
+                .clipShape(morph)
+                .overlay(morph.stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+                .padding(.top, isPillPreview ? 12 : 0)
+                .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
+                .animation(MagnetiteMotion.morph, value: step)
+                .animation(MagnetiteMotion.morph, value: notchStyle)
             }
 
             VStack(spacing: 8) {
-                Text("Hover your MacBook notch anytime or press ⌘K")
+                Text(rightCaption)
                     .font(.system(size: 11.5))
                     .foregroundStyle(MagnetiteColor.textSecondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                if let sampleURL = URL(string: "https://www.youtube.com/watch?v=HjdwKU5z8zk") {
+                if step == 2, let sampleURL = URL(string: "https://www.youtube.com/watch?v=HjdwKU5z8zk") {
                     SoftPillButton(title: "Try a Sample Track") {
                         onTrySample(sampleURL)
                     }
@@ -187,15 +324,83 @@ struct OnboardingView: View {
                 }
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(red: 10 / 255, green: 10 / 255, blue: 14 / 255))
+        .background(Color(red: 9 / 255, green: 9 / 255, blue: 13 / 255))
+    }
+
+    private func miniCollapsedPreview(isPill: Bool) -> some View {
+        HStack {
+            Image(systemName: "music.note").font(.system(size: 10, weight: .bold)).foregroundStyle(MagnetiteColor.equalizerGreen)
+            Spacer()
+            Text(isPill ? "Floating Pill" : "Hugs Notch").font(.system(size: 9.5, weight: .medium)).foregroundStyle(Color.white.opacity(0.7))
+            Spacer()
+            Text("25:00").font(.system(size: 9.5, weight: .semibold, design: .monospaced)).foregroundStyle(Color(red: 1, green: 159 / 255, blue: 10 / 255))
+        }
+        .padding(.horizontal, 12)
+        .frame(width: 174, height: 28)
+    }
+
+    private var miniOverviewPreview: some View {
+        let previewCards = Array(activeChoices.prefix(3))
+        return VStack(spacing: 8) {
+            HStack {
+                Text("⊞ Overview")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2.5)
+                    .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 5))
+                Spacer()
+                HStack(spacing: 5) {
+                    ForEach(activeChoices) { item in
+                        Image(systemName: item.icon)
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.75))
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2.5)
+                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
+            }
+            HStack(spacing: 5) {
+                ForEach(previewCards) { item in
+                    let shortTitle = item.title.components(separatedBy: " ").first ?? item.title
+                    VStack(alignment: .leading) {
+                        Image(systemName: item.icon)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(item.tint)
+                        Spacer()
+                        Text(shortTitle)
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .padding(7)
+                    .frame(maxWidth: .infinity, minHeight: 62, maxHeight: 62, alignment: .topLeading)
+                    .background(Color(red: 14 / 255, green: 14 / 255, blue: 18 / 255), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 0.5))
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .frame(width: 282)
+    }
+
+    private var rightCaption: String {
+        switch step {
+        case 0: return "\(activeChoices.count) apps ready in your Overview & quick-switch strip."
+        case 1: return notchStyle == "pill"
+            ? "Floats gently below your menu bar — snaps up smoothly when expanded."
+            : "Anchored cleanly to your top bezel — morphs smoothly when hovered or via ⌥N."
+        default: return "Customize left & right notch slots anytime in Settings → Notch Apps."
+        }
     }
 }
 
 final class OnboardingWindowController {
     private var window: NSWindow?
-    private let seenKey = "nt.onboardingV2Seen"
+    private let seenKey = "nt.onboardingV3Seen"
 
     var shouldShowOnLaunch: Bool {
         !UserDefaults.standard.bool(forKey: seenKey)
@@ -211,13 +416,13 @@ final class OnboardingWindowController {
                 pluginRuntime: pluginRuntime,
                 onTrySample: onTrySample,
                 onFinish: { [weak self] in
-                    UserDefaults.standard.set(true, forKey: self?.seenKey ?? "nt.onboardingV2Seen")
+                    UserDefaults.standard.set(true, forKey: self?.seenKey ?? "nt.onboardingV3Seen")
                     self?.window?.close()
                     onFinish()
                 }
             )
             let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 680, height: 440),
+                contentRect: NSRect(x: 0, y: 0, width: 720, height: 470),
                 styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false

@@ -65,10 +65,13 @@ enum MagnetiteMotion {
     }
 
     static var expand: Animation {
-        reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.24, dampingFraction: 0.84)
+        reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.38, dampingFraction: 0.84)
     }
     static var collapse: Animation {
-        reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.18, dampingFraction: 0.94)
+        reduceMotion ? .easeOut(duration: 0.14) : .spring(response: 0.34, dampingFraction: 0.88)
+    }
+    static var morph: Animation {
+        reduceMotion ? .easeOut(duration: 0.16) : .spring(response: 0.38, dampingFraction: 0.84)
     }
     static var subviewSlide: Animation {
         reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.76)

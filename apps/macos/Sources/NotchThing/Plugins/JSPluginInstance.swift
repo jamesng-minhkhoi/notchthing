@@ -35,6 +35,8 @@ public final class JSPluginInstance: NotchPlugin {
     private var hasCachedCollapsed = false
     private var cachedExpanded: NotchNode?
     private var hasCachedExpanded = false
+    private var cachedCard: NotchNode?
+    private var hasCachedCard = false
 
     public init(
         manifest: PluginManifest,
@@ -168,6 +170,22 @@ public final class JSPluginInstance: NotchPlugin {
         return decoded
     }
 
+    public func renderCard() -> NotchNode? {
+        guard !isFaulted else { return nil }
+        if hasCachedCard { return cachedCard }
+        let beforeErrors = consecutiveErrors
+        guard let json = context.evaluateScript("__ntRenderCard()")?.toString(),
+              json != "null", json != "undefined",
+              let data = json.data(using: .utf8) else {
+            if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
+            cachedCard = nil; hasCachedCard = true; return nil
+        }
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
+        let decoded = try? JSONDecoder().decode(NotchNode.self, from: data)
+        cachedCard = decoded; hasCachedCard = true
+        return decoded
+    }
+
     @discardableResult
     public func dispatchTick() -> Bool {
         guard !isFaulted else { return false }
@@ -227,6 +245,7 @@ public final class JSPluginInstance: NotchPlugin {
     private func invalidateRenderCache() {
         hasCachedCollapsed = false
         hasCachedExpanded = false
+        hasCachedCard = false
     }
 
     private static func jsStringLiteral(_ str: String) -> String {
@@ -278,6 +297,7 @@ public final class JSPluginInstance: NotchPlugin {
       badge: function(l, o) { return Object.assign({ type: "badge", label: l }, o || {}); },
       progress: function(v, o) { return Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
       ring: function(v, o) { return Object.assign({ type: "ring", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
+      ruler: function(v, o) { return Object.assign({ type: "ruler", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
       slider: function(o) { return Object.assign({ type: "slider" }, o || {}); },
       toggle: function(o) { return Object.assign({ type: "toggle" }, o || {}); },
       input: function(o) { return Object.assign({ type: "input" }, o || {}); },
@@ -328,6 +348,14 @@ public final class JSPluginInstance: NotchPlugin {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.renderExpanded !== "function") return "null";
       var r = p.renderExpanded(globalThis.__ntState);
+      return r ? JSON.stringify(r) : "null";
+    }
+    function __ntRenderCard() {
+      var p = globalThis.__notchthingPlugin;
+      if (!p) return "null";
+      var fn = typeof p.renderCard === "function" ? p.renderCard : p.renderExpanded;
+      if (typeof fn !== "function") return "null";
+      var r = fn.call(p, globalThis.__ntState);
       return r ? JSON.stringify(r) : "null";
     }
     function __ntDispatchTick() {

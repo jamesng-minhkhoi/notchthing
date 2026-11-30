@@ -35,7 +35,7 @@ public enum NotchColorToken: String, Codable, Hashable, Sendable {
 }
 
 public enum NotchTextSize: String, Codable, Hashable, Sendable {
-    case xs, sm, md, lg, xl
+    case xs, sm, md, lg, xl, hero
 }
 
 public struct PluginCollapsedConfig: Codable, Hashable, Sendable {
@@ -93,6 +93,7 @@ public protocol NotchPlugin: AnyObject {
     var lastError: String? { get }
     func renderCollapsed() -> CollapsedRender?
     func renderExpanded() -> NotchNode?
+    func renderCard() -> NotchNode?
     @discardableResult func dispatchTick() -> Bool
     func dispatchAction(actionId: String, payloadJSON: String?)
     func dispatchDrop(_ payload: PluginDropPayload)
@@ -101,6 +102,10 @@ public protocol NotchPlugin: AnyObject {
     func dispatchLifecycle(_ hook: String)
     func resetFault()
     func teardown()
+}
+
+public extension NotchPlugin {
+    func renderCard() -> NotchNode? { renderExpanded() }
 }
 
 public struct PluginDropPayload: Codable, Hashable, Sendable {
@@ -160,6 +165,7 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
     case badge(label: String, color: NotchColorToken?, pulse: Bool?)
     case progress(value: Double, color: NotchColorToken?, interactive: Bool?, actionId: String?)
     case ring(value: Double, label: String?, color: NotchColorToken?, size: Double?)
+    case ruler(value: Double, ticks: Int?, color: NotchColorToken?)
     case slider(value: Double, min: Double?, max: Double?, actionId: String, color: NotchColorToken?)
     case toggle(label: String, value: Bool, actionId: String)
     case input(placeholder: String, value: String, actionId: String, submitActionId: String?)
@@ -170,7 +176,7 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case type, spacing, align, padding, children, minLength, columns, axis, maxHeight
         case value, size, weight, color, mono, lines, min, max, placeholder, submitActionId
-        case sfSymbol, src, radius, label, pulse, interactive, actionId
+        case sfSymbol, src, radius, label, pulse, interactive, actionId, ticks
         case active, icon, style, payload, accepts
     }
 
@@ -246,6 +252,12 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
                 label: try c.decodeIfPresent(String.self, forKey: .label),
                 color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
                 size: try c.decodeIfPresent(Double.self, forKey: .size)
+            )
+        case "ruler":
+            self = .ruler(
+                value: try c.decode(Double.self, forKey: .value),
+                ticks: try c.decodeIfPresent(Int.self, forKey: .ticks),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color)
             )
         case "slider":
             self = .slider(
@@ -360,6 +372,11 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
             try c.encodeIfPresent(label, forKey: .label)
             try c.encodeIfPresent(color, forKey: .color)
             try c.encodeIfPresent(size, forKey: .size)
+        case let .ruler(value, ticks, color):
+            try c.encode("ruler", forKey: .type)
+            try c.encode(value, forKey: .value)
+            try c.encodeIfPresent(ticks, forKey: .ticks)
+            try c.encodeIfPresent(color, forKey: .color)
         case let .slider(value, min, max, actionId, color):
             try c.encode("slider", forKey: .type)
             try c.encode(value, forKey: .value)

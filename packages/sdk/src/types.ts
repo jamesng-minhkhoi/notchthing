@@ -24,7 +24,7 @@ export type NotchColor =
   | "purple"
   | "red";
 
-export type TextSize = "xs" | "sm" | "md" | "lg" | "xl";
+export type TextSize = "xs" | "sm" | "md" | "lg" | "xl" | "hero";
 
 export type PreferenceFieldType = "text" | "number" | "toggle" | "select" | "secret";
 
@@ -103,6 +103,12 @@ export type NotchNode =
       size?: number;
     }
   | {
+      type: "ruler";
+      value: number;
+      ticks?: number;
+      color?: NotchColor;
+    }
+  | {
       type: "slider";
       value: number;
       min?: number;
@@ -132,7 +138,7 @@ export type NotchNode =
       type: "button";
       label: string;
       icon?: string;
-      style?: "primary" | "ghost" | "subtle";
+      style?: "primary" | "ghost" | "subtle" | "orb" | "orb_amber" | "orb_amber_solid" | "text_active" | "text_muted";
       actionId: string;
       payload?: Record<string, unknown>;
     }
@@ -249,6 +255,7 @@ export interface NotchPluginDefinition<S extends Record<string, unknown>>
     MCPHandler<S> {
   initialState: S;
   renderCollapsed: (state: S) => CollapsedRender | null;
+  renderCard?: (state: S) => NotchNode;
   renderExpanded: (state: S) => NotchNode;
   onAction?: (
     actionId: string,
