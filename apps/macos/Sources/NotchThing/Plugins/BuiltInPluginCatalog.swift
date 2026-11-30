@@ -45,7 +45,7 @@ public enum BuiltInPluginCatalog {
             shortName: "Music",
             author: "notchthing",
             official: true,
-            builtIn: true,
+            builtIn: false,
             description: "Drop YouTube, Spotify, SoundCloud links or local audio straight into your notch.",
             repo: "jamesng-minhkhoi/notchthing",
             path: nil,

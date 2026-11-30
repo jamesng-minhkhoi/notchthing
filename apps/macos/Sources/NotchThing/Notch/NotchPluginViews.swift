@@ -7,27 +7,27 @@ struct NotchPluginTabBar: View {
     @Namespace private var tabNS
 
     var body: some View {
-        if !pluginRuntime.host.manifests.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                if pluginRuntime.musicEnabled {
                     tabButton(id: PluginRuntimeCoordinator.musicPluginId, icon: "music.note", title: "Music")
-                    ForEach(pluginRuntime.host.manifests) { manifest in
-                        tabButton(id: manifest.id, icon: manifest.icon, title: manifest.shortName)
-                    }
-                    Button(action: onOpenPluginStore) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(MagnetiteColor.textMuted)
-                            .frame(width: 22, height: 22)
-                            .background(Color.white.opacity(0.06), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .focusEffectDisabled()
-                    .help("Browse NotchThing Plugins")
                 }
+                ForEach(pluginRuntime.host.manifests) { manifest in
+                    tabButton(id: manifest.id, icon: manifest.icon, title: manifest.shortName)
+                }
+                Button(action: onOpenPluginStore) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textMuted)
+                        .frame(width: 22, height: 22)
+                        .background(Color.white.opacity(0.06), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .help("Browse NotchThing Plugins")
             }
-            .padding(.bottom, 4)
         }
+        .padding(.bottom, 4)
     }
 
     private func tabButton(id: String, icon: String, title: String) -> some View {
@@ -83,6 +83,16 @@ struct NotchActivePluginStage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 6)
+        } else if pluginId.isEmpty {
+            VStack(spacing: 8) {
+                Text("No plugins enabled yet")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(MagnetiteColor.textPrimary)
+                Text("Click + above to choose what lives in your notch")
+                    .font(.system(size: 11))
+                    .foregroundStyle(MagnetiteColor.textMuted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 72)
         } else {
             Text("Plugin idle")
                 .font(.system(size: 12))

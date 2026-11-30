@@ -12,7 +12,7 @@ Every existing macOS notch utility (**NotchOwl**, **NotchNook**, **Boring.Notch*
 - Developers cannot extend the notch with custom workflows (CI status, AI agent progress, custom timers, internal tools).
 
 **NotchThing's Moat:**
-1. **Feature-Agnostic Native Core:** Disabled plugins consume **0% CPU and 0 MB RAM**.
+1. **Zero Mandatory Built-In Features:** Every capability — including **Music Stash**, Focus Timer, File Shelf, and AI Agent Monitor — is an optional, installable/removable plugin. Disabled plugins consume **0% CPU and 0 MB RAM**.
 2. **Raycast-Style Declarative TS/JS Runtime:** Developers write TypeScript (`@notchthing/sdk`) compiled to `plugin.js` + `manifest.json`, rendered natively in SwiftUI via macOS `JavaScriptCore` — **zero Xcode required**, **100% Apple Notarization-safe**, and **guaranteed Apple Hardware Ear craft**.
 3. **Obsidian-Style Open Registry (`jamesng-minhkhoi/notchthing-registry`):** Zero-infra GitHub JSON directory + 1-click install inside NotchThing Settings (`Settings → Plugins`) + web directory (`/plugins` with `notchthing://install/<id>` deep links).
 4. **Built-in Local MCP + IPC Bridge:** Claude Code, Codex, Cursor, and CLI scripts can push live progress, timers, or completion alerts straight into any notch plugin.

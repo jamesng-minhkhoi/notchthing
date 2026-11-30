@@ -18,7 +18,7 @@ struct OnboardingView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private let choices: [OnboardingPluginChoice] = [
-        OnboardingPluginChoice(id: PluginRuntimeCoordinator.musicPluginId, title: "Music Stash", subtitle: "Drop YouTube, Spotify & local audio", icon: "music.note", isCore: true),
+        OnboardingPluginChoice(id: PluginRuntimeCoordinator.musicPluginId, title: "Music Stash", subtitle: "Drop YouTube, Spotify & local audio", icon: "music.note", isCore: false),
         OnboardingPluginChoice(id: "com.notchthing.focus-timer", title: "Focus Timer", subtitle: "Pomodoro countdown beside the notch", icon: "timer", isCore: false),
         OnboardingPluginChoice(id: "com.notchthing.file-shelf", title: "File Shelf", subtitle: "Stash & drag files out anywhere", icon: "tray.and.arrow.down", isCore: false),
         OnboardingPluginChoice(id: "com.notchthing.agent-monitor", title: "AI Agent Monitor", subtitle: "Live Claude / Codex status via MCP", icon: "sparkles", isCore: false)

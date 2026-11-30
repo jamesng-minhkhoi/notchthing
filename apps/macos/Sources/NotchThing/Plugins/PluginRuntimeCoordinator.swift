@@ -8,6 +8,7 @@ public final class PluginRuntimeCoordinator {
     public let host: PluginHostManager
     public let mcpServer: LocalMCPServer
     public let fileShelf = FileShelfStore()
+    public var musicEnabled: Bool
     public var activeTabId: String = PluginRuntimeCoordinator.musicPluginId
     public var mcpEnabled: Bool {
         didSet {
@@ -38,6 +39,7 @@ public final class PluginRuntimeCoordinator {
 
         self.mcpServer = LocalMCPServer(port: 41920, bearerToken: savedToken, hostManager: hostManager)
         self.mcpEnabled = UserDefaults.standard.object(forKey: "nt.mcpEnabled") as? Bool ?? true
+        self.musicEnabled = UserDefaults.standard.object(forKey: "nt.musicEnabled") as? Bool ?? true
     }
 
     public func start() {
@@ -55,21 +57,33 @@ public final class PluginRuntimeCoordinator {
     }
 
     public func isPluginEnabled(_ id: String) -> Bool {
-        if id == Self.musicPluginId { return true }
+        if id == Self.musicPluginId { return musicEnabled }
         return host.manifests.contains(where: { $0.id == id })
     }
 
     public func setPluginEnabled(_ id: String, enabled: Bool, approvedPermissions: [PluginPermission]? = nil) {
-        guard id != Self.musicPluginId else { return }
+        if id == Self.musicPluginId {
+            musicEnabled = enabled
+            UserDefaults.standard.set(enabled, forKey: "nt.musicEnabled")
+            if !enabled && activeTabId == Self.musicPluginId {
+                activeTabId = host.manifests.first?.id ?? ""
+            } else if enabled && activeTabId.isEmpty {
+                activeTabId = Self.musicPluginId
+            }
+            return
+        }
         if enabled {
             let dir = pluginsDirectory.appendingPathComponent(id)
             if let perms = approvedPermissions {
                 host.permissionStore.approve(pluginId: id, permissions: perms)
             }
             _ = try? host.loadPlugin(from: dir, autoApprovePermissions: approvedPermissions == nil)
+            if activeTabId.isEmpty { activeTabId = id }
         } else {
             host.unloadPlugin(id: id)
-            if activeTabId == id { activeTabId = Self.musicPluginId }
+            if activeTabId == id {
+                activeTabId = musicEnabled ? Self.musicPluginId : (host.manifests.first?.id ?? "")
+            }
         }
         persistEnabledPluginIDs()
     }

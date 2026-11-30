@@ -35,7 +35,6 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     shortName: "Music",
     author: "notchthing",
     official: true,
-    builtIn: true,
     description:
       "Drop YouTube, Spotify, SoundCloud links or local audio files straight into your MacBook notch.",
     repo: "jamesng-minhkhoi/notchthing",
@@ -160,20 +159,14 @@ export default async function PluginsPage() {
                   </p>
                 </div>
 
-                {plugin.builtIn ? (
-                  <span className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#63636a]">
-                    Built-in
-                  </span>
-                ) : (
-                  <a
-                    href={`notchthing://install/${plugin.id}`}
-                    title="Opens NotchThing and displays the Permission Approval Sheet"
-                    className="tactile-cta inline-flex h-7 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium"
-                  >
-                    <Puzzle className="h-3 w-3" />
-                    <span>Install</span>
-                  </a>
-                )}
+                <a
+                  href={`notchthing://install/${plugin.id}`}
+                  title="Opens NotchThing and displays the Permission Approval Sheet"
+                  className="tactile-cta inline-flex h-7 items-center gap-1 rounded-full px-3 text-[11.5px] font-medium"
+                >
+                  <Puzzle className="h-3 w-3" />
+                  <span>Install</span>
+                </a>
               </div>
 
               <p className="mt-3 text-[13.5px] leading-[1.58] text-[#63636a]">
