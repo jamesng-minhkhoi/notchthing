@@ -1,0 +1,33 @@
+{
+  "id": "com.notchthing.focus-timer",
+  "name": "Focus Timer",
+  "shortName": "Focus",
+  "icon": "timer",
+  "version": "1.0.0",
+  "minHostVersion": "2.0.0",
+  "author": "notchthing",
+  "repository": "https://github.com/jamesng-minhkhoi/notchthing",
+  "description": "NotchOwl-style Pomodoro countdown beside the closed notch with quick +5m and pause controls.",
+  "entry": "plugin.js",
+  "permissions": ["notifications", "mcp"],
+  "dropTypes": [],
+  "collapsed": {
+    "supportsLeftSlot": true,
+    "supportsRightSlot": true,
+    "defaultPriority": 70
+  },
+  "mcpTools": [
+    {
+      "name": "start_timer",
+      "description": "Start a focus countdown in the MacBook notch",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "minutes": { "type": "number" },
+          "label": { "type": "string" }
+        },
+        "required": ["minutes"]
+      }
+    }
+  ]
+}

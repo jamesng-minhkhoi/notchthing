@@ -13,3 +13,5 @@ apps/web/node_modules/
 apps/web/.next/
 apps/web/dist/
 apps/web/out/
+packages/*/node_modules/
+packages/*/dist/

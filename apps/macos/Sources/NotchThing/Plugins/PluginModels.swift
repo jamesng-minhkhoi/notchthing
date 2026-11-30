@@ -1,0 +1,295 @@
+import Foundation
+
+public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable {
+    case network
+    case notifications
+    case files
+    case clipboard
+    case calendar
+    case mcp
+
+    public var displayTitle: String {
+        switch self {
+        case .network: return "Network Requests"
+        case .notifications: return "macOS Notifications"
+        case .files: return "Sandboxed File Stash"
+        case .clipboard: return "Clipboard Access"
+        case .calendar: return "Calendar Events"
+        case .mcp: return "Local MCP Bridge"
+        }
+    }
+}
+
+public enum DropType: String, Codable, Hashable, Sendable {
+    case url = "drop:url"
+    case audio = "drop:audio"
+    case file = "drop:file"
+    case image = "drop:image"
+    case text = "drop:text"
+}
+
+public enum NotchColorToken: String, Codable, Hashable, Sendable {
+    case primary, secondary, muted, green, amber, blue, purple, red
+}
+
+public enum NotchTextSize: String, Codable, Hashable, Sendable {
+    case xs, sm, md, lg, xl
+}
+
+public struct PluginCollapsedConfig: Codable, Hashable, Sendable {
+    public let supportsLeftSlot: Bool?
+    public let supportsRightSlot: Bool?
+    public let defaultPriority: Int?
+}
+
+public struct PluginMCPToolSpec: Codable, Hashable, Sendable {
+    public let name: String
+    public let description: String
+}
+
+public struct PluginManifest: Codable, Identifiable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let shortName: String
+    public let icon: String
+    public let version: String
+    public let minHostVersion: String
+    public let author: String
+    public let repository: String
+    public let description: String
+    public let entry: String
+    public let permissions: [PluginPermission]
+    public let dropTypes: [DropType]?
+    public let collapsed: PluginCollapsedConfig?
+    public let mcpTools: [PluginMCPToolSpec]?
+}
+
+public struct PluginDropPayload: Codable, Hashable, Sendable {
+    public let kind: DropType
+    public let value: String
+    public let fileName: String?
+
+    public init(kind: DropType, value: String, fileName: String? = nil) {
+        self.kind = kind
+        self.value = value
+        self.fileName = fileName
+    }
+}
+
+public struct PluginNotificationEvent: Equatable, Sendable {
+    public let pluginId: String
+    public let title: String
+    public let body: String
+}
+
+public struct CollapsedRender: Codable, Equatable, Sendable {
+    public let left: NotchNode?
+    public let right: NotchNode?
+    public let priority: Int?
+}
+
+public enum CollapsedSlotMode: String, Codable, CaseIterable, Sendable {
+    case smartPriority = "priority"
+    case userPinned = "pinned"
+    case autoCycle = "carousel"
+}
+
+public indirect enum NotchNode: Codable, Equatable, Sendable {
+    case hstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode])
+    case vstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode])
+    case spacer(minLength: Double?)
+    case text(
+        value: String,
+        size: NotchTextSize?,
+        weight: String?,
+        color: NotchColorToken?,
+        mono: Bool?,
+        lines: Int?
+    )
+    case icon(sfSymbol: String, color: NotchColorToken?, size: Double?)
+    case image(src: String, size: Double?, radius: Double?)
+    case badge(label: String, color: NotchColorToken?, pulse: Bool?)
+    case progress(value: Double, color: NotchColorToken?, interactive: Bool?, actionId: String?)
+    case waveform(active: Bool, color: NotchColorToken?)
+    case button(label: String, icon: String?, style: String?, actionId: String, payloadJSON: String?)
+    case dropzone(label: String, accepts: [DropType])
+
+    private enum CodingKeys: String, CodingKey {
+        case type, spacing, align, padding, children, minLength
+        case value, size, weight, color, mono, lines
+        case sfSymbol, src, radius, label, pulse, interactive, actionId
+        case active, icon, style, payload, accepts
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let type = try c.decode(String.self, forKey: .type)
+        switch type {
+        case "hstack":
+            self = .hstack(
+                spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
+                align: try c.decodeIfPresent(String.self, forKey: .align),
+                padding: try c.decodeIfPresent(Double.self, forKey: .padding),
+                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
+            )
+        case "vstack":
+            self = .vstack(
+                spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
+                align: try c.decodeIfPresent(String.self, forKey: .align),
+                padding: try c.decodeIfPresent(Double.self, forKey: .padding),
+                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
+            )
+        case "spacer":
+            self = .spacer(minLength: try c.decodeIfPresent(Double.self, forKey: .minLength))
+        case "text":
+            self = .text(
+                value: try c.decode(String.self, forKey: .value),
+                size: try c.decodeIfPresent(NotchTextSize.self, forKey: .size),
+                weight: try c.decodeIfPresent(String.self, forKey: .weight),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
+                mono: try c.decodeIfPresent(Bool.self, forKey: .mono),
+                lines: try c.decodeIfPresent(Int.self, forKey: .lines)
+            )
+        case "icon":
+            self = .icon(
+                sfSymbol: try c.decode(String.self, forKey: .sfSymbol),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
+                size: try c.decodeIfPresent(Double.self, forKey: .size)
+            )
+        case "image":
+            self = .image(
+                src: try c.decode(String.self, forKey: .src),
+                size: try c.decodeIfPresent(Double.self, forKey: .size),
+                radius: try c.decodeIfPresent(Double.self, forKey: .radius)
+            )
+        case "badge":
+            self = .badge(
+                label: try c.decode(String.self, forKey: .label),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
+                pulse: try c.decodeIfPresent(Bool.self, forKey: .pulse)
+            )
+        case "progress":
+            self = .progress(
+                value: try c.decode(Double.self, forKey: .value),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
+                interactive: try c.decodeIfPresent(Bool.self, forKey: .interactive),
+                actionId: try c.decodeIfPresent(String.self, forKey: .actionId)
+            )
+        case "waveform":
+            self = .waveform(
+                active: try c.decode(Bool.self, forKey: .active),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color)
+            )
+        case "button":
+            var payloadJSON: String?
+            if let rawDict = try? c.decodeIfPresent([String: AnyCodableValue].self, forKey: .payload),
+               let data = try? JSONEncoder().encode(rawDict),
+               let str = String(data: data, encoding: .utf8) {
+                payloadJSON = str
+            }
+            self = .button(
+                label: try c.decode(String.self, forKey: .label),
+                icon: try c.decodeIfPresent(String.self, forKey: .icon),
+                style: try c.decodeIfPresent(String.self, forKey: .style),
+                actionId: try c.decode(String.self, forKey: .actionId),
+                payloadJSON: payloadJSON
+            )
+        case "dropzone":
+            self = .dropzone(
+                label: try c.decode(String.self, forKey: .label),
+                accepts: try c.decodeIfPresent([DropType].self, forKey: .accepts) ?? []
+            )
+        default:
+            self = .text(value: "", size: .xs, weight: nil, color: .muted, mono: nil, lines: 1)
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case let .hstack(spacing, align, padding, children):
+            try c.encode("hstack", forKey: .type)
+            try c.encodeIfPresent(spacing, forKey: .spacing)
+            try c.encodeIfPresent(align, forKey: .align)
+            try c.encodeIfPresent(padding, forKey: .padding)
+            try c.encode(children, forKey: .children)
+        case let .vstack(spacing, align, padding, children):
+            try c.encode("vstack", forKey: .type)
+            try c.encodeIfPresent(spacing, forKey: .spacing)
+            try c.encodeIfPresent(align, forKey: .align)
+            try c.encodeIfPresent(padding, forKey: .padding)
+            try c.encode(children, forKey: .children)
+        case let .spacer(minLength):
+            try c.encode("spacer", forKey: .type)
+            try c.encodeIfPresent(minLength, forKey: .minLength)
+        case let .text(value, size, weight, color, mono, lines):
+            try c.encode("text", forKey: .type)
+            try c.encode(value, forKey: .value)
+            try c.encodeIfPresent(size, forKey: .size)
+            try c.encodeIfPresent(weight, forKey: .weight)
+            try c.encodeIfPresent(color, forKey: .color)
+            try c.encodeIfPresent(mono, forKey: .mono)
+            try c.encodeIfPresent(lines, forKey: .lines)
+        case let .icon(sfSymbol, color, size):
+            try c.encode("icon", forKey: .type)
+            try c.encode(sfSymbol, forKey: .sfSymbol)
+            try c.encodeIfPresent(color, forKey: .color)
+            try c.encodeIfPresent(size, forKey: .size)
+        case let .image(src, size, radius):
+            try c.encode("image", forKey: .type)
+            try c.encode(src, forKey: .src)
+            try c.encodeIfPresent(size, forKey: .size)
+            try c.encodeIfPresent(radius, forKey: .radius)
+        case let .badge(label, color, pulse):
+            try c.encode("badge", forKey: .type)
+            try c.encode(label, forKey: .label)
+            try c.encodeIfPresent(color, forKey: .color)
+            try c.encodeIfPresent(pulse, forKey: .pulse)
+        case let .progress(value, color, interactive, actionId):
+            try c.encode("progress", forKey: .type)
+            try c.encode(value, forKey: .value)
+            try c.encodeIfPresent(color, forKey: .color)
+            try c.encodeIfPresent(interactive, forKey: .interactive)
+            try c.encodeIfPresent(actionId, forKey: .actionId)
+        case let .waveform(active, color):
+            try c.encode("waveform", forKey: .type)
+            try c.encode(active, forKey: .active)
+            try c.encodeIfPresent(color, forKey: .color)
+        case let .button(label, icon, style, actionId, _):
+            try c.encode("button", forKey: .type)
+            try c.encode(label, forKey: .label)
+            try c.encodeIfPresent(icon, forKey: .icon)
+            try c.encodeIfPresent(style, forKey: .style)
+            try c.encode(actionId, forKey: .actionId)
+        case let .dropzone(label, accepts):
+            try c.encode("dropzone", forKey: .type)
+            try c.encode(label, forKey: .label)
+            try c.encode(accepts, forKey: .accepts)
+        }
+    }
+}
+
+public enum AnyCodableValue: Codable, Equatable, Sendable {
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case null
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? c.decode(Double.self) { self = .number(v) }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else { self = .null }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .string(let v): try c.encode(v)
+        case .number(let v): try c.encode(v)
+        case .bool(let v): try c.encode(v)
+        case .null: try c.encodeNil()
+        }
+    }
+}

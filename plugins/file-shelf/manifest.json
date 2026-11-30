@@ -1,0 +1,19 @@
+{
+  "id": "com.notchthing.file-shelf",
+  "name": "File Shelf",
+  "shortName": "Shelf",
+  "icon": "tray.and.arrow.down",
+  "version": "1.0.0",
+  "minHostVersion": "2.0.0",
+  "author": "notchthing",
+  "repository": "https://github.com/jamesng-minhkhoi/notchthing",
+  "description": "Drag files, PDFs, or images into the notch to stash temporarily and drag out anywhere.",
+  "entry": "plugin.js",
+  "permissions": ["files"],
+  "dropTypes": ["drop:file", "drop:image"],
+  "collapsed": {
+    "supportsLeftSlot": true,
+    "supportsRightSlot": true,
+    "defaultPriority": 50
+  }
+}

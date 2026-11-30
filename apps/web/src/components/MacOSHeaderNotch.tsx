@@ -243,6 +243,12 @@ export function MacOSHeaderNotch() {
                 Features
               </Link>
               <Link
+                href="/plugins"
+                className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
+              >
+                Plugins
+              </Link>
+              <Link
                 href="/changelog"
                 className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
               >

@@ -1,0 +1,86 @@
+import SwiftUI
+
+/// NotchOwl-style compact top pill switcher for enabled plugins inside the expanded Notch HUD.
+struct NotchPluginTabBar: View {
+    let pluginRuntime: PluginRuntimeCoordinator
+    let onOpenPluginStore: () -> Void
+    @Namespace private var tabNS
+
+    var body: some View {
+        if !pluginRuntime.host.manifests.isEmpty {
+            HStack(spacing: 4) {
+                tabButton(id: PluginRuntimeCoordinator.musicPluginId, icon: "music.note", title: "Music")
+                ForEach(pluginRuntime.host.manifests) { manifest in
+                    tabButton(id: manifest.id, icon: manifest.icon, title: manifest.shortName)
+                }
+                Button(action: onOpenPluginStore) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textMuted)
+                        .frame(width: 22, height: 22)
+                        .background(Color.white.opacity(0.06), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .help("Browse NotchThing Plugins")
+            }
+            .padding(.bottom, 4)
+        }
+    }
+
+    private func tabButton(id: String, icon: String, title: String) -> some View {
+        let isActive = pluginRuntime.activeTabId == id
+        return Button {
+            withAnimation(MagnetiteMotion.subviewSlide) {
+                pluginRuntime.activeTabId = id
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 10, weight: .medium))
+                Text(title)
+                    .font(.system(size: 11, weight: isActive ? .semibold : .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(isActive ? Color.white : MagnetiteColor.textSecondary)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background {
+                if isActive {
+                    Capsule(style: .continuous)
+                        .fill(Color.white.opacity(0.14))
+                        .matchedGeometryEffect(id: "notchPluginPill", in: tabNS)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
+        .focusEffectDisabled()
+    }
+}
+
+/// Renders the active declarative JS plugin inside the expanded Notch HUD.
+struct NotchActivePluginStage: View {
+    let pluginRuntime: PluginRuntimeCoordinator
+    let pluginId: String
+
+    var body: some View {
+        let _ = pluginRuntime.host.renderRevision
+        if let node = pluginRuntime.host.renderExpanded(pluginId: pluginId) {
+            NotchNodeRenderer(node: node) { actionId, payloadJSON in
+                pluginRuntime.host.dispatchAction(
+                    pluginId: pluginId,
+                    actionId: actionId,
+                    payloadJSON: payloadJSON
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6)
+        } else {
+            Text("Plugin idle")
+                .font(.system(size: 12))
+                .foregroundStyle(MagnetiteColor.textMuted)
+                .frame(maxWidth: .infinity, minHeight: 60)
+        }
+    }
+}

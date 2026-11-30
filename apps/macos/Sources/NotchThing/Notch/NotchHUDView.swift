@@ -4,7 +4,9 @@ struct NotchHUDView: View {
     let windowState: NotchWindowState
     let playback: PlaybackEngine
     let library: LibraryStore
+    let pluginRuntime: PluginRuntimeCoordinator
     let onOpenSpotlight: () -> Void
+    let onOpenPluginStore: () -> Void
     let onDetachMiniPlayer: () -> Void
     let onHandleDroppedURLs: @MainActor @Sendable ([URL], String) -> Void
     let onDropStarted: @MainActor @Sendable (String) -> Void
@@ -91,11 +93,17 @@ struct NotchHUDView: View {
 
     private var expandedHUD: some View {
         VStack(spacing: MagnetiteSpace.s2) {
-            NotchMicroBar(
-                playback: playback,
-                windowState: windowState,
-                onCollapse: onCollapse
+            NotchPluginTabBar(
+                pluginRuntime: pluginRuntime,
+                onOpenPluginStore: onOpenPluginStore
             )
+            if pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId {
+                NotchMicroBar(
+                    playback: playback,
+                    windowState: windowState,
+                    onCollapse: onCollapse
+                )
+            }
             ZStack {
                 if let toastTitle = windowState.toastMessage {
                     NotchToastBanner(
@@ -110,6 +118,12 @@ struct NotchHUDView: View {
                         onEnqueueNext: { track in
                             windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track)
                         }
+                    )
+                    .transition(subviewTransition)
+                } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
+                    NotchActivePluginStage(
+                        pluginRuntime: pluginRuntime,
+                        pluginId: pluginRuntime.activeTabId
                     )
                     .transition(subviewTransition)
                 } else if playback.activeSubView == .lyrics {
@@ -284,9 +298,15 @@ private extension NotchHUDView {
         let ear: CGFloat = 7
         let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (rimStyle == "none" ? 0 : 1)
         let shape = NotchEarShape(topEarRadius: ear, bottomRadius: cornerRadius)
+        let _ = pluginRuntime.host.renderRevision
+        let pluginSlot = pluginRuntime.host.resolveCollapsedSlots()
         return HStack(spacing: 10) {
-            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
-                .matchedGeometryEffect(id: "art", in: morphNS)
+            if let leftNode = pluginSlot?.left, !playback.isPlaying {
+                NotchNodeRenderer(node: leftNode) { _, _ in }
+            } else {
+                NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
+                    .matchedGeometryEffect(id: "art", in: morphNS)
+            }
             if windowState.hasHardwareNotch {
                 Spacer().frame(width: 112)
             } else {
@@ -297,7 +317,9 @@ private extension NotchHUDView {
                     .lineLimit(1)
                     .frame(maxWidth: max(80, collapsedWidth - 82))
             }
-            if eqStyle != "off" {
+            if let rightNode = pluginSlot?.right {
+                NotchNodeRenderer(node: rightNode) { _, _ in }
+            } else if eqStyle != "off" {
                 FourBarEqualizer(
                     isPlaying: playback.isPlaying,
                     isDimmed: playback.status == .mirroringExternal,

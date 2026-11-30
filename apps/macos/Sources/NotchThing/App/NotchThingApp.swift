@@ -17,6 +17,7 @@ struct NotchThingApp: App {
             SettingsAndLicenseView(
                 library: appDelegate.coordinator.library,
                 licenseManager: appDelegate.coordinator.licenseManager,
+                pluginRuntime: appDelegate.coordinator.pluginRuntime,
                 onExportJSON: { appDelegate.coordinator.exportJSON() },
                 onExportM3U: { appDelegate.coordinator.exportM3U() }
             )

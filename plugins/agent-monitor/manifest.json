@@ -1,0 +1,35 @@
+{
+  "id": "com.notchthing.agent-monitor",
+  "name": "AI Agent Monitor",
+  "shortName": "Agent",
+  "icon": "sparkles",
+  "version": "1.0.0",
+  "minHostVersion": "2.0.0",
+  "author": "notchthing",
+  "repository": "https://github.com/jamesng-minhkhoi/notchthing",
+  "description": "Live progress and completion alerts pushed via Local MCP from Claude Code, Codex, Cursor, or CI.",
+  "entry": "plugin.js",
+  "permissions": ["mcp", "notifications"],
+  "dropTypes": [],
+  "collapsed": {
+    "supportsLeftSlot": true,
+    "supportsRightSlot": true,
+    "defaultPriority": 90
+  },
+  "mcpTools": [
+    {
+      "name": "update_status",
+      "description": "Push live AI agent or build progress to the MacBook notch",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent": { "type": "string" },
+          "message": { "type": "string" },
+          "progress": { "type": "number" },
+          "done": { "type": "boolean" }
+        },
+        "required": ["message"]
+      }
+    }
+  ]
+}

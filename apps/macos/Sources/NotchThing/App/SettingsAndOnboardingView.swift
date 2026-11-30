@@ -3,6 +3,8 @@ import SwiftUI
 
 private enum SettingsCategory: String, CaseIterable, Identifiable {
     case appearance = "Interface"
+    case plugins = "Plugins"
+    case localMCP = "Local MCP"
     case behavior = "Behavior"
     case display = "Display"
     case backup = "Library"
@@ -13,6 +15,8 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .appearance: return "interface appearance notch pill style width height radius material oled glass outline equalizer idle"
+        case .plugins: return "plugins registry store extensions focus timer file shelf agent permissions"
+        case .localMCP: return "mcp local api claude codex cursor bearer token port"
         case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror"
         case .display: return "display monitor cursor alignment fullscreen"
         case .backup: return "library backup export json m3u"
@@ -23,6 +27,8 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .appearance: return "uiwindow.split.2x1"
+        case .plugins: return "puzzlepiece.extension.fill"
+        case .localMCP: return "sparkles"
         case .behavior: return "bolt.fill"
         case .display: return "display"
         case .backup: return "externaldrive.fill"
@@ -33,6 +39,8 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     var gradientColors: [Color] {
         switch self {
         case .appearance: return [Color(red: 64 / 255, green: 68 / 255, blue: 86 / 255), Color(red: 34 / 255, green: 36 / 255, blue: 48 / 255)]
+        case .plugins: return [Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255), Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255)]
+        case .localMCP: return [Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255), Color(red: 147 / 255, green: 51 / 255, blue: 234 / 255)]
         case .behavior: return [Color(red: 251 / 255, green: 146 / 255, blue: 60 / 255), Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)]
         case .display: return [Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255), Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)]
         case .backup: return [Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255), Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255)]
@@ -44,6 +52,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
 struct SettingsAndLicenseView: View {
     let library: LibraryStore
     let licenseManager: LicenseManager
+    let pluginRuntime: PluginRuntimeCoordinator
     let onExportJSON: () -> Void
     let onExportM3U: () -> Void
 
@@ -70,18 +79,12 @@ struct SettingsAndLicenseView: View {
 
     private var paneTransition: AnyTransition {
         guard !MagnetiteMotion.reduceMotion else { return .opacity }
-        return .modifier(
-            active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.985),
-            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
-        )
+        return .modifier(active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.985), identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0))
     }
 
     private var titleSwapTransition: AnyTransition {
         guard !MagnetiteMotion.reduceMotion else { return .opacity }
-        return .modifier(
-            active: BlurDissolveModifier(opacity: 0, blur: 3, scale: 0.96),
-            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
-        )
+        return .modifier(active: BlurDissolveModifier(opacity: 0, blur: 3, scale: 0.96), identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0))
     }
 
     private var filteredCategories: [SettingsCategory] {
@@ -301,6 +304,8 @@ struct SettingsAndLicenseView: View {
                 ZStack(alignment: .topLeading) {
                     switch selectedCategory {
                     case .appearance: SettingsAppearancePane().transition(paneTransition)
+                    case .plugins: SettingsPluginsPane(pluginRuntime: pluginRuntime).transition(paneTransition)
+                    case .localMCP: SettingsLocalMCPPane(pluginRuntime: pluginRuntime).transition(paneTransition)
                     case .behavior: behaviorPane.transition(paneTransition)
                     case .display: displayPane.transition(paneTransition)
                     case .backup: backupPane.transition(paneTransition)

@@ -7,6 +7,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     let licenseManager = LicenseManager()
     let library: LibraryStore
     let playback = PlaybackEngine()
+    let pluginRuntime = PluginRuntimeCoordinator()
     let windowState = NotchWindowState()
     let notchController: NotchPanelController
     let spotlightController = SpotlightPanelController()
@@ -33,6 +34,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
 
     func start() {
         NSApp.setActivationPolicy(.accessory)
+        pluginRuntime.start()
         setupMenuBar()
         showNotchHUD()
         registerHotkeys()
@@ -63,7 +65,9 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             windowState: windowState,
             playback: playback,
             library: library,
+            pluginRuntime: pluginRuntime,
             onOpenSpotlight: { [weak self] in self?.toggleSpotlight() },
+            onOpenPluginStore: { [weak self] in self?.openSettings() },
             onDetachMiniPlayer: { [weak self] in self?.detachMiniPlayer() },
             onHandleDroppedURLs: { [weak self] urls, folder in
                 Task { await self?.ingest(urls: urls, folder: folder) }
@@ -190,6 +194,9 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
         case .playlist(let source, let cleanURL, let isMix):
             target = (source, Self.resolvedPlaylistURL(cleanURL, source: source, isInfiniteMix: isMix))
         case .unsupported(let reason):
+            if url.isFileURL, pluginRuntime.routeNonMusicFileDrop(url: url) {
+                return .unsupported("__routed_to_plugin__")
+            }
             return .unsupported(reason)
         }
         let (source, resolvedURL) = target
@@ -315,6 +322,13 @@ extension AppCoordinator {
                 kind: .duplicate,
                 showPlayAction: false
             )
+        } else if result.added.isEmpty, result.firstErrorReason == "__routed_to_plugin__" {
+            notchController.showToast(
+                title: "Stashed in File Shelf",
+                subtitle: "Routed via Smart Drop Router",
+                kind: .success,
+                showPlayAction: false
+            )
         } else if result.added.isEmpty {
             let reason = result.firstErrorReason ?? "Only YouTube, Spotify, SoundCloud or audio files"
             notchController.showToast(
@@ -340,6 +354,7 @@ extension AppCoordinator {
             let view = SettingsAndLicenseView(
                 library: library,
                 licenseManager: licenseManager,
+                pluginRuntime: pluginRuntime,
                 onExportJSON: { [weak self] in self?.exportJSON() },
                 onExportM3U: { [weak self] in self?.exportM3U() }
             )

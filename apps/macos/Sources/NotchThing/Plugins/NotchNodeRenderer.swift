@@ -1,0 +1,180 @@
+import SwiftUI
+
+/// Native SwiftUI renderer for NotchThing's Declarative `NotchNode` tree.
+public struct NotchNodeRenderer: View {
+    public let node: NotchNode
+    public let onAction: (String, String?) -> Void
+
+    public init(node: NotchNode, onAction: @escaping (String, String?) -> Void) {
+        self.node = node
+        self.onAction = onAction
+    }
+
+    public var body: some View {
+        switch node {
+        case let .hstack(spacing, align, padding, children):
+            HStack(alignment: verticalAlignment(align), spacing: CGFloat(spacing ?? 8)) {
+                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                    NotchNodeRenderer(node: child, onAction: onAction)
+                }
+            }
+            .padding(CGFloat(padding ?? 0))
+
+        case let .vstack(spacing, align, padding, children):
+            VStack(alignment: horizontalAlignment(align), spacing: CGFloat(spacing ?? 6)) {
+                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                    NotchNodeRenderer(node: child, onAction: onAction)
+                }
+            }
+            .padding(CGFloat(padding ?? 0))
+
+        case let .spacer(minLength):
+            Spacer(minLength: minLength.map { CGFloat($0) })
+
+        case let .text(value, size, weight, color, mono, lines):
+            Text(value)
+                .font(resolvedFont(size: size, weight: weight, mono: mono ?? false))
+                .foregroundStyle(resolvedColor(color ?? .primary))
+                .lineLimit(lines)
+
+        case let .icon(sfSymbol, color, size):
+            Image(systemName: sfSymbol)
+                .font(.system(size: CGFloat(size ?? 13), weight: .medium))
+                .foregroundStyle(resolvedColor(color ?? .primary))
+
+        case let .image(src, size, radius):
+            let dim = CGFloat(size ?? 36)
+            AsyncImage(url: URL(string: src)) { img in
+                img.resizable().scaledToFill()
+            } placeholder: {
+                Color.white.opacity(0.1)
+            }
+            .frame(width: dim, height: dim)
+            .clipShape(RoundedRectangle(cornerRadius: CGFloat(radius ?? 8), style: .continuous))
+
+        case let .badge(label, color, _):
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(resolvedColor(color ?? .green))
+                    .frame(width: 6, height: 6)
+                Text(label)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.9))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color.white.opacity(0.08), in: Capsule())
+
+        case let .progress(value, color, _, _):
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.14))
+                    Capsule()
+                        .fill(resolvedColor(color ?? .green))
+                        .frame(width: geo.size.width * CGFloat(max(0, min(1, value))))
+                }
+            }
+            .frame(height: 4)
+
+        case let .waveform(active, color):
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(0..<4, id: \.self) { idx in
+                    Capsule()
+                        .fill(resolvedColor(color ?? .green))
+                        .frame(width: 2.5, height: active ? CGFloat([6, 12, 9, 11][idx]) : 3)
+                }
+            }
+            .frame(height: 12)
+
+        case let .button(label, icon, style, actionId, payloadJSON):
+            Button {
+                onAction(actionId, payloadJSON)
+            } label: {
+                HStack(spacing: 4) {
+                    if let icon {
+                        Image(systemName: icon)
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    Text(label)
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(buttonBackground(style), in: Capsule())
+                .foregroundStyle(style == "primary" ? Color.black : Color.white)
+            }
+            .buttonStyle(.plain)
+
+        case let .dropzone(label, _):
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.down.circle")
+                    .font(.system(size: 12))
+                Text(label)
+                    .font(.system(size: 11.5, weight: .medium))
+            }
+            .foregroundStyle(Color.white.opacity(0.75))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .foregroundStyle(Color.white.opacity(0.24))
+            )
+        }
+    }
+
+    private func buttonBackground(_ style: String?) -> Color {
+        switch style {
+        case "primary": return .white
+        case "ghost": return .clear
+        default: return Color.white.opacity(0.12)
+        }
+    }
+
+    private func verticalAlignment(_ align: String?) -> VerticalAlignment {
+        switch align {
+        case "leading": return .top
+        case "trailing": return .bottom
+        default: return .center
+        }
+    }
+
+    private func horizontalAlignment(_ align: String?) -> HorizontalAlignment {
+        switch align {
+        case "center": return .center
+        case "trailing": return .trailing
+        default: return .leading
+        }
+    }
+
+    private func resolvedFont(size: NotchTextSize?, weight: String?, mono: Bool) -> Font {
+        let pt: CGFloat = switch size {
+        case .xs: 11
+        case .sm: 12.5
+        case .md, .none: 14
+        case .lg: 18
+        case .xl: 26
+        }
+        let w: Font.Weight = switch weight {
+        case "semibold": .semibold
+        case "medium": .medium
+        default: .regular
+        }
+        return mono
+            ? .system(size: pt, weight: w, design: .monospaced).monospacedDigit()
+            : .system(size: pt, weight: w)
+    }
+
+    private func resolvedColor(_ token: NotchColorToken) -> Color {
+        switch token {
+        case .primary: return Color(red: 0.93, green: 0.93, blue: 0.94)
+        case .secondary: return Color.white.opacity(0.72)
+        case .muted: return Color(red: 0.56, green: 0.56, blue: 0.58)
+        case .green: return Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
+        case .amber: return Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+        case .blue: return Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
+        case .purple: return Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
+        case .red: return Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
+        }
+    }
+}
