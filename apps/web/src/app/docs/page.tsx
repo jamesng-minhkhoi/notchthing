@@ -6,17 +6,24 @@ import { CodeBlock } from "@/components/CodeBlock";
 export const metadata: Metadata = {
   title: "Developer Docs",
   description:
-    "Build native macOS notch plugins in TypeScript with @notchthing/sdk, connect via Local MCP, and publish to the open NotchThing registry.",
+    "Build native macOS notch plugins in TypeScript with @notchthing/sdk v2.1, preview in the browser simulator, test in CI, and publish to the open NotchThing registry.",
 };
 
 const NAV_ITEMS = [
-  { id: "quickstart", label: "Quickstart" },
+  { id: "quickstart", label: "Quickstart & CLI" },
   { id: "manifest", label: "manifest.json" },
-  { id: "primitives", label: "UI Primitives" },
-  { id: "permissions", label: "Permissions" },
+  { id: "primitives", label: "UI Primitives (v2.1)" },
+  { id: "simulator-testing", label: "Simulator & Testing" },
+  { id: "permissions", label: "Permissions & Events" },
   { id: "local-mcp", label: "Local MCP Bridge" },
   { id: "publish", label: "Publish to Registry" },
 ];
+
+const CLI_QUICKSTART = `# Scaffold a new SDK v2.1 plugin with tests
+npx @notchthing/cli init my-widget
+
+# Validate manifest & live-preview in your browser (http://127.0.0.1:41925)
+npx @notchthing/cli dev my-widget --preview`;
 
 const QUICKSTART_CODE = `import { definePlugin, ui } from "@notchthing/sdk";
 
@@ -36,14 +43,31 @@ export default definePlugin({
     };
   },
 
+  // Compact 172pt card shown inside the 4-column Overview tray
+  renderCard(state) {
+    return ui.vstack({ align: "center", spacing: 8 }, [
+      ui.ring(state.remainingSec / 1500, {
+        color: "amber",
+        size: 64,
+        label: \`\${Math.floor(state.remainingSec / 60)}m\`,
+      }),
+      ui.orb(state.running ? "pause.fill" : "play.fill", "toggle", {
+        style: state.running ? "orb" : "orb_amber",
+      }),
+    ]);
+  },
+
+  // Full dedicated view when clicked in the Touch Bar strip
   renderExpanded(state) {
-    return ui.hstack({ align: "center", spacing: 12 }, [
-      ui.text("Deep Work", { size: "sm", color: "amber", weight: "medium" }),
+    return ui.hstack({ align: "center", spacing: 14 }, [
+      ui.text(\`\${Math.floor(state.remainingSec / 60)}:00\`, {
+        size: "hero",
+        mono: true,
+        color: "amber",
+      }),
       ui.spacer(),
-      ui.button({
-        label: state.running ? "Pause" : "Start",
-        style: "primary",
-        actionId: "toggle",
+      ui.orb(state.running ? "pause.fill" : "play.fill", "toggle", {
+        style: state.running ? "orb" : "orb_amber_solid",
       }),
     ]);
   },
@@ -59,14 +83,39 @@ const MANIFEST_CODE = `{
   "shortName": "Plugin",
   "icon": "sparkles",
   "version": "1.0.0",
-  "minHostVersion": "2.0.0",
+  "minHostVersion": "2.3.0",
   "author": "yourname",
   "repository": "https://github.com/yourname/notchthing-my-plugin",
   "description": "Short plain-English summary of what your plugin adds.",
   "entry": "plugin.js",
-  "permissions": ["notifications", "mcp"],
-  "dropTypes": ["drop:file"]
+  "permissions": ["notifications", "processes", "mcp"],
+  "dropTypes": ["drop:file"],
+  "preferences": [
+    {
+      "key": "visualStyle",
+      "title": "Icon Style",
+      "type": "select",
+      "options": ["Frosted Tiles", "Obsidian", "Swiss Hairline"],
+      "defaultValue": "Frosted Tiles"
+    }
+  ]
 }`;
+
+const TESTING_CODE = `import assert from "node:assert/strict";
+import { createTestPlugin } from "@notchthing/sdk/testing";
+import myPlugin from "./plugin.js";
+
+const harness = createTestPlugin(myPlugin, {
+  preferences: { visualStyle: "Frosted Tiles" },
+});
+
+harness.triggerAction("toggle");
+assert.equal(harness.state.running, true);
+
+// Simulate macOS lid sleep or live process/usage feeds in CI
+harness.emit("system:sleep");
+const card = harness.renderCard();
+assert.ok(card, "renders Overview card");`;
 
 const MCP_CODE = `{
   "mcpServers": {
@@ -90,7 +139,7 @@ const MCP_CURL = `curl -X POST http://127.0.0.1:41920/mcp \\
       "name": "update_status",
       "arguments": {
         "agent": "Claude Code",
-        "message": "All 15 Swift tests passed",
+        "message": "All 23 Swift tests passed",
         "progress": 1.0,
         "done": true
       }
@@ -113,7 +162,7 @@ export default function DocsPage() {
         <aside className="hidden md:col-span-3 md:block">
           <div className="sticky top-14 space-y-1">
             <p className="mb-3 px-2.5 text-[11px] font-medium text-[#a3a3a3]">
-              Plugin Standard v1.0
+              SDK v2.1 · Host v2.3+
             </p>
             {NAV_ITEMS.map((item) => (
               <a
@@ -148,10 +197,19 @@ export default function DocsPage() {
               1. Quickstart (<code className="font-mono-tabular text-[16px]">@notchthing/sdk</code>)
             </h2>
             <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
-              A NotchThing plugin is just two files: <code className="font-mono-tabular text-[#171717]">manifest.json</code> and{" "}
-              <code className="font-mono-tabular text-[#171717]">plugin.js</code>. Call{" "}
-              <code className="font-mono-tabular text-[#171717]">definePlugin(...)</code> and return
-              declarative UI trees for the collapsed bezel and expanded HUD.
+              Scaffold a plugin with{" "}
+              <code className="font-mono-tabular text-[#171717]">@notchthing/cli</code> and preview
+              Collapsed, Overview Card, and Dedicated views live in your browser with{" "}
+              <code className="font-mono-tabular text-[#171717]">--preview</code>.
+            </p>
+            <CodeBlock filename="terminal" code={CLI_QUICKSTART} />
+            <p className="pt-1 text-[14px] leading-[1.6] font-normal text-[#737373]">
+              A plugin is just <code className="font-mono-tabular text-[#171717]">manifest.json</code>{" "}
+              and <code className="font-mono-tabular text-[#171717]">plugin.js</code>. Return
+              declarative trees for{" "}
+              <code className="font-mono-tabular text-[#171717]">renderCollapsed</code>,{" "}
+              <code className="font-mono-tabular text-[#171717]">renderCard</code>, and{" "}
+              <code className="font-mono-tabular text-[#171717]">renderExpanded</code>.
             </p>
             <CodeBlock filename="plugin.ts" code={QUICKSTART_CODE} />
           </section>
@@ -162,8 +220,10 @@ export default function DocsPage() {
               2. Plugin Manifest
             </h2>
             <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
-              Declare your plugin identity, required capabilities, and optional Smart Drop Router
-              types (<code className="font-mono-tabular text-[#171717]">drop:url</code>,{" "}
+              Declare your plugin identity, capability permissions, optional{" "}
+              <code className="font-mono-tabular text-[#171717]">preferences</code> (rendered
+              automatically in NotchThing Settings), and Smart Drop Router types (
+              <code className="font-mono-tabular text-[#171717]">drop:url</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">drop:audio</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">drop:file</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">drop:image</code>,{" "}
@@ -175,7 +235,7 @@ export default function DocsPage() {
           {/* 3. UI Primitives */}
           <section id="primitives" className="scroll-mt-16 space-y-3.5">
             <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
-              3. Declarative UI Primitives
+              3. Declarative UI Primitives (SDK v2.1)
             </h2>
             <div className="tactile-card overflow-hidden rounded-[16px]">
               <table className="w-full text-left text-[13px]">
@@ -189,14 +249,15 @@ export default function DocsPage() {
                   {[
                     ["ui.hstack / ui.vstack / ui.grid", "Native HStack, VStack & LazyVGrid layouts"],
                     ["ui.scroll({ axis, maxHeight })", "Native horizontal or vertical ScrollView"],
-                    ["ui.text(value, opts)", "SF Pro or tabular SF Mono text with color tokens"],
-                    ["ui.icon(sfSymbol)", "Native macOS SF Symbol image"],
-                    ["ui.badge(label, opts)", "Status pill with optional live pulse dot"],
-                    ["ui.progress(0..1) / ui.slider", "Capsule progress bar & interactive value slider"],
-                    ["ui.toggle / ui.input", "Native macOS switch & text input with onSubmit"],
-                    ["ui.waveform(active)", "4-bar Apple System Green (#30D158) equalizer"],
-                    ["ui.button({ actionId })", "Native Magnetite capsule button triggering onAction()"],
-                    ["ui.dropzone(label)", "Hardware-styled dashed drop target"],
+                    ["ui.text(value, { size: 'hero' })", "SF Pro, tabular SF Mono, or StandBy rolling hero digits"],
+                    ["ui.ring(0..1, { size, label })", "Circular OLED countdown/progress ring with centered metric"],
+                    ["ui.ruler(0..1, { ticks })", "Precision 41-tick horizontal dial inspired by Apple Watch"],
+                    ["ui.orb(sfSymbol, actionId)", "Tactile Watch-style circular action orb (orb / orb_amber)"],
+                    ["ui.segmented(items)", "Compact 2-way capsule switch (e.g. Live | Usage)"],
+                    ["ui.brand(name) / ui.status(kind)", "Crisp monochrome Retina brand marks & animated status glyphs"],
+                    ["ui.badge(label, { pulse })", "Single-line status pill with optional live pulse dot"],
+                    ["ui.progress / ui.slider / ui.toggle", "Capsule bar, interactive slider & native macOS switch"],
+                    ["ui.input / ui.waveform / ui.dropzone", "Text input with onSubmit, 4-bar equalizer & drop target"],
                   ].map(([fn, desc]) => (
                     <tr key={fn}>
                       <td className="font-mono-tabular px-4 py-2.5 text-[12px] text-[#171717]">
@@ -210,10 +271,29 @@ export default function DocsPage() {
             </div>
           </section>
 
-          {/* 4. Permissions */}
+          {/* 4. Browser Simulator & Testing */}
+          <section id="simulator-testing" className="scroll-mt-16 space-y-3.5">
+            <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
+              4. Browser Simulator &amp; Zero-macOS Unit Tests
+            </h2>
+            <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
+              Run{" "}
+              <code className="font-mono-tabular text-[#171717]">
+                npx @notchthing/cli dev ./my-plugin --preview
+              </code>{" "}
+              to hot-reload your plugin in a browser notch simulator with clickable actions and mock
+              event triggers (<code className="font-mono-tabular text-[#171717]">processes</code>,{" "}
+              <code className="font-mono-tabular text-[#171717]">usage</code>,{" "}
+              <code className="font-mono-tabular text-[#171717]">system:sleep</code>). For CI,
+              import <code className="font-mono-tabular text-[#171717]">@notchthing/sdk/testing</code>:
+            </p>
+            <CodeBlock filename="test/plugin.test.mjs" code={TESTING_CODE} />
+          </section>
+
+          {/* 5. Permissions & Events */}
           <section id="permissions" className="scroll-mt-16 space-y-3">
             <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
-              4. Sandbox &amp; Capability Permissions
+              5. Sandbox Permissions &amp; System Events
             </h2>
             <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
               Every plugin runs in its own isolated{" "}
@@ -224,34 +304,46 @@ export default function DocsPage() {
               <code className="font-mono-tabular text-[#171717]">notifications</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">clipboard</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">calendar</code>,{" "}
+              <code className="font-mono-tabular text-[#171717]">processes</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">mcp</code>) on install and can
               revoke any permission individually in Settings.
             </p>
+            <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
+              Subscribe to host events via{" "}
+              <code className="font-mono-tabular text-[#171717]">onEvent(event, payload, ctx)</code>{" "}
+              for <code className="font-mono-tabular text-[#171717]">processes</code> (running CLI
+              processes), <code className="font-mono-tabular text-[#171717]">usage</code> (local AI
+              account quota &amp; email),{" "}
+              <code className="font-mono-tabular text-[#171717]">system:sleep</code>, and{" "}
+              <code className="font-mono-tabular text-[#171717]">system:wake</code>.
+            </p>
           </section>
 
-          {/* 5. Local MCP */}
+          {/* 6. Local MCP */}
           <section id="local-mcp" className="scroll-mt-16 space-y-3.5">
             <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
-              5. Local MCP Bridge (JSON-RPC 2.0)
+              6. Local MCP Bridge (JSON-RPC 2.0)
             </h2>
             <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
               NotchThing ships a loopback-only JSON-RPC 2.0 MCP server on{" "}
               <code className="font-mono-tabular text-[#171717]">127.0.0.1:41920/mcp</code>{" "}
               protected by a per-Mac Bearer token (copyable in{" "}
               <strong>Settings → Local MCP</strong>). Connect Claude Code, Codex, Cursor, or any
-              shell script:
+              shell script to call <code className="font-mono-tabular text-[#171717]">update_status</code>{" "}
+              or <code className="font-mono-tabular text-[#171717]">update_usage</code>:
             </p>
             <CodeBlock filename="mcp-config.json" code={MCP_CODE} />
             <CodeBlock filename="push-status.sh" code={MCP_CURL} />
           </section>
 
-          {/* 6. Publish */}
+          {/* 7. Publish */}
           <section id="publish" className="scroll-mt-16 space-y-4">
             <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
-              6. Publish to the Open Registry
+              7. Publish to the Open Registry
             </h2>
             <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
-              Tag a GitHub Release containing your <code className="font-mono-tabular text-[#171717]">manifest.json</code> and{" "}
+              Tag a GitHub Release containing your{" "}
+              <code className="font-mono-tabular text-[#171717]">manifest.json</code> and{" "}
               <code className="font-mono-tabular text-[#171717]">plugin.js</code>, then open a
               10-line Pull Request adding your plugin entry to{" "}
               <code className="font-mono-tabular text-[#171717]">registry.json</code>. Automated CI

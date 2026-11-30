@@ -38,7 +38,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Drop YouTube, Spotify, SoundCloud links or local audio files straight into your MacBook notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.0.0",
+    latestVersion: "2.3.1",
     permissions: ["files"],
     dropTypes: ["drop:url", "drop:audio"],
   },
@@ -49,22 +49,22 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "NotchOwl-style Pomodoro countdown beside the closed notch with quick +5m and pause controls.",
+      "StandBy Precision Dial & circular OLED Pomodoro ring beside the notch with auto-pause on lid sleep.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.0.0",
+    latestVersion: "2.3.1",
     permissions: ["notifications", "mcp"],
   },
   {
     id: "com.notchthing.agent-monitor",
-    name: "AI Agent Monitor",
-    shortName: "Agent",
+    name: "AI Agents",
+    shortName: "Agents",
     author: "notchthing",
     official: true,
     description:
-      "Live progress and completion alerts pushed via Local MCP from Claude Code, Codex, Cursor, or CI.",
+      "Tracks live Antigravity, Claude Code, Codex, OpenCode & Pi sessions plus local account quota & emails.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.0.0",
-    permissions: ["mcp", "notifications"],
+    latestVersion: "2.3.1",
+    permissions: ["processes", "mcp", "notifications"],
   },
   {
     id: "com.notchthing.file-shelf",
@@ -75,9 +75,34 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Drag files, PDFs, or images into the notch to stash temporarily and drag out anywhere.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.0.0",
+    latestVersion: "2.3.1",
     permissions: ["files"],
     dropTypes: ["drop:file", "drop:image"],
+  },
+  {
+    id: "com.notchthing.quick-notes",
+    name: "Quick Notes",
+    shortName: "Notes",
+    author: "notchthing",
+    official: true,
+    description:
+      "Capture scratchpad ideas, snippets, and quick checklists right from the MacBook notch.",
+    repo: "jamesng-minhkhoi/notchthing",
+    latestVersion: "2.3.1",
+    permissions: ["clipboard"],
+    dropTypes: ["drop:text"],
+  },
+  {
+    id: "com.notchthing.world-clock",
+    name: "World Clock",
+    shortName: "Clock",
+    author: "notchthing",
+    official: true,
+    description:
+      "Track teammate time zones with live day/night sun & moon indicators inside Overview.",
+    repo: "jamesng-minhkhoi/notchthing",
+    latestVersion: "2.3.1",
+    permissions: [],
   },
 ];
 
@@ -202,14 +227,15 @@ export default async function PluginsPage() {
           <div className="max-w-[520px]">
             <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#30d158]">
               <Terminal className="h-3.5 w-3.5" />
-              <span>@notchthing/sdk · Plugin Standard v1.0</span>
+              <span>@notchthing/sdk v2.1 · Browser Simulator &amp; Test Harness</span>
             </div>
             <h2 className="mt-2 text-[20px] font-medium tracking-[-0.02em] text-white">
               Build your own notch plugin in TypeScript.
             </h2>
             <p className="mt-1.5 text-[13.5px] leading-[1.6] text-white/70">
-              No Xcode required. Return declarative native SwiftUI primitives, claim drag-and-drop
-              types, or expose Local MCP tools for Claude Code, Codex, and Cursor.
+              No Xcode required. Preview live with{" "}
+              <code className="font-mono-tabular text-white">notchthing dev --preview</code>, unit
+              test in CI, and return native SwiftUI primitives or Local MCP tools.
             </p>
           </div>
 

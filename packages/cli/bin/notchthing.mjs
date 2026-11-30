@@ -45,14 +45,14 @@ function cmdInit(name) {
     shortName: name.slice(0, 10),
     icon: "sparkles",
     version: "1.0.0",
-    minHostVersion: "2.0.0",
+    minHostVersion: "2.3.0",
     author: os.userInfo().username || "developer",
     repository: `https://github.com/yourname/notchthing-${slug}`,
     description: `${name} plugin for NotchThing.`,
     entry: "plugin.js",
     permissions: ["notifications"],
     preferences: [
-      { key: "greeting", title: "Greeting", type: "text", defaultValue: "Hello from NotchThing" },
+      { key: "goal", title: "Daily Goal", type: "number", defaultValue: 10 },
     ],
   };
 
@@ -62,7 +62,6 @@ function cmdInit(name) {
   onMount(ctx) {
     const saved = ctx.storage.get("count");
     if (typeof saved === "number") ctx.setState({ count: saved });
-    console.log("${name} mounted");
   },
 
   renderCollapsed(state) {
@@ -74,14 +73,28 @@ function cmdInit(name) {
     };
   },
 
-  renderExpanded(state) {
-    return ui.hstack({ align: "center", spacing: 12 }, [
+  renderCard(state, ctx) {
+    const goal = Math.max(1, Number(ctx.preferences.goal) || 10);
+    return ui.vstack({ align: "center", spacing: 8 }, [
+      ui.ring(Math.min(1, state.count / goal), {
+        color: "green",
+        size: 62,
+        label: String(state.count),
+      }),
+      ui.orb("plus", "inc", { style: "orb" }),
+    ]);
+  },
+
+  renderExpanded(state, ctx) {
+    const goal = Math.max(1, Number(ctx.preferences.goal) || 10);
+    return ui.hstack({ align: "center", spacing: 14 }, [
       ui.vstack({ align: "leading", spacing: 2 }, [
         ui.text("${name}", { size: "xs", color: "muted" }),
-        ui.text("Count: " + state.count, { size: "lg", mono: true }),
+        ui.text(state.count + " / " + goal, { size: "hero", mono: true, color: "green" }),
       ]),
       ui.spacer(),
-      ui.button({ label: "+1", style: "primary", actionId: "inc" }),
+      ui.orb("arrow.counterclockwise", "reset", { style: "orb" }),
+      ui.orb("plus", "inc", { style: "orb_amber_solid" }),
     ]);
   },
 
@@ -90,15 +103,45 @@ function cmdInit(name) {
       const next = ctx.state.count + 1;
       ctx.setState({ count: next });
       ctx.storage.set("count", next);
+    } else if (actionId === "reset") {
+      ctx.setState({ count: 0 });
+      ctx.storage.set("count", 0);
     }
   },
 });
 `;
 
+  const testJS = `import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { ui } from "@notchthing/sdk";
+import { createTestPlugin } from "@notchthing/sdk/testing";
+
+function loadPlugin() {
+  let def;
+  const code = fs.readFileSync(new URL("../plugin.js", import.meta.url), "utf8");
+  vm.runInNewContext(code, { definePlugin: (d) => { def = d; }, ui, console });
+  return def;
+}
+
+test("${name} increments and resets count", () => {
+  const harness = createTestPlugin(loadPlugin(), { preferences: { goal: 5 } });
+  assert.equal(harness.renderCollapsed(), null);
+  harness.triggerAction("inc");
+  assert.equal(harness.state.count, 1);
+  assert.ok(harness.renderCard());
+  harness.triggerAction("reset");
+  assert.equal(harness.state.count, 0);
+});
+`;
+
+  fs.mkdirSync(path.join(dir, "test"), { recursive: true });
   fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   fs.writeFileSync(path.join(dir, "plugin.js"), pluginJS);
-  console.log(`Created NotchThing plugin in ${dir}`);
-  console.log(`Next: notchthing validate ${slug} && notchthing dev ${slug}`);
+  fs.writeFileSync(path.join(dir, "test", "plugin.test.mjs"), testJS);
+  console.log(`Created NotchThing SDK v2.1 plugin in ${dir}`);
+  console.log(`Next: notchthing validate ${slug} && notchthing dev ${slug} --preview`);
 }
 
 function cmdValidate(dirArg) {
