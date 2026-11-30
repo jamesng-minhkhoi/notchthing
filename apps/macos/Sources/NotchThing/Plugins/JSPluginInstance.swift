@@ -277,6 +277,7 @@ public final class JSPluginInstance: NotchPlugin {
       image: function(s, o) { return Object.assign({ type: "image", src: s }, o || {}); },
       badge: function(l, o) { return Object.assign({ type: "badge", label: l }, o || {}); },
       progress: function(v, o) { return Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
+      ring: function(v, o) { return Object.assign({ type: "ring", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
       slider: function(o) { return Object.assign({ type: "slider" }, o || {}); },
       toggle: function(o) { return Object.assign({ type: "toggle" }, o || {}); },
       input: function(o) { return Object.assign({ type: "input" }, o || {}); },

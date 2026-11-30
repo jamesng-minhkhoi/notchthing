@@ -113,9 +113,10 @@ struct SettingsAppearancePane: View {
                         title: "Expanded layout",
                         selection: $hudLayoutMode,
                         options: [
+                            ("studio", "Pro Studio OLED Columns"),
                             ("adaptive", "Adaptive (Overview + Tabs)"),
                             ("single", "Single Plugin Tab"),
-                            ("bento", "2-Column Bento Grid")
+                            ("bento", "Swiss Precision Overview")
                         ]
                     )
                     SettingsMenuRow(
@@ -159,6 +160,7 @@ struct SettingsAppearancePane: View {
             }
         }
         .onChange(of: notchStyle) { _, _ in notifyLayoutChanged() }
+        .onChange(of: hudLayoutMode) { _, _ in notifyLayoutChanged() }
     }
 
     private func notifyLayoutChanged() {

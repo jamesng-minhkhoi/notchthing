@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -80,7 +81,18 @@ public final class PluginRuntimeCoordinator {
         }
         startTickLoop()
         startProcessMonitorLoop()
+        observeSystemSleepWake()
         Task { await refreshRegistry() }
+    }
+
+    private func observeSystemSleepWake() {
+        let nc = NSWorkspace.shared.notificationCenter
+        nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in _ = self?.host.broadcastSystemEvent(name: "system:sleep") }
+        }
+        nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in _ = self?.host.broadcastSystemEvent(name: "system:wake") }
+        }
     }
 
     private func startProcessMonitorLoop() {

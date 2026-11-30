@@ -244,6 +244,18 @@ public final class PluginHostManager {
         return manifest.processMatch ?? []
     }
 
+    @discardableResult
+    public func broadcastSystemEvent(name: String, payloadJSON: String = "{}") -> Bool {
+        var anyMutated = false
+        for instance in instances.values {
+            if instance.dispatchEvent(name: name, payloadJSON: payloadJSON) {
+                anyMutated = true
+            }
+        }
+        if anyMutated { renderRevision += 1 }
+        return anyMutated
+    }
+
     public func allMCPTools() -> [(pluginId: String, tool: PluginMCPToolSpec)] {
         manifests.flatMap { manifest in
             (manifest.mcpTools ?? []).map { (manifest.id, $0) }

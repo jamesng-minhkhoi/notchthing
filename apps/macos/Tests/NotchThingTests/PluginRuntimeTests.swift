@@ -335,4 +335,26 @@ struct PluginRuntimeTests {
             Issue.record("Expected collapsed left badge showing '2 AIs'")
         }
     }
+
+    @Test("ui.ring primitive renders in Focus Timer and system:sleep auto-pauses running timer")
+    func focusTimerRingAndSleepAutoPause() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("focus-timer")
+        _ = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+
+        host.dispatchAction(pluginId: "com.notchthing.focus-timer", actionId: "toggle")
+        #expect(host.resolveCollapsedSlots() != nil)
+
+        if case .vstack(_, _, _, let children) = host.renderExpanded(pluginId: "com.notchthing.focus-timer"),
+           case .ring(let val, let label, _, _) = children.first {
+            #expect(val > 0.9)
+            #expect(label == "25:00")
+        } else {
+            Issue.record("Expected ui.ring node inside Focus Timer expanded render")
+        }
+
+        let pausedOnSleep = host.broadcastSystemEvent(name: "system:sleep")
+        #expect(pausedOnSleep)
+        #expect(host.resolveCollapsedSlots() == nil)
+    }
 }

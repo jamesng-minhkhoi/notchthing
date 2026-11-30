@@ -59,6 +59,18 @@ final class NotchPanelController: NSObject {
             name: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(toggleNotchExpansion),
+            name: Notification.Name("nt.toggleNotchHUD"),
+            object: nil
+        )
+    }
+
+    @objc private func toggleNotchExpansion() {
+        withAnimation(windowState.isExpanded ? MagnetiteMotion.collapse : MagnetiteMotion.expand) {
+            windowState.isExpanded.toggle()
+        }
     }
 
     func showNotchPanel<Content: View>(rootView: Content) {
@@ -259,7 +271,12 @@ final class NotchPanelController: NSObject {
             forKey: NotchSettingsKey.expandedWidth,
             fallback: NotchSettingsDefaults.expandedWidth
         ))
-        let width: CGFloat = max(490, expandedWidth + 60)
+        let layoutMode = NotchSettingsDefaults.string(
+            forKey: NotchSettingsKey.hudLayoutMode,
+            fallback: NotchSettingsDefaults.hudLayoutMode
+        )
+        let desiredWidth: CGFloat = layoutMode == "studio" ? 760 : max(490, expandedWidth + 60)
+        let width: CGFloat = min(screen.frame.width - 32, desiredWidth)
         let height: CGFloat = 310
 
         let style = NotchSettingsDefaults.string(forKey: NotchSettingsKey.notchStyle, fallback: NotchSettingsDefaults.notchStyle)

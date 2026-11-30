@@ -89,6 +89,11 @@ public final class GlobalShortcutManager {
     @discardableResult
     public func handle(keyChar: String, flags: NSEvent.ModifierFlags) -> Bool {
         guard !keyChar.isEmpty else { return false }
+        if let toggleNotch = ParsedShortcut.parse("option+n"),
+           toggleNotch.matches(keyChar: keyChar, flags: flags) {
+            NotificationCenter.default.post(name: Notification.Name("nt.toggleNotchHUD"), object: nil)
+            return true
+        }
         for manifest in manifestsProvider() {
             for cmd in manifest.commands ?? [] {
                 guard let raw = cmd.defaultShortcut,

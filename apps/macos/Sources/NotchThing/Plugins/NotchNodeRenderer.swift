@@ -102,6 +102,25 @@ public struct NotchNodeRenderer: View {
             }
             .frame(height: 4)
 
+        case let .ring(value, label, color, size):
+            let dim = CGFloat(size ?? 64)
+            let clamped = max(0, min(1, value))
+            ZStack {
+                Circle()
+                    .stroke(Color.white.opacity(0.10), lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: clamped)
+                    .stroke(resolvedColor(color ?? .amber), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                if let label, !label.isEmpty {
+                    Text(label)
+                        .font(.system(size: max(11, dim * 0.21), weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Color.white)
+                        .monospacedDigit()
+                }
+            }
+            .frame(width: dim, height: dim)
+
         case let .slider(value, minVal, maxVal, actionId, color):
             let lo = minVal ?? 0
             let hi = maxVal ?? 1

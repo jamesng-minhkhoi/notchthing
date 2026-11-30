@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.3.0</title>
+      <sparkle:version>2.3.0</sparkle:version>
+      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 01 Dec 2026 00:32:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.3.0 — Pro Studio OLED Workspace, Circular Focus Ring &amp; ⌥N Toggle</h3>
+        <ul>
+          <li>Apple-calibrated Pro Studio OLED horizontal columns: concentric 16pt #0C0C0E cards inside #000000 bezel-fused notch tray.</li>
+          <li>New generic ui.ring primitive powering Focus Timer circular Apple Amber countdown ring.</li>
+          <li>Global ⌥N shortcut to toggle the notch open/closed from any app + system:sleep auto-pause.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.3.0/NotchThing-2.3.0-arm64.dmg"
+        sparkle:edSignature="7Ak6zrCWABoaij8he1bUHVCkaa86e+yxRWvJpk8pHKNOqEB1tm6UtCP+gZ4Biw13thVlGBS7RieY46S3sGDxDQ=="
+        length="3115019"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.2.1</title>
       <sparkle:version>2.2.1</sparkle:version>
       <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>

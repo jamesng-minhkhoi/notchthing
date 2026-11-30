@@ -62,6 +62,13 @@ export const ui = {
     return { type: "progress", value: Math.max(0, Math.min(1, value)), ...opts };
   },
 
+  ring(
+    value: number,
+    opts?: { label?: string; color?: NotchColor; size?: number }
+  ): NotchNode {
+    return { type: "ring", value: Math.max(0, Math.min(1, value)), ...opts };
+  },
+
   slider(opts: {
     value: number;
     actionId: string;

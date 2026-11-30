@@ -159,6 +159,7 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
     case image(src: String, size: Double?, radius: Double?)
     case badge(label: String, color: NotchColorToken?, pulse: Bool?)
     case progress(value: Double, color: NotchColorToken?, interactive: Bool?, actionId: String?)
+    case ring(value: Double, label: String?, color: NotchColorToken?, size: Double?)
     case slider(value: Double, min: Double?, max: Double?, actionId: String, color: NotchColorToken?)
     case toggle(label: String, value: Bool, actionId: String)
     case input(placeholder: String, value: String, actionId: String, submitActionId: String?)
@@ -238,6 +239,13 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
                 color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
                 interactive: try c.decodeIfPresent(Bool.self, forKey: .interactive),
                 actionId: try c.decodeIfPresent(String.self, forKey: .actionId)
+            )
+        case "ring":
+            self = .ring(
+                value: try c.decode(Double.self, forKey: .value),
+                label: try c.decodeIfPresent(String.self, forKey: .label),
+                color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
+                size: try c.decodeIfPresent(Double.self, forKey: .size)
             )
         case "slider":
             self = .slider(
@@ -346,6 +354,12 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
             try c.encodeIfPresent(color, forKey: .color)
             try c.encodeIfPresent(interactive, forKey: .interactive)
             try c.encodeIfPresent(actionId, forKey: .actionId)
+        case let .ring(value, label, color, size):
+            try c.encode("ring", forKey: .type)
+            try c.encode(value, forKey: .value)
+            try c.encodeIfPresent(label, forKey: .label)
+            try c.encodeIfPresent(color, forKey: .color)
+            try c.encodeIfPresent(size, forKey: .size)
         case let .slider(value, min, max, actionId, color):
             try c.encode("slider", forKey: .type)
             try c.encode(value, forKey: .value)

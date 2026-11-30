@@ -96,6 +96,13 @@ export type NotchNode =
       actionId?: string;
     }
   | {
+      type: "ring";
+      value: number;
+      label?: string;
+      color?: NotchColor;
+      size?: number;
+    }
+  | {
       type: "slider";
       value: number;
       min?: number;

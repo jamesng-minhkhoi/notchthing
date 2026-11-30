@@ -2,7 +2,7 @@ export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
-export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.2.1-arm64.dmg`;
+export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/latest/download/NotchThing-2.3.0-arm64.dmg`;
 
 export interface DemoTrack {
   id: string;
@@ -123,6 +123,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.3.0",
+    date: "December 2026",
+    title: "Pro Studio OLED Workspace, Circular Countdown Ring & Global ⌥N Toggle",
+    highlights: [
+      "Apple-calibrated Pro Studio OLED horizontal columns: concentric 16pt #0C0C0E module cards inside a pure #000000 bezel-fused notch tray.",
+      "New generic ui.ring primitive in @notchthing/sdk — Focus Timer now renders a crisp circular Apple Amber countdown ring natively in SwiftUI.",
+      "Global ⌥N shortcut to toggle the notch open or closed from any app, plus Esc to collapse.",
+      "Generic system:sleep & system:wake plugin events — Focus Timer automatically pauses when your MacBook lid closes.",
+      "Apple System Green (#30D158) 4-bar equalizer and glowing progress scrubber in Now Playing.",
+    ],
+  },
   {
     version: "v2.2.0",
     date: "November 2026",

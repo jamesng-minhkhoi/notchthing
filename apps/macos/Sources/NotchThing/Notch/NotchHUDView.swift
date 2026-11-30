@@ -30,6 +30,7 @@ struct NotchHUDView: View {
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
+    @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
     @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
@@ -64,7 +65,7 @@ struct NotchHUDView: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(width: max(490, expandedWidth + 60), alignment: outerFrameAlignment)
+        .frame(width: hudLayoutMode == "studio" ? 760 : max(490, expandedWidth + 60), alignment: outerFrameAlignment)
         .focusEffectDisabled()
         .onChange(of: windowState.isExpanded) { _, expanded in
             if !expanded && playback.activeSubView != .player {
@@ -98,73 +99,45 @@ struct NotchHUDView: View {
     }
 
     private var expandedHUD: some View {
-        VStack(spacing: MagnetiteSpace.s2) {
-            NotchPluginTabBar(
-                pluginRuntime: pluginRuntime,
-                onOpenPluginStore: onOpenPluginStore
-            )
-            if pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId {
-                NotchMicroBar(
-                    playback: playback,
-                    windowState: windowState,
-                    onCollapse: onCollapse
-                )
-            }
-            ZStack {
-                if let toastTitle = windowState.toastMessage {
-                    NotchToastBanner(
-                        title: toastTitle,
-                        subtitle: windowState.toastSubtitle,
-                        track: windowState.toastTrack,
-                        kind: windowState.toastKind,
-                        showPlayAction: windowState.toastShowPlayAction,
-                        onPlay: { track in
-                            windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track)
-                        },
-                        onEnqueueNext: { track in
-                            windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track)
-                        }
-                    )
-                    .transition(subviewTransition)
-                } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
-                    NotchActivePluginStage(
-                        pluginRuntime: pluginRuntime,
-                        pluginId: pluginRuntime.activeTabId
-                    )
-                    .transition(subviewTransition)
-                } else if playback.activeSubView == .lyrics {
-                    NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) {
-                        withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
-                    }.transition(subviewTransition)
-                } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
-                    NotchVideoSubView(playback: playback) {
-                        withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
-                    }.transition(subviewTransition)
-                } else if playback.activeSubView == .output {
-                    NotchOutputSubView(playback: playback) {
-                        withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
-                    }.transition(subviewTransition)
-                } else {
-                    playerStage
-                        .transition(subviewTransition)
+        let isStudio = hudLayoutMode == "studio" && windowState.toastMessage == nil && playback.activeSubView == .player
+        return VStack(spacing: MagnetiteSpace.s2) {
+            if isStudio {
+                NotchStudioWorkspaceView(pluginRuntime: pluginRuntime, playback: playback, liveTrack: liveTrack, onSwipeSkip: onSwipeSkip, onOpenPluginStore: onOpenPluginStore, onCollapse: onCollapse)
+            } else {
+                NotchPluginTabBar(pluginRuntime: pluginRuntime, onOpenPluginStore: onOpenPluginStore)
+                if pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId {
+                    NotchMicroBar(playback: playback, windowState: windowState, onCollapse: onCollapse)
                 }
-            }
-            .opacity(windowState.isDraggingOver ? 0.25 : 1.0)
-            .overlay {
-                if windowState.isDraggingOver {
-                    NotchDropOverlay(folders: library.folders) { providers, folder in
-                        handleDrop(providers: providers, folder: folder)
+                ZStack {
+                    if let toastTitle = windowState.toastMessage {
+                        NotchToastBanner(title: toastTitle, subtitle: windowState.toastSubtitle, track: windowState.toastTrack, kind: windowState.toastKind, showPlayAction: windowState.toastShowPlayAction, onPlay: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track) }, onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }).transition(subviewTransition)
+                    } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
+                        NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: pluginRuntime.activeTabId).transition(subviewTransition)
+                    } else if playback.activeSubView == .lyrics {
+                        NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+                    } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
+                        NotchVideoSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+                    } else if playback.activeSubView == .output {
+                        NotchOutputSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+                    } else {
+                        playerStage.transition(subviewTransition)
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
+                .opacity(windowState.isDraggingOver ? 0.25 : 1.0)
+                .overlay {
+                    if windowState.isDraggingOver {
+                        NotchDropOverlay(folders: library.folders) { providers, folder in handleDrop(providers: providers, folder: folder) }
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
+                }
+                .animation(MagnetiteMotion.subviewSlide, value: playback.activeSubView)
+                .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
             }
-            .animation(MagnetiteMotion.subviewSlide, value: playback.activeSubView)
-            .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
         }
-        .padding(.top, MagnetiteSpace.s4)
-        .padding(.horizontal, MagnetiteSpace.s5 + 11)
-        .padding(.bottom, 18)
-        .frame(width: expandedWidth + 22)
+        .padding(.top, isStudio ? 10 : MagnetiteSpace.s4)
+        .padding(.horizontal, isStudio ? 20 : MagnetiteSpace.s5 + 11)
+        .padding(.bottom, isStudio ? 12 : 18)
+        .frame(width: isStudio ? 732 : expandedWidth + 22)
         .background {
             ZStack {
                 NotchHUDBackground(surfaceMaterial: surfaceMaterial)
