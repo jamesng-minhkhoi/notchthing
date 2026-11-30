@@ -9,8 +9,11 @@ Shared verification log across parallel AI sessions (Codex / Claude / Antigravit
 
 | Gate ID | Scope | Target Rung | Status | Command / Evidence Path | Notes / Session |
 |---|---|---|---|---|---|
-| `V-GATE` | `./scripts/verify.sh` (Docs/Assets + SOLID line/safety + Ontology invariants + SwiftLint) | `declared` | `PASS` | `./scripts/verify.sh` (`PASS: All deterministic verification gates succeeded`, 10 tests in 2 suites passed in `0.045s`) | Verified 2026-11-29 (Drop pasteboard fix + Semantic Chroma Bloom) |
-| `V-BUILD` | `swift build` clean compile (Swift 6 strict concurrency) | `declared` | `PASS` | `swift build` (`Build complete! (2.36s)`, 0 warnings, `swift test` 10/10 passed) | Verified 2026-11-29 (Drop pasteboard fix + Semantic Chroma Bloom) |
+| `V-GATE` | `./scripts/verify.sh` (Docs/Assets + SOLID `<=450` lines + UI/UX anti-regression invariants + Swift tests) | `declared` | `PASS` | `./scripts/verify.sh` (`PASS: All deterministic verification gates succeeded`, 23 tests in 4 suites passed in `0.164s`) | Verified 2026-12-01 (post Quit menu fix `0de3140`) |
+| `V-BUILD` | `swift build` clean compile (Swift 6 strict concurrency) | `declared` | `PASS` | `swift build` (`Build complete! (6.43s)`, 0 warnings, `swift test` 23/23 passed) | Verified 2026-12-01 |
+| `V-SDK` | `@notchthing/sdk@2.1.0` build + unit tests (`@notchthing/sdk/testing`) | `declared` | `PASS` | `npm test` (`tsc -p tsconfig.json` + 2/2 tests passed in `551ms`) | Verified 2026-12-01 |
+| `V-CLI` | `@notchthing/cli@2.1.0` `init` + `validate` + `dev --preview` | `declared` | `PASS` | `notchthing init demo-widget && notchthing validate demo-widget` (`PASS: com.community.demo-widget@1.0.0 is valid.`) | Verified 2026-12-01 |
+| `V-WEB` | `apps/web` Next.js production build & DMG link check | `declared` | `PASS` | `npm run build` (`✓ Compiled successfully in 2.9s`, `11/11` static pages) + `curl -sI` `v2.3.1` DMG `HTTP/2 302` | Verified 2026-12-01 (`32a3bda`) |
 | `V-PARSE` | `DropParserTests` (YT/SP/SC/Local, playlists, canonical dedup, `.m4p`, radio mix extract) | `declared` | `PASS` | `swift test` (`10 tests in 2 suites passed after 0.045 seconds`) | Verified 2026-11-29 |
 | `V-STORE` | `LibraryPersistenceTests` (35-cap, tags, folders, JSON/M3U round-trip) | `connected` | `PASS` | `swift test` (`CoreStoreAndPlayback` passed) | Verified 2026-11-29 |
 | `V-SEARCH` | Spotlight filter benchmark `< 50ms` on 500 seeded tracks | `device` | `PASS` | `swift test` (`Filters 500 tracks in under 50ms` passed) | Verified 2026-11-29 |
@@ -38,4 +41,4 @@ Shared verification log across parallel AI sessions (Codex / Claude / Antigravit
 | `E2E-FAIL` | Wi-Fi off (`48%` + `wifi.slash`), moved file (`Locate…`), `35/35` cap toast, `⌫` smoky dissolve + `⌘Z` Undo | `failure-tested` | `NOT_RUN` | — | Unit-tested cap; GUI offline/locate pending |
 | `E2E-A11Y` | `Reduce Motion` (`150ms` crossfades), `Reduce Transparency` (opaque surfaces), VoiceOver & keyboard parity | `device` | `NOT_RUN` | — | Code guards wired; VoiceOver audit pending |
 | `E2E-PERF` | Instruments: `<= 120 MB` idle RAM, `<= 250 MB` active `WKWebView` RAM, `< 2%` idle CPU, 60/120fps | `device` | `NOT_RUN` | Launch smoke: `NotchPlayer` PID 95172 ran at `78560 KB` (~76.7 MB) RSS | Full Instruments WKWebView/FPS soak pending |
-| `E2E-RELEASE` | Developer ID signed + notarized + Sparkle 2 EdDSA `appcast.xml` (`>= 14.2`, never interrupts playback) | `production` | `NOT_RUN` | — | Pending Developer ID & Sparkle feed |
+| `E2E-RELEASE` | Developer ID signed + notarized + Sparkle 2 EdDSA `appcast.xml` (`>= 14.2`, never interrupts playback) | `production` | `PASS` | `v2.3.1` notarized DMG (`spctl` accepted `source=Notarized Developer ID`, SHA-256 `1f33ce08...`), Sparkle 2 EdDSA `apps/web/public/appcast.xml`, Homebrew tap `c169cb4` | Verified 2026-12-01 (`v2.3.1`) |

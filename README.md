@@ -1,16 +1,20 @@
 # NotchThing
 
-A native macOS notch music player where you can drag and drop YouTube, Spotify, SoundCloud links, or local audio files directly into the notch to organize and play whenever you want.
+A native, Apple-notarized macOS 14.2+ notch platform — drag and drop music or files into your MacBook notch, monitor live AI coding agents & local account usage, run a StandBy Focus Timer, and build custom notch plugins in TypeScript with `@notchthing/sdk`.
 
 ## Repository Structure
 
 ```text
 apps/
 ├── macos/     # Native Swift/SwiftUI macOS app (Package.swift, Sources/, Tests/)
-└── web/       # Marketing website source (apps/web/src/)
+└── web/       # Next.js marketing, download, /plugins directory & /docs site
+packages/
+├── sdk/       # @notchthing/sdk (v2.1) — TypeScript types, UI builders & @notchthing/sdk/testing
+└── cli/       # @notchthing/cli (v2.1) — init, validate, dev & --preview browser simulator
+plugins/       # Official built-in JS plugins (focus-timer, agent-monitor, file-shelf, quick-notes, world-clock)
 assets/        # Shared brand SVG assets
-docs/          # Product, design system, motion, landing page & verification docs
-scripts/       # verify.sh & release.sh (.app + .dmg packager)
+docs/          # Product, design system, motion, UI/UX guidelines & verification ledger
+scripts/       # verify.sh & release.sh (.app + signed/notarized .dmg + Sparkle .zip packager)
 ```
 
 ## Quick Start
@@ -19,30 +23,31 @@ scripts/       # verify.sh & release.sh (.app + .dmg packager)
 # Run the macOS app
 cd apps/macos && swift run NotchThing
 
-# Run verification gates & tests
+# Run all deterministic verification gates & Swift tests (23/23)
 ./scripts/verify.sh
 
-# Build installable NotchThing.app + NotchThing-1.0.0-arm64.dmg
+# Build signed/notarized NotchThing.app + DMG + Sparkle zip
 ./scripts/release.sh
+
+# Scaffold & live-preview a notch plugin in the browser
+npx @notchthing/cli init my-widget
+npx @notchthing/cli dev my-widget --preview
 ```
 
 ## Docs
 
-- [Problem Brief](docs/problem-brief.md) — Core jobs, competitive positioning, evidence status, and streaming playback architecture options.
-- [Product Requirements Document (PRD)](docs/prd.md) — v1 scope, job stories, acceptance criteria, interface states, non-goals, and success metrics.
-- [User Journeys](docs/user-journey.md) — End-to-end user flows across onboarding, capture, playback, Spotlight library, multi-display, and licensing.
-- [UI & Design System Ontology](docs/ui-ontology.md) — Deterministic AI implementation map (Surface -> Component -> Design Token -> Motion/`transitions.dev` -> States).
-- [UI/UX Design Spec](docs/design-options.md) — Locked v2 clean Apple/Magnetite direction (`410pt` Player-First HUD + Centered `⌘K` Spotlight Overlay).
-- [Design System](docs/design-system.md) — Color tokens, SF Pro/Mono typography, `4pt` spacing, concentric radii, primitive component matrix, and SVG assets.
-- [Motion System](docs/motion-system.md) — Fluid Elastic + Silk Apple Crossfade + Jiggicons + 18 `transitions.dev` pattern mappings and verification gates.
-- [Wireframes & Screen States](docs/wireframes.md) — Structural wireframes for every notch, Spotlight, drag-drop, mini-player, and edge state.
-- [Build & Verification Spec](docs/build-spec.md) — Locked macOS 14.2+ Swift/SwiftUI/`NSPanel` architecture, contract baseline, and verification gates.
-- [Implementation Plan](docs/implementation-plan.md) — Phased, parallel-safe build lanes (Phase 0 Spike -> Lanes A/B/C -> E2E) for multi-session AI work.
-- [Verification Ledger](docs/verification-ledger.md) — Live `PASS / FAIL / NOT_RUN` evidence log across unit, E2E device, accessibility, and Instruments gates.
+- [AI Agent Instructions](AGENTS.md) — Mandatory coding invariants, SOLID gates, and plugin-agnostic Core rules.
+- [UI/UX Anti-Regression Guidelines](docs/ui-ux-guidelines.md) — Binding macOS Notch HUD layout, morphing, drag panning, and Overview card rules.
+- [Product Requirements Document (PRD)](docs/prd.md) — Product scope, job stories, acceptance criteria, and interface states.
+- [UI & Design System Ontology](docs/ui-ontology.md) — Deterministic Surface → Component → Token → Motion map.
+- [Design System](docs/design-system.md) & [Motion System](docs/motion-system.md) — Color tokens, typography, concentric radii, and Refined Magnetic spring physics.
+- [Build & Verification Spec](docs/build-spec.md) & [Implementation Plan](docs/implementation-plan.md) — Architecture, lanes, and gates.
+- [Verification Ledger](docs/verification-ledger.md) — Live `PASS / FAIL / NOT_RUN` evidence log.
+- Online Developer Docs & Plugin Directory: `apps/web/src/app/docs` and `apps/web/src/app/plugins`.
 
 ## Contributing
 
-Community contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Community contributions and plugin PRs are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, or submit a community plugin to [notchthing-registry](https://github.com/jamesng-minhkhoi/notchthing-registry).
 
 ## License
 
