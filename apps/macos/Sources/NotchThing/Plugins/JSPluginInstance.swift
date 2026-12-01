@@ -296,6 +296,24 @@ public final class JSPluginInstance: NotchPlugin {
         var sym = (o && o.tiled && String(s).indexOf("tile:") !== 0) ? ("tile:" + s) : s;
         return Object.assign({ type: "icon", sfSymbol: sym }, o || {});
       },
+      brand: function(n, o) {
+        var pfx = (o && o.tiled) ? "brand:tile:" : "brand:";
+        return { type: "icon", sfSymbol: pfx + n, color: (o && o.color) || "primary", size: (o && o.size) || 12 };
+      },
+      status: function(k, o) { return { type: "icon", sfSymbol: "status:" + k, size: (o && o.size) || 13 }; },
+      segmented: function(opts) {
+        return {
+          type: "hstack", align: "center", spacing: 6,
+          children: (opts || []).map(function(o) {
+            return { type: "button", label: o.label || "", style: o.active ? "primary" : "subtle", actionId: o.actionId };
+          })
+        };
+      },
+      orb: function(o) {
+        var v = o && o.variant;
+        var st = v === "amber_solid" ? "orb_amber_solid" : (v === "amber" ? "orb_amber" : "orb");
+        return { type: "button", label: (o && o.label) || "", icon: o && o.icon, style: st, actionId: o && o.actionId, payload: o && o.payload };
+      },
       image: function(s, o) { return Object.assign({ type: "image", src: s }, o || {}); },
       badge: function(l, o) { return Object.assign({ type: "badge", label: l }, o || {}); },
       progress: function(v, o) { return Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
@@ -347,13 +365,13 @@ public final class JSPluginInstance: NotchPlugin {
     function __ntRenderCollapsed() {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.renderCollapsed !== "function") return "null";
-      var r = p.renderCollapsed(globalThis.__ntState);
+      var r = p.renderCollapsed(globalThis.__ntState, __ntMakeCtx());
       return r ? JSON.stringify(r) : "null";
     }
     function __ntRenderExpanded() {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.renderExpanded !== "function") return "null";
-      var r = p.renderExpanded(globalThis.__ntState);
+      var r = p.renderExpanded(globalThis.__ntState, __ntMakeCtx());
       return r ? JSON.stringify(r) : "null";
     }
     function __ntRenderCard() {
@@ -361,7 +379,7 @@ public final class JSPluginInstance: NotchPlugin {
       if (!p) return "null";
       var fn = typeof p.renderCard === "function" ? p.renderCard : p.renderExpanded;
       if (typeof fn !== "function") return "null";
-      var r = fn.call(p, globalThis.__ntState);
+      var r = fn.call(p, globalThis.__ntState, __ntMakeCtx());
       return r ? JSON.stringify(r) : "null";
     }
     function __ntDispatchTick() {

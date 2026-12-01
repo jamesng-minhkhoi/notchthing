@@ -81,7 +81,7 @@ function cmdInit(name) {
         size: 62,
         label: String(state.count),
       }),
-      ui.orb("plus", "inc", { style: "orb" }),
+      ui.orb({ icon: "plus", variant: "neutral", actionId: "inc" }),
     ]);
   },
 
@@ -93,8 +93,8 @@ function cmdInit(name) {
         ui.text(state.count + " / " + goal, { size: "hero", mono: true, color: "green" }),
       ]),
       ui.spacer(),
-      ui.orb("arrow.counterclockwise", "reset", { style: "orb" }),
-      ui.orb("plus", "inc", { style: "orb_amber_solid" }),
+      ui.orb({ icon: "arrow.counterclockwise", variant: "neutral", actionId: "reset" }),
+      ui.orb({ icon: "plus", variant: "amber_solid", actionId: "inc" }),
     ]);
   },
 
@@ -128,10 +128,10 @@ function loadPlugin() {
 test("${name} increments and resets count", () => {
   const harness = createTestPlugin(loadPlugin(), { preferences: { goal: 5 } });
   assert.equal(harness.renderCollapsed(), null);
-  harness.triggerAction("inc");
+  harness.action("inc");
   assert.equal(harness.state.count, 1);
   assert.ok(harness.renderCard());
-  harness.triggerAction("reset");
+  harness.action("reset");
   assert.equal(harness.state.count, 0);
 });
 `;

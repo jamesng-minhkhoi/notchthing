@@ -77,12 +77,12 @@ if [[ -d "$MACOS_DIR/Sources" ]]; then
     fi
   fi
 
+  if grep -rn 'LazyVGrid' "$MACOS_DIR/Sources/NotchThing/Notch" "$MACOS_DIR/Sources/NotchThing/Plugins" >/dev/null 2>&1; then
+    echo "FAIL [UI-HARNESS]: LazyVGrid is forbidden inside borderless NSHostingView (AppKit SIGABRT)."
+    exit 1
+  fi
   STUDIO_FILE="$MACOS_DIR/Sources/NotchThing/Notch/NotchStudioWorkspaceView.swift"
   if [[ -f "$STUDIO_FILE" ]]; then
-    if grep -q 'LazyVGrid' "$STUDIO_FILE"; then
-      echo "FAIL [UI-HARNESS]: LazyVGrid is forbidden inside borderless NSHostingView (AppKit SIGABRT)."
-      exit 1
-    fi
     if ! grep -q '\.clipped()' "$STUDIO_FILE"; then
       echo "FAIL [UI-HARNESS]: StudioOLEDCard must hard-clip height with .clipped() to prevent card overflow."
       exit 1

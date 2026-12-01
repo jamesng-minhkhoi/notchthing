@@ -196,6 +196,18 @@ public enum BuiltInPluginCatalog {
             let destDir = pluginsRoot.appendingPathComponent("com.notchthing." + shortFolder)
             let destManifest = destDir.appendingPathComponent("manifest.json")
             let destScript = destDir.appendingPathComponent("plugin.js")
+            let shouldSeed: Bool
+            if !FileManager.default.fileExists(atPath: destManifest.path) {
+                shouldSeed = true
+            } else if let diskData = try? Data(contentsOf: destManifest),
+                      let diskManifest = try? JSONDecoder().decode(PluginManifest.self, from: diskData),
+                      let srcData = manifestText.data(using: .utf8),
+                      let bundledManifest = try? JSONDecoder().decode(PluginManifest.self, from: srcData) {
+                shouldSeed = PluginInstallerService.isNewerVersion(bundledManifest.version, than: diskManifest.version)
+            } else {
+                shouldSeed = false
+            }
+            guard shouldSeed else { continue }
             try? FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
             try? manifestText.write(to: destManifest, atomically: true, encoding: .utf8)
             try? scriptText.write(to: destScript, atomically: true, encoding: .utf8)

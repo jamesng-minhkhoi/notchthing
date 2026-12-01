@@ -29,10 +29,19 @@ public struct NotchNodeRenderer: View {
             .padding(CGFloat(padding ?? 0))
 
         case let .grid(columns, spacing, children):
-            let gridItems = Array(repeating: GridItem(.flexible(), spacing: CGFloat(spacing ?? 8)), count: max(1, columns))
-            LazyVGrid(columns: gridItems, spacing: CGFloat(spacing ?? 8)) {
-                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
-                    NotchNodeRenderer(node: child, onAction: onAction)
+            let cols = max(1, columns)
+            let gap = CGFloat(spacing ?? 8)
+            let rows: [[NotchNode]] = stride(from: 0, to: children.count, by: cols).map {
+                Array(children[$0..<min($0 + cols, children.count)])
+            }
+            VStack(alignment: .leading, spacing: gap) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(alignment: .top, spacing: gap) {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, child in
+                            NotchNodeRenderer(node: child, onAction: onAction)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
                 }
             }
 

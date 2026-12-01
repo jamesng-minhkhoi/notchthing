@@ -29,22 +29,21 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Build @notchthing/sdk
+      - name: Build & test @notchthing/sdk
         working-directory: packages/sdk
         run: |
           npm ci
-          npm run build
+          npm test
 
-      - name: Validate reference plugins with @notchthing/cli
+      - name: Validate all official plugins with @notchthing/cli
         run: |
-          node packages/cli/bin/notchthing.mjs validate plugins/focus-timer
-          node packages/cli/bin/notchthing.mjs validate plugins/agent-monitor
-          node packages/cli/bin/notchthing.mjs validate plugins/file-shelf
-          node packages/cli/bin/notchthing.mjs validate plugins/quick-notes
-          node packages/cli/bin/notchthing.mjs validate plugins/world-clock
+          for dir in plugins/*/; do
+            node packages/cli/bin/notchthing.mjs validate "$dir"
+          done
 
-      - name: Build marketing website (apps/web)
+      - name: Typecheck & build marketing website (apps/web)
         working-directory: apps/web
         run: |
           npm ci
+          npx tsc --noEmit
           npm run build
