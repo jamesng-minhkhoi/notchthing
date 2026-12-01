@@ -471,4 +471,23 @@ struct PluginRuntimeTests {
             _ = try host.loadPlugin(from: tmpDir)
         }
     }
+
+    @Test("ProcessMatcher ignores spindump and GitHub Desktop false positives for 'pi'")
+    func processMatcherBoundaryPreventsFalsePositives() {
+        let patterns = ["antigravity", "claude", "codex", "opencode", "pi", "aider"]
+        let entries = [
+            RunningProcessInfo(pid: 10, name: "spindump", command: "/usr/sbin/spindump", cpu: 0),
+            RunningProcessInfo(pid: 11, name: "spindump_agent", command: "/usr/libexec/spindump_agent", cpu: 0),
+            RunningProcessInfo(
+                pid: 12,
+                name: "GitHub Desktop Helper",
+                command: "/Applications/GitHub Desktop.app/Contents/MacOS/GitHub Desktop Helper --enable-features=ScreenCaptureKitPickerScreen",
+                cpu: 0
+            ),
+            RunningProcessInfo(pid: 13, name: "pi", command: "/usr/local/bin/pi --chat", cpu: 1.5),
+            RunningProcessInfo(pid: 14, name: "claude", command: "claude --project notchthing", cpu: 4.0)
+        ]
+        let matched = ProcessMatcher.match(entries: entries, patterns: patterns)
+        #expect(matched.map(\.pid) == [13, 14])
+    }
 }

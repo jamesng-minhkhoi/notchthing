@@ -41,12 +41,22 @@ public enum ProcessMatcher {
             let hayName = item.name.lowercased()
             let hayCmd = item.command.lowercased()
             if hayCmd.contains("/bin/ps ") || hayCmd.contains("/usr/sbin/lsof ") { continue }
-            if normalized.contains(where: { hayName.contains($0) || hayCmd.contains($0) }) {
+            let isSystemDaemon = hayCmd.hasPrefix("/usr/sbin/")
+                || hayCmd.hasPrefix("/usr/libexec/")
+                || hayCmd.hasPrefix("/system/library/")
+            if isSystemDaemon { continue }
+            if normalized.contains(where: { matchesBoundary(hayName, pattern: $0) || matchesBoundary(hayCmd, pattern: $0) }) {
                 seenPIDs.insert(item.pid)
                 results.append(item)
             }
         }
         return results
+    }
+
+    private nonisolated static func matchesBoundary(_ text: String, pattern: String) -> Bool {
+        let escaped = NSRegularExpression.escapedPattern(for: pattern)
+        let regexPattern = "(?<![a-z0-9])\(escaped)(?![a-z0-9])"
+        return text.range(of: regexPattern, options: .regularExpression) != nil
     }
 }
 
@@ -57,7 +67,7 @@ public struct SystemProcessSnapshotProvider: ProcessSnapshotProvider {
     public nonisolated func captureSnapshot(matching patterns: [String]) async -> [RunningProcessInfo] {
         guard !patterns.isEmpty else { return [] }
         return await Task.detached(priority: .utility) {
-            let raw = Self.runCommand("/bin/ps", args: ["-axo", "pid=,pcpu=,comm=,args="])
+            let raw = Self.runCommand("/bin/ps", args: ["-axo", "pid=,pcpu=,args="])
             let parsed = Self.parsePSOutput(raw)
             let matched = ProcessMatcher.match(entries: parsed, patterns: patterns)
             guard !matched.isEmpty else { return [] }
@@ -79,12 +89,13 @@ public struct SystemProcessSnapshotProvider: ProcessSnapshotProvider {
         for rawLine in output.split(separator: "\n") {
             let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
             guard !trimmed.isEmpty else { continue }
-            let parts = trimmed.split(maxSplits: 3, omittingEmptySubsequences: true, whereSeparator: { $0.isWhitespace })
+            let parts = trimmed.split(maxSplits: 2, omittingEmptySubsequences: true, whereSeparator: { $0.isWhitespace })
             guard parts.count >= 3,
                   let pid = Int32(parts[0]),
                   let cpu = Double(parts[1].replacingOccurrences(of: ",", with: ".")) else { continue }
-            let comm = URL(fileURLWithPath: String(parts[2])).lastPathComponent
-            let args = parts.count >= 4 ? String(parts[3]) : comm
+            let args = String(parts[2])
+            let execToken = args.components(separatedBy: " -").first ?? args
+            let comm = URL(fileURLWithPath: execToken.trimmingCharacters(in: .whitespaces)).lastPathComponent
             list.append(RunningProcessInfo(pid: pid, name: comm, command: args, cpu: cpu))
         }
         return list
