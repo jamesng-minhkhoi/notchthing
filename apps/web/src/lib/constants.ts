@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.3.1";
+export const LATEST_VERSION = "2.4.0";
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
 
@@ -124,6 +124,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.0",
+    date: "December 2026",
+    title: "Habit Tracker Plugin, SDK v2.1 Primitives & Platform Hardening",
+    highlights: [
+      "New built-in Habit Tracker plugin with HabitKit-inspired 26-week heatmaps, tinted icon tiles, streaks, quiet 4/4 completion seal, and configurable Cards / Today List / Heatmap Hero layouts.",
+      "New @notchthing/sdk primitives: ui.heatmap (with hover date tooltips), ui.pager, ui.fileTiles (native macOS drag-out), and typed ui.button props (color, size, active, disabled, a11yLabel).",
+      "100% plugin-agnostic File Shelf powered by ui.fileTiles with compact stacked empty state.",
+      "AI Agents process scanner fix: word-boundary matching prevents false positives (e.g. spindump / GitHub Desktop) and parses .app paths with spaces cleanly.",
+      "Menu bar Quit (⌘Q) fix, 250ms JSC execution budget circuit-breaker, network-permissioned openURL, and mandatory SHA-256 checksum verification for community plugins.",
+    ],
+  },
   {
     version: "v2.3.1",
     date: "December 2026",
