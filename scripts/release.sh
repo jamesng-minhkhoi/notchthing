@@ -60,6 +60,8 @@ echo "==> [3/5] Assembling ${APP_NAME}.app bundle..."
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 chmod +x "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
+mkdir -p "$APP_BUNDLE/Contents/Resources/plugins"
+cp -R "$ROOT_DIR/plugins/"* "$APP_BUNDLE/Contents/Resources/plugins/"
 
 SPARKLE_FW="$MACOS_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
 if [[ -d "$SPARKLE_FW" ]]; then

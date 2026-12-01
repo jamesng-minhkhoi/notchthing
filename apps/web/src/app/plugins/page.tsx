@@ -104,6 +104,18 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     latestVersion: "2.3.1",
     permissions: [],
   },
+  {
+    id: "com.notchthing.habit-tracker",
+    name: "Habit Tracker",
+    shortName: "Habits",
+    author: "notchthing",
+    official: true,
+    description:
+      "HabitKit-inspired daily habit check-ins, streaks, and 26-week heatmaps right in your notch.",
+    repo: "jamesng-minhkhoi/notchthing",
+    latestVersion: "2.3.1",
+    permissions: ["mcp"],
+  },
 ];
 
 async function getRegistryPlugins(): Promise<RegistryPlugin[]> {

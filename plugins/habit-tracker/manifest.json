@@ -1,0 +1,34 @@
+{
+  "id": "com.notchthing.habit-tracker",
+  "name": "Habit Tracker",
+  "shortName": "Habits",
+  "icon": "checkmark.circle",
+  "version": "1.0.0",
+  "minHostVersion": "2.3.0",
+  "author": "notchthing",
+  "repository": "https://github.com/jamesng-minhkhoi/notchthing",
+  "description": "HabitKit-inspired daily habit check-ins, streaks, and 26-week heatmaps right in your notch.",
+  "entry": "plugin.js",
+  "permissions": ["mcp"],
+  "dropTypes": [],
+  "collapsed": {
+    "supportsLeftSlot": true,
+    "supportsRightSlot": true,
+    "defaultPriority": 55
+  },
+  "preferences": [
+    {
+      "key": "viewMode",
+      "title": "Default Layout",
+      "type": "select",
+      "defaultValue": "cards",
+      "options": ["cards", "list", "hero"]
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "log_habit",
+      "description": "Toggle or check off a habit by name for today"
+    }
+  ]
+}

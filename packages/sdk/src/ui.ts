@@ -51,8 +51,9 @@ export const ui = {
     return { type: "text", value, ...opts };
   },
 
-  icon(sfSymbol: string, opts?: { color?: NotchColor; size?: number }): NotchNode {
-    return { type: "icon", sfSymbol, ...opts };
+  icon(sfSymbol: string, opts?: { color?: NotchColor; size?: number; tiled?: boolean }): NotchNode {
+    const sym = opts?.tiled && !sfSymbol.startsWith("tile:") ? `tile:${sfSymbol}` : sfSymbol;
+    return { type: "icon", sfSymbol: sym, color: opts?.color, size: opts?.size };
   },
 
   brand(
@@ -172,16 +173,57 @@ export const ui = {
   },
 
   button(opts: {
-    label: string;
+    label?: string;
     actionId: string;
     icon?: string;
     style?: ButtonStyle;
     payload?: Record<string, unknown>;
+    color?: NotchColor;
+    size?: TextSize;
+    active?: boolean;
+    disabled?: boolean;
   }): NotchNode {
-    return { type: "button", ...opts };
+    return { type: "button", label: opts.label ?? "", ...opts };
   },
 
   dropzone(label: string, accepts: DropType[]): NotchNode {
     return { type: "dropzone", label, accepts };
+  },
+
+  heatmap(
+    cells: number[],
+    opts?: {
+      rows?: number;
+      color?: NotchColor;
+      cellSize?: number;
+      spacing?: number;
+      todayIndex?: number;
+      cellLabels?: string[];
+    }
+  ): NotchNode {
+    return { type: "heatmap", cells, ...opts };
+  },
+
+  pager(
+    count: number,
+    activeIndex: number,
+    opts?: {
+      dotColors?: Array<NotchColor | null>;
+      actionId?: string;
+    }
+  ): NotchNode {
+    return { type: "pager", count, activeIndex, ...opts };
+  },
+
+  fileTiles(
+    files: Array<{ name: string; path: string }>,
+    opts?: {
+      removeActionId?: string;
+      clearActionId?: string;
+      emptyTitle?: string;
+      emptySubtitle?: string;
+    }
+  ): NotchNode {
+    return { type: "file_tiles", files, ...opts };
   },
 };

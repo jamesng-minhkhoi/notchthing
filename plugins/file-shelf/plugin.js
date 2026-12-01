@@ -12,33 +12,22 @@ definePlugin({
     };
   },
 
-  renderExpanded(state) {
-    const items = (state.files || []).slice(0, 3).map(function (file, idx) {
-      return ui.hstack({ align: "center", spacing: 8 }, [
-        ui.icon("doc.fill", { color: "blue", size: 12 }),
-        ui.text(file.name, { size: "xs", color: "primary", lines: 1 }),
-        ui.spacer(),
-        ui.button({
-          label: "Remove",
-          style: "ghost",
-          actionId: "remove_file",
-          payload: { index: idx },
-        }),
-      ]);
+  renderCard(state) {
+    return ui.fileTiles(state.files || [], {
+      removeActionId: "remove_file",
+      clearActionId: "clear_all",
+      emptyTitle: "Drop files here",
+      emptySubtitle: "Drag out anywhere",
     });
+  },
 
-    if (items.length === 0) {
-      return ui.dropzone("Drop any file or image here to stash", ["drop:file", "drop:image"]);
-    }
-
-    return ui.vstack({ align: "leading", spacing: 6 }, [
-      ...items,
-      ui.hstack({ align: "center", spacing: 8 }, [
-        ui.text(state.files.length + " stashed locally", { size: "xs", color: "muted" }),
-        ui.spacer(),
-        ui.button({ label: "Clear All", style: "subtle", actionId: "clear_all" }),
-      ]),
-    ]);
+  renderExpanded(state) {
+    return ui.fileTiles(state.files || [], {
+      removeActionId: "remove_file",
+      clearActionId: "clear_all",
+      emptyTitle: "Drop files here",
+      emptySubtitle: "Drag out anywhere",
+    });
   },
 
   onDrop(payload, ctx) {

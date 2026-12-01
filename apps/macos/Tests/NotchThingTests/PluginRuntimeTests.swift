@@ -367,4 +367,85 @@ struct PluginRuntimeTests {
         #expect(pausedOnSleep)
         #expect(host.resolveCollapsedSlots() == nil)
     }
+
+    @Test("Habit Tracker renders cards/list/hero, toggles habits, and supports log_habit MCP")
+    func habitTrackerModesAndToggle() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("habit-tracker")
+        let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+        #expect(manifest.id == "com.notchthing.habit-tracker")
+
+        // Collapsed wing starts at 0/4
+        if case let .text(val, _, _, color, _, _) = host.resolveCollapsedSlots()?.right {
+            #expect(val == "0/4")
+            #expect(color == .primary)
+        } else {
+            Issue.record("Expected 0/4 in collapsed right slot")
+        }
+
+        // Default mode A ("cards") renders heatmap + pager in expanded view
+        if case let .vstack(_, _, _, children) = host.renderExpanded(pluginId: manifest.id) {
+            let hasHeatmap = children.contains { if case .heatmap = $0 { return true }; return false }
+            #expect(hasHeatmap)
+        } else {
+            Issue.record("Expected vstack in Habit Tracker expanded view")
+        }
+
+        // Toggle first habit -> 1/4
+        host.dispatchAction(pluginId: manifest.id, actionId: "toggle_habit", payloadJSON: #"{"index":0}"#)
+        if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
+            #expect(val == "1/4")
+        } else {
+            Issue.record("Expected 1/4 after toggling first habit")
+        }
+
+        // Switch mode to "list" and "hero"
+        host.dispatchAction(pluginId: manifest.id, actionId: "set_mode", payloadJSON: #"{"mode":"list"}"#)
+        if case let .vstack(_, _, _, listChildren) = host.renderExpanded(pluginId: manifest.id) {
+            #expect(listChildren.count == 5) // header + 4 habit rows
+        } else {
+            Issue.record("Expected 5 rows in list mode")
+        }
+
+        host.dispatchAction(pluginId: manifest.id, actionId: "set_mode", payloadJSON: #"{"mode":"hero"}"#)
+        if case let .vstack(_, _, _, heroChildren) = host.renderExpanded(pluginId: manifest.id) {
+            let hasHeatmap = heroChildren.contains { if case .heatmap = $0 { return true }; return false }
+            #expect(hasHeatmap)
+        } else {
+            Issue.record("Expected heatmap in hero mode")
+        }
+
+        // MCP log_habit marks habit done
+        let mcpRes = host.callMCPTool(pluginId: manifest.id, toolName: "log_habit", argsJSON: #"{"name":"run"}"#)
+        #expect(mcpRes.contains("Morning run"))
+    }
+
+    @Test("NotchNode round-trips typed button, heatmap, pager, and file_tiles")
+    func notchNodeNewPrimitivesCodable() throws {
+        let nodes: [NotchNode] = [
+            .button(
+                label: "",
+                icon: "Read",
+                style: "check",
+                actionId: "toggle",
+                payloadJSON: nil,
+                color: .green,
+                size: .sm,
+                active: true,
+                disabled: false
+            ),
+            .heatmap(cells: [1, 0, -1], rows: 7, color: .amber, cellSize: 10, spacing: 2.5, todayIndex: 1, cellLabels: ["A", "B", ""]),
+            .pager(count: 4, activeIndex: 1, dotColors: [.green, nil, .purple, nil], actionId: "jump"),
+            .fileTiles(
+                files: [FileTileItem(name: "Spec.pdf", path: "/tmp/Spec.pdf")],
+                removeActionId: "rm",
+                clearActionId: "clr",
+                emptyTitle: "Drop",
+                emptySubtitle: "Drag"
+            )
+        ]
+        let data = try JSONEncoder().encode(nodes)
+        let decoded = try JSONDecoder().decode([NotchNode].self, from: data)
+        #expect(decoded == nodes)
+    }
 }

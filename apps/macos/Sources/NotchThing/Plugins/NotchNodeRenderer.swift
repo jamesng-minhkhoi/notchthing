@@ -71,6 +71,18 @@ public struct NotchNodeRenderer: View {
                 NotchBrandGlyph(token: sfSymbol, tint: resolvedColor(color ?? .primary), size: CGFloat(size ?? 13))
             } else if sfSymbol.hasPrefix("status:") {
                 NotchStatusGlyph(token: sfSymbol, tint: resolvedColor(color ?? .primary))
+            } else if sfSymbol.hasPrefix("tile:") {
+                let dim = CGFloat(size ?? 28)
+                let sym = String(sfSymbol.dropFirst(5))
+                let tint = resolvedColor(color ?? .green)
+                RoundedRectangle(cornerRadius: max(6, dim * 0.28), style: .continuous)
+                    .fill(tint.opacity(0.16))
+                    .frame(width: dim, height: dim)
+                    .overlay {
+                        Image(systemName: sym)
+                            .font(.system(size: max(10, dim * 0.50), weight: .medium))
+                            .foregroundStyle(tint)
+                    }
             } else {
                 Image(systemName: sfSymbol)
                     .font(.system(size: CGFloat(size ?? 13), weight: .medium))
@@ -207,24 +219,18 @@ public struct NotchNodeRenderer: View {
             }
             .frame(height: 12)
 
-        case let .button(label, icon, style, actionId, payloadJSON):
-            if style == "orb" || style == "orb_amber" || style == "orb_amber_solid" {
-                NotchOrbButton(
-                    label: label,
-                    icon: icon,
-                    style: style ?? "orb",
-                    amber: resolvedColor(.amber)
-                ) {
-                    onAction(actionId, payloadJSON)
-                }
-            } else {
-                Button {
-                    onAction(actionId, payloadJSON)
-                } label: {
-                    renderedButtonLabel(label: label, icon: icon, style: style)
-                }
-                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.95))
-                .focusEffectDisabled()
+        case let .button(label, icon, style, actionId, payloadJSON, color, size, active, disabled):
+            NotchNodeButtonView(
+                label: label,
+                icon: icon,
+                style: style,
+                color: color,
+                size: size,
+                active: active,
+                disabled: disabled,
+                resolveColor: resolvedColor
+            ) {
+                onAction(actionId, payloadJSON)
             }
 
         case let .dropzone(label, _):
@@ -242,47 +248,35 @@ public struct NotchNodeRenderer: View {
                     .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .foregroundStyle(Color.white.opacity(0.24))
             )
-        }
-    }
 
-    @ViewBuilder
-    private func renderedButtonLabel(label: String, icon: String?, style: String?) -> some View {
-        let amber = resolvedColor(.amber)
-        switch style {
-        case "text_active", "text_muted":
-            let active = style == "text_active"
-            VStack(spacing: 3) {
-                Text(label)
-                    .font(.system(size: 10.5, weight: active ? .bold : .medium))
-                    .foregroundStyle(active ? amber : Color.white.opacity(0.38))
-                Capsule(style: .continuous)
-                    .fill(amber)
-                    .frame(width: active ? 16 : 0, height: 2)
-                    .shadow(color: active ? amber.opacity(0.75) : .clear, radius: 4)
-                    .opacity(active ? 1 : 0)
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2)
-            .animation(MagnetiteMotion.morph, value: active)
-        default:
-            HStack(spacing: 4) {
-                if let icon {
-                    Image(systemName: icon).font(.system(size: 11, weight: .medium))
+        case let .heatmap(cells, rows, color, cellSize, spacing, todayIndex, cellLabels):
+            NotchHeatmapView(
+                cells: cells,
+                rows: rows ?? 7,
+                color: resolvedColor(color ?? .green),
+                cellSize: CGFloat(cellSize ?? 10),
+                spacing: CGFloat(spacing ?? 2.5),
+                todayIndex: todayIndex,
+                cellLabels: cellLabels
+            )
+
+        case let .pager(count, activeIndex, dotColors, actionId):
+            let resolvedDots = (dotColors ?? []).map { $0.map { resolvedColor($0) } }
+            NotchPagerView(count: count, activeIndex: activeIndex, dotColors: resolvedDots) { idx in
+                if let actionId {
+                    onAction(actionId, #"{"index":\#(idx)}"#)
                 }
-                Text(label).font(.system(size: 11.5, weight: .medium))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(buttonBackground(style), in: Capsule())
-            .foregroundStyle(style == "primary" ? Color.black : Color.white)
-        }
-    }
 
-    private func buttonBackground(_ style: String?) -> Color {
-        switch style {
-        case "primary": return .white
-        case "ghost": return .clear
-        default: return Color.white.opacity(0.12)
+        case let .fileTiles(files, removeActionId, clearActionId, emptyTitle, emptySubtitle):
+            NotchFileTilesView(
+                files: files,
+                removeActionId: removeActionId,
+                clearActionId: clearActionId,
+                emptyTitle: emptyTitle ?? "Drop files here",
+                emptySubtitle: emptySubtitle ?? "Drag out anywhere",
+                onAction: onAction
+            )
         }
     }
 

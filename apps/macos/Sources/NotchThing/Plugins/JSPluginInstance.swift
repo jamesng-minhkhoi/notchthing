@@ -292,7 +292,10 @@ public final class JSPluginInstance: NotchPlugin {
       scroll: function(o, c) { return Object.assign({ type: "scroll", children: c || [] }, o || {}); },
       spacer: function(m) { return { type: "spacer", minLength: m }; },
       text: function(v, o) { return Object.assign({ type: "text", value: String(v) }, o || {}); },
-      icon: function(s, o) { return Object.assign({ type: "icon", sfSymbol: s }, o || {}); },
+      icon: function(s, o) {
+        var sym = (o && o.tiled && String(s).indexOf("tile:") !== 0) ? ("tile:" + s) : s;
+        return Object.assign({ type: "icon", sfSymbol: sym }, o || {});
+      },
       image: function(s, o) { return Object.assign({ type: "image", src: s }, o || {}); },
       badge: function(l, o) { return Object.assign({ type: "badge", label: l }, o || {}); },
       progress: function(v, o) { return Object.assign({ type: "progress", value: Math.max(0, Math.min(1, Number(v) || 0)) }, o || {}); },
@@ -302,8 +305,11 @@ public final class JSPluginInstance: NotchPlugin {
       toggle: function(o) { return Object.assign({ type: "toggle" }, o || {}); },
       input: function(o) { return Object.assign({ type: "input" }, o || {}); },
       waveform: function(a, c) { return { type: "waveform", active: Boolean(a), color: c || "green" }; },
-      button: function(o) { return Object.assign({ type: "button" }, o || {}); },
-      dropzone: function(l, a) { return { type: "dropzone", label: l, accepts: a || [] }; }
+      button: function(o) { return Object.assign({ type: "button", label: "" }, o || {}); },
+      dropzone: function(l, a) { return { type: "dropzone", label: l, accepts: a || [] }; },
+      heatmap: function(c, o) { return Object.assign({ type: "heatmap", cells: c || [] }, o || {}); },
+      pager: function(cnt, idx, o) { return Object.assign({ type: "pager", count: cnt || 0, activeIndex: idx || 0 }, o || {}); },
+      fileTiles: function(f, o) { return Object.assign({ type: "file_tiles", files: f || [] }, o || {}); }
     };
     function __ntMakeCtx() {
       return {

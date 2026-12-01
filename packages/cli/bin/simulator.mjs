@@ -11,7 +11,7 @@ function createUIBridge() {
     scroll: (o, c) => Object.assign({ type: "scroll", children: c || [] }, o || {}),
     spacer: (m) => ({ type: "spacer", minLength: m }),
     text: (v, o) => Object.assign({ type: "text", value: String(v) }, o || {}),
-    icon: (s, o) => Object.assign({ type: "icon", sfSymbol: s }, o || {}),
+    icon: (s, o) => Object.assign({ type: "icon", sfSymbol: o?.tiled && !String(s).startsWith("tile:") ? "tile:" + s : s }, o || {}),
     brand: (n, o) => ({ type: "icon", sfSymbol: `${o?.tiled ? "brand:tile:" : "brand:"}${n}`, color: o?.color ?? "primary", size: o?.size ?? 12 }),
     status: (k, o) => ({ type: "icon", sfSymbol: `status:${k}`, size: o?.size ?? 13 }),
     image: (s, o) => Object.assign({ type: "image", src: s }, o || {}),
@@ -23,10 +23,13 @@ function createUIBridge() {
     toggle: (o) => Object.assign({ type: "toggle" }, o || {}),
     input: (o) => Object.assign({ type: "input" }, o || {}),
     waveform: (a, c) => ({ type: "waveform", active: Boolean(a), color: c || "green" }),
-    button: (o) => Object.assign({ type: "button" }, o || {}),
+    button: (o) => Object.assign({ type: "button", label: "" }, o || {}),
     orb: (o) => ({ type: "button", label: o?.label ?? "", icon: o?.icon, style: o?.variant === "amber_solid" ? "orb_amber_solid" : o?.variant === "amber" ? "orb_amber" : "orb", actionId: o?.actionId }),
     segmented: (opts) => ({ type: "hstack", align: "center", spacing: 6, children: (opts || []).map((o) => ({ type: "button", label: o.label, style: o.active ? "primary" : "subtle", actionId: o.actionId })) }),
     dropzone: (l, a) => ({ type: "dropzone", label: l, accepts: a || [] }),
+    heatmap: (c, o) => Object.assign({ type: "heatmap", cells: c || [] }, o || {}),
+    pager: (cnt, idx, o) => Object.assign({ type: "pager", count: cnt || 0, activeIndex: idx || 0 }, o || {}),
+    fileTiles: (f, o) => Object.assign({ type: "file_tiles", files: f || [] }, o || {}),
   };
 }
 
@@ -83,11 +86,16 @@ function loadPluginSandbox(dir, manifest) {
       return {
         manifest,
         state,
+        preferences: prefs,
         logs: logs.slice(-8),
         collapsed: pluginDef.renderCollapsed ? pluginDef.renderCollapsed(state) : null,
         card: pluginDef.renderCard ? pluginDef.renderCard(state) : (pluginDef.renderExpanded ? pluginDef.renderExpanded(state) : null),
         expanded: pluginDef.renderExpanded ? pluginDef.renderExpanded(state) : null,
       };
+    },
+    setPref(key, value) {
+      prefs[key] = value;
+      pluginDef?.onAction?.("preferences_changed", { key, value }, makeCtx());
     },
     action(actionId, payload) {
       if (pluginDef?.onAction) pluginDef.onAction(actionId, payload, makeCtx());
@@ -127,29 +135,45 @@ const SIMULATOR_HTML = `<!DOCTYPE html>
     <div><div class="lbl">Overview Card (172pt)</div><div class="hud card" id="card"></div></div>
     <div><div class="lbl">Dedicated View (460pt)</div><div class="hud ded" id="exp"></div></div>
   </div>
+  <div class="bar" id="prefsBar" style="display:none"></div>
   <pre id="stateBox"></pre>
 <script>
   const colors={primary:'#f5f5f7',secondary:'rgba(255,255,255,.72)',muted:'rgba(255,255,255,.45)',green:'#30d158',amber:'#ff9f0a',blue:'#5ac8fa',purple:'#bf5af2',red:'#ff453a'};
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
   function renderNode(n){
     if(!n)return'';
     if(n.type==='hstack')return'<div style="display:flex;align-items:center;gap:'+(n.spacing||6)+'px;width:100%">'+(n.children||[]).map(renderNode).join('')+'</div>';
     if(n.type==='vstack')return'<div style="display:flex;flex-direction:column;align-items:'+(n.align==='center'?'center':'stretch')+';gap:'+(n.spacing||6)+'px;width:100%">'+(n.children||[]).map(renderNode).join('')+'</div>';
+    if(n.type==='grid')return'<div style="display:grid;grid-template-columns:repeat('+(n.columns||2)+',minmax(0,1fr));gap:'+(n.spacing||8)+'px;width:100%">'+(n.children||[]).map(renderNode).join('')+'</div>';
+    if(n.type==='scroll')return'<div style="overflow:auto;max-height:'+(n.maxHeight||160)+'px;width:100%;display:flex;flex-direction:'+(n.axis==='horizontal'?'row':'column')+';gap:6px">'+(n.children||[]).map(renderNode).join('')+'</div>';
     if(n.type==='spacer')return'<div style="flex:1"></div>';
-    if(n.type==='text'){const sz={xs:11,sm:12.5,md:14,lg:18,xl:26,hero:40}[n.size||'md']||13;return'<span style="font-size:'+sz+'px;font-weight:'+(n.weight==='semibold'||n.size==='hero'?600:400)+';color:'+(colors[n.color||'primary']||'#fff')+'">'+n.value+'</span>';}
-    if(n.type==='icon')return'<span style="font-size:11px;color:'+(colors[n.color||'primary']||'#fff')+'">['+n.sfSymbol+']</span>';
-    if(n.type==='badge')return'<span style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:'+(colors[n.color||'green'])+'">● '+n.label+'</span>';
+    if(n.type==='text'){const sz={xs:11,sm:12.5,md:14,lg:18,xl:26,hero:40}[n.size||'md']||13;return'<span style="font-size:'+sz+'px;font-weight:'+(n.weight==='semibold'||n.size==='hero'?600:n.weight==='medium'?500:400)+';color:'+(colors[n.color||'primary']||'#fff')+';'+(n.mono?'font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums':'')+'">'+esc(n.value)+'</span>';}
+    if(n.type==='icon'){const c=colors[n.color||'primary']||'#fff';if(String(n.sfSymbol).startsWith('tile:')){const sz=n.size||28;return'<span style="display:inline-grid;place-items:center;width:'+sz+'px;height:'+sz+'px;border-radius:8px;background:'+c+'29;color:'+c+';font-size:10px">'+esc(n.sfSymbol.slice(5,7))+'</span>';}return'<span style="font-size:11px;color:'+c+'">['+esc(n.sfSymbol)+']</span>';}
+    if(n.type==='image')return'<img src="'+esc(n.src)+'" style="width:'+(n.size||36)+'px;height:'+(n.size||36)+'px;border-radius:'+(n.radius||8)+'px;object-fit:cover"/>';
+    if(n.type==='badge')return'<span style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:'+(colors[n.color||'green'])+'">● '+esc(n.label)+'</span>';
     if(n.type==='progress')return'<div style="width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.12)"><div style="height:100%;border-radius:99px;width:'+Math.round((n.value||0)*100)+'%;background:'+(colors[n.color||'primary'])+'"></div></div>';
-    if(n.type==='ring')return'<div style="width:'+(n.size||68)+'px;height:'+(n.size||68)+'px;border-radius:50%;border:4px solid '+(colors[n.color||'amber'])+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">'+(n.label||'')+'</div>';
+    if(n.type==='ring')return'<div style="width:'+(n.size||68)+'px;height:'+(n.size||68)+'px;border-radius:50%;border:4px solid '+(colors[n.color||'amber'])+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">'+esc(n.label||'')+'</div>';
     if(n.type==='ruler'){const k=n.ticks||41,f=Math.round((n.value||0)*k);return'<div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;height:18px">'+Array.from({length:k},(_,i)=>'<span style="width:1.5px;height:'+(i%5===0?14:8)+'px;background:'+(i<f?colors[n.color||'amber']:'rgba(255,255,255,.18)')+'"></span>').join('')+'</div>';}
-    if(n.type==='button')return'<button onclick="send(\\'/action\\',{actionId:\\''+n.actionId+'\\'})" style="border-radius:999px;background:'+(n.style==='primary'?'#fff':n.style==='orb_amber_solid'?'#ff9f0a':'rgba(255,255,255,.12)')+';color:'+(n.style==='primary'||n.style==='orb_amber_solid'?'#000':'#fff')+'">'+(n.label||n.icon||'•')+'</button>';
+    if(n.type==='slider')return'<input type="range" min="'+(n.min??0)+'" max="'+(n.max??1)+'" step="0.01" value="'+(n.value||0)+'" onchange="send(\'/action\',{actionId:\''+n.actionId+'\',payload:{value:Number(this.value)}})" style="width:100%">';
+    if(n.type==='toggle')return'<label style="display:flex;align-items:center;gap:8px;font-size:12px;width:100%"><span>'+esc(n.label)+'</span><input type="checkbox" '+(n.value?'checked':'')+' onchange="send(\'/action\',{actionId:\''+n.actionId+'\',payload:{value:this.checked}})" style="margin-left:auto"></label>';
+    if(n.type==='input')return'<input type="text" placeholder="'+esc(n.placeholder)+'" value="'+esc(n.value)+'" oninput="send(\'/action\',{actionId:\''+n.actionId+'\',payload:{value:this.value}})" onkeydown="if(event.key===\'Enter\'&&\''+(n.submitActionId||'')+'\')send(\'/action\',{actionId:\''+(n.submitActionId||'')+'\',payload:{value:this.value}})" style="flex:1;background:rgba(255,255,255,.08);border:0;border-radius:8px;padding:6px 10px;color:#fff;font-size:12px">';
+    if(n.type==='waveform')return'<span style="color:'+(colors[n.color||'green'])+';font-size:12px">'+(n.active?'ılılı':'....')+'</span>';
+    if(n.type==='dropzone')return'<div style="border:1px dashed rgba(255,255,255,.24);border-radius:10px;padding:16px;text-align:center;font-size:11.5px;color:rgba(255,255,255,.75)">'+esc(n.label)+'</div>';
+    if(n.type==='heatmap'){const rows=n.rows||7,sz=n.cellSize||10,g=n.spacing||2.5,col=colors[n.color||'green']||'#30d158',lbs=n.cellLabels||[];return'<div style="display:grid;grid-auto-flow:column;grid-template-rows:repeat('+rows+','+sz+'px);grid-auto-columns:'+sz+'px;gap:'+g+'px">'+(n.cells||[]).map((v,i)=>'<i title="'+esc(lbs[i]||'')+'" style="display:block;border-radius:3px;background:'+(v<0?'transparent':v>0?col:col+'24')+';'+(n.todayIndex===i?'outline:1px solid rgba(255,255,255,.5);outline-offset:1px':'')+'"></i>').join('')+'</div>';}
+    if(n.type==='pager'){const ds=n.dotColors||[];return'<div style="display:flex;gap:6px;align-items:center">'+Array.from({length:n.count||0},(_,i)=>{const cur=i===n.activeIndex,c=ds[i]?colors[ds[i]]:null;return'<button onclick="'+(n.actionId?"send('/action',{actionId:'"+n.actionId+"',payload:{index:"+i+"}})":'')+'" style="width:'+(cur?18:7)+'px;height:7px;padding:0;border-radius:99px;background:'+(c||'transparent')+';border:1.25px solid '+(c||'rgba(255,255,255,.35)')+'"></button>';}).join('')+'</div>';}
+    if(n.type==='file_tiles'){const fs=n.files||[];if(!fs.length)return'<div style="border:1px dashed rgba(255,255,255,.22);border-radius:12px;padding:14px;text-align:center"><div style="font-size:11.5px;font-weight:600">'+esc(n.emptyTitle||'Drop files here')+'</div><div style="font-size:10.5px;color:rgba(255,255,255,.45)">'+esc(n.emptySubtitle||'Drag out anywhere')+'</div></div>';return'<div style="display:flex;gap:8px;overflow:auto">'+fs.map((f,i)=>'<div style="padding:6px;border-radius:10px;background:rgba(255,255,255,.06);font-size:10px">'+esc(f.name)+'</div>').join('')+'</div>';}
+    if(n.type==='button'){const act="send('/action',{actionId:'"+n.actionId+"',payload:"+JSON.stringify(n.payload||{})+"})";const dis=n.disabled?'disabled':'';if(n.style==='check'||(n.style&&n.style.startsWith('check_'))){const on=n.active??n.style.startsWith('check_on_'),ck=n.color||n.style.replace(/^check_(on|off)_/,''),c=colors[ck]||'#30d158',sz=n.size==='xs'||n.label==='sm'?20:n.size==='sm'||n.label==='md'?22:28;return'<button '+dis+' onclick="'+act+'" style="width:'+sz+'px;height:'+sz+'px;border-radius:8px;padding:0;background:'+(on?c:c+'29')+';color:#050608;font-weight:700">'+(on?'✓':'')+'</button>';}const isOn=n.active??(n.style==='chip_active'||n.label==='active');const bg=n.style==='destructive'?'rgba(255,69,58,.16)':(n.style==='primary'||(n.style==='chip'&&isOn)||n.style==='chip_active')?'#fff':n.style==='orb_amber_solid'?'#ff9f0a':(n.style==='icon_halo'&&isOn)?'rgba(255,255,255,.16)':'rgba(255,255,255,.10)';const fg=n.style==='destructive'?'#ff453a':(n.style==='primary'||(n.style==='chip'&&isOn)||n.style==='chip_active'||n.style==='orb_amber_solid')?'#000':'#fff';return'<button '+dis+' onclick="'+act+'" style="border-radius:999px;background:'+bg+';color:'+fg+';opacity:'+(n.disabled?.35:1)+'">'+esc(n.label||n.icon||'•')+'</button>';}
     return'';
   }
   async function refresh(){
+    if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
     const r=await fetch('/state');const d=await r.json();
     document.getElementById('title').textContent=(d.manifest?.name||'Plugin')+' · Live Simulator';
     document.getElementById('col').innerHTML=d.collapsed?(renderNode(d.collapsed.left)+'<span>●</span>'+renderNode(d.collapsed.right)):'<span style="opacity:.4;font-size:11px">Idle (returns null)</span>';
     document.getElementById('card').innerHTML=renderNode(d.card);
     document.getElementById('exp').innerHTML=renderNode(d.expanded);
+    const ps=d.manifest?.preferences||[];const pb=document.getElementById('prefsBar');
+    if(ps.length){pb.style.display='flex';pb.innerHTML='<span style="font-size:11px;color:rgba(255,255,255,.5)">Prefs:</span>'+ps.map(p=>p.type==='select'?'<label style="font-size:11px">'+esc(p.title)+': <select onchange="send(\'/pref\',{key:\''+p.key+'\',value:this.value})">'+(p.options||[]).map(o=>'<option '+(d.preferences?.[p.key]===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>':'').join('');}
     document.getElementById('stateBox').textContent=JSON.stringify({state:d.state,logs:d.logs},null,2);
   }
   async function send(url,body){await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});refresh();}
@@ -188,6 +212,7 @@ export function startSimulatorServer(dir, manifest, port = 41925) {
           if (req.url === "/action") runtime.action(parsed.actionId, parsed.payload);
           else if (req.url === "/event") runtime.event(parsed.name, parsed.payload);
           else if (req.url === "/tick") runtime.tick();
+          else if (req.url === "/pref") runtime.setPref(parsed.key, parsed.value);
         } catch (err) {
           console.error("Simulator action error:", err.message);
         }

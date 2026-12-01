@@ -258,6 +258,9 @@ export default function DocsPage() {
                     ["ui.badge(label, { pulse })", "Single-line status pill with optional live pulse dot"],
                     ["ui.progress / ui.slider / ui.toggle", "Capsule bar, interactive slider & native macOS switch"],
                     ["ui.input / ui.waveform / ui.dropzone", "Text input with onSubmit, 4-bar equalizer & drop target"],
+                    ["ui.heatmap(cells, { rows, color, cellSize, cellLabels })", "Column-major activity heatmap & 7-day strip with hover date tooltips"],
+                    ["ui.pager(count, activeIndex, { dotColors, actionId })", "Color-coded capsule page indicator with tap-to-jump"],
+                    ["ui.fileTiles(files, { removeActionId, clearActionId })", "Native macOS drag-out file thumbnail shelf (NSItemProvider)"],
                   ].map(([fn, desc]) => (
                     <tr key={fn}>
                       <td className="font-mono-tabular px-4 py-2.5 text-[12px] text-[#171717]">

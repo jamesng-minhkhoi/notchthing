@@ -45,11 +45,16 @@ export type ButtonStyle =
   | "primary"
   | "ghost"
   | "subtle"
+  | "destructive"
+  | "check"
   | "orb"
   | "orb_amber"
   | "orb_amber_solid"
   | "text_active"
-  | "text_muted";
+  | "text_muted"
+  | "icon_halo"
+  | "chip"
+  | "chip_active";
 
 export interface RunningProcessInfo {
   pid: number;
@@ -184,11 +189,40 @@ export type NotchNode =
       style?: ButtonStyle;
       actionId: string;
       payload?: Record<string, unknown>;
+      color?: NotchColor;
+      size?: TextSize;
+      active?: boolean;
+      disabled?: boolean;
     }
   | {
       type: "dropzone";
       label: string;
       accepts: DropType[];
+    }
+  | {
+      type: "heatmap";
+      cells: number[];
+      rows?: number;
+      color?: NotchColor;
+      cellSize?: number;
+      spacing?: number;
+      todayIndex?: number;
+      cellLabels?: string[];
+    }
+  | {
+      type: "pager";
+      count: number;
+      activeIndex: number;
+      dotColors?: Array<NotchColor | null>;
+      actionId?: string;
+    }
+  | {
+      type: "file_tiles";
+      files: Array<{ name: string; path: string }>;
+      removeActionId?: string;
+      clearActionId?: string;
+      emptyTitle?: string;
+      emptySubtitle?: string;
     };
 
 export interface CollapsedRender {

@@ -243,10 +243,6 @@ struct NotchStudioWorkspaceView: View {
                     Button("Reload") { pluginRuntime.host.resetFault(pluginId: manifest.id) }
                         .buttonStyle(.borderedProminent).controlSize(.mini)
                 }
-            } else if manifest.id == "com.notchthing.file-shelf" {
-                NotchFileShelfView(store: pluginRuntime.fileShelf) {
-                    pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: "clear_all")
-                }
             } else if let node = pluginRuntime.host.renderCard(pluginId: manifest.id) {
                 ViewThatFits(in: .vertical) {
                     NotchNodeRenderer(node: node) { actionId, payloadJSON in

@@ -360,11 +360,6 @@ struct NotchActivePluginStage: View {
             .padding(10)
             .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.vertical, 4)
-        } else if targetId == "com.notchthing.file-shelf" {
-            NotchFileShelfView(store: pluginRuntime.fileShelf) {
-                pluginRuntime.host.dispatchAction(pluginId: targetId, actionId: "clear_all")
-            }
-            .padding(.vertical, 4)
         } else if let node = pluginRuntime.host.renderExpanded(pluginId: targetId) {
             NotchNodeRenderer(node: node) { actionId, payloadJSON in
                 pluginRuntime.host.dispatchAction(

@@ -8,7 +8,6 @@ public final class PluginRuntimeCoordinator {
 
     public let host: PluginHostManager
     public let mcpServer: LocalMCPServer
-    public let fileShelf = FileShelfStore()
     public var musicEnabled: Bool
     public var activeTabId: String = "__notchthing_overview__"
     public var mcpEnabled: Bool {
@@ -225,9 +224,6 @@ public final class PluginRuntimeCoordinator {
             PluginDropPayload(kind: kind, value: url.path, fileName: url.lastPathComponent)
         ) else {
             return false
-        }
-        if targetId == "com.notchthing.file-shelf" {
-            fileShelf.add(url: url)
         }
         activeTabId = targetId
         return true
