@@ -9,15 +9,25 @@ struct NotchFileShelfView: View {
 
     var body: some View {
         if store.files.isEmpty {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.down.circle")
-                    .font(.system(size: 13))
-                Text("Drop any file, PDF, or image to stash & drag out anywhere")
-                    .font(.system(size: 11.5, weight: .medium))
+            VStack(spacing: 6) {
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .accessibilityHidden(true)
+                Text("Drop files here")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(MagnetiteColor.textPrimary)
+                Text("Drag out anywhere")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(MagnetiteColor.textMuted)
             }
-            .foregroundStyle(Color.white.opacity(0.72))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 22)
+            .accessibilityElement(children: .combine)
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
