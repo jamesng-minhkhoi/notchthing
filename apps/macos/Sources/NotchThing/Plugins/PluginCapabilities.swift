@@ -104,8 +104,10 @@ public struct OpenURLCapabilityProvider: PluginCapabilityProvider {
         storageStore: PluginStorageStore,
         onLog: @escaping (PluginLogEntry) -> Void
     ) {
+        let pluginId = manifest.id
         let openFn: @convention(block) (String) -> Bool = { rawURL in
-            guard let url = URL(string: rawURL),
+            guard permissionStore.isAllowed(pluginId: pluginId, permission: .network),
+                  let url = URL(string: rawURL),
                   let scheme = url.scheme?.lowercased(),
                   scheme == "https" || scheme == "http" else {
                 return false
@@ -133,7 +135,8 @@ public struct NetworkCapabilityProvider: PluginCapabilityProvider {
         let pluginId = manifest.id
         let allowedDomains = manifest.allowedDomains ?? []
 
-        let fetchAsyncFn: @convention(block) (Int, String, String) -> Void = { [weak context] reqId, rawURL, method in
+        let fetchAsyncFn: @convention(block) (Int, String, String, String, String) -> Void = {
+            [weak context] reqId, rawURL, method, headersJSON, body in
             guard permissionStore.isAllowed(pluginId: pluginId, permission: .network),
                   let url = URL(string: rawURL),
                   let host = url.host?.lowercased(),
@@ -149,6 +152,13 @@ public struct NetworkCapabilityProvider: PluginCapabilityProvider {
             }
             var req = URLRequest(url: url, timeoutInterval: 8.0)
             req.httpMethod = method.isEmpty ? "GET" : method
+            if let hData = headersJSON.data(using: .utf8),
+               let hDict = try? JSONSerialization.jsonObject(with: hData) as? [String: String] {
+                for (k, v) in hDict { req.setValue(v, forHTTPHeaderField: k) }
+            }
+            if !body.isEmpty {
+                req.httpBody = body.data(using: .utf8)
+            }
             Task {
                 let resultJSON = await Self.performRequest(req)
                 Self.resolveFetch(in: context, reqId: reqId, payloadJSON: resultJSON)

@@ -1,11 +1,10 @@
 import Foundation
 
 /// Zero-polling filesystem watcher for `~/Library/Application Support/NotchThing/DevPlugins/`.
-/// Automatically hot-reloads modified JS plugins on save in <20ms.
+/// Watches the root directory, immediate plugin subfolders, and their `plugin.js`/`manifest.json`.
 public final class PluginDevWatcher {
     public let devPluginsURL: URL
-    private var fileDescriptor: CInt = -1
-    private var source: DispatchSourceFileSystemObject?
+    private var sources: [DispatchSourceFileSystemObject] = []
     private let onReload: @MainActor () -> Void
 
     public init(devPluginsURL: URL, onReload: @escaping @MainActor () -> Void) {
@@ -16,29 +15,48 @@ public final class PluginDevWatcher {
     public func start() {
         stop()
         try? FileManager.default.createDirectory(at: devPluginsURL, withIntermediateDirectories: true)
-        let fd = open(devPluginsURL.path, O_EVTONLY)
+        watchURL(devPluginsURL)
+
+        if let subdirs = try? FileManager.default.contentsOfDirectory(
+            at: devPluginsURL,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) {
+            for dir in subdirs {
+                watchURL(dir)
+                watchURL(dir.appendingPathComponent("plugin.js"))
+                watchURL(dir.appendingPathComponent("manifest.json"))
+            }
+        }
+    }
+
+    private func watchURL(_ url: URL) {
+        let fd = open(url.path, O_EVTONLY)
         guard fd >= 0 else { return }
-        fileDescriptor = fd
 
         let dispatchSource = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: fd,
-            eventMask: [.write, .rename, .extend],
+            eventMask: [.write, .rename, .extend, .delete],
             queue: DispatchQueue.global(qos: .utility)
         )
         let callback = onReload
-        dispatchSource.setEventHandler {
-            Task { @MainActor in callback() }
+        dispatchSource.setEventHandler { [weak self] in
+            Task { @MainActor in
+                callback()
+                self?.start()
+            }
         }
         dispatchSource.setCancelHandler {
             close(fd)
         }
         dispatchSource.resume()
-        source = dispatchSource
+        sources.append(dispatchSource)
     }
 
     public func stop() {
-        source?.cancel()
-        source = nil
-        fileDescriptor = -1
+        for source in sources {
+            source.cancel()
+        }
+        sources.removeAll()
     }
 }

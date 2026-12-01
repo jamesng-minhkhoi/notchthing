@@ -432,7 +432,9 @@ struct PluginRuntimeTests {
                 color: .green,
                 size: .sm,
                 active: true,
-                disabled: false
+                disabled: false,
+                a11yLabel: "Mark Read complete",
+                a11yHint: "Double-tap to toggle"
             ),
             .heatmap(cells: [1, 0, -1], rows: 7, color: .amber, cellSize: 10, spacing: 2.5, todayIndex: 1, cellLabels: ["A", "B", ""]),
             .pager(count: 4, activeIndex: 1, dotColors: [.green, nil, .purple, nil], actionId: "jump"),
@@ -447,5 +449,26 @@ struct PluginRuntimeTests {
         let data = try JSONEncoder().encode(nodes)
         let decoded = try JSONDecoder().decode([NotchNode].self, from: data)
         #expect(decoded == nodes)
+    }
+
+    @Test("Enforces minHostVersion and rejects missing SHA-256 checksums")
+    func enforcesHostVersionAndChecksum() throws {
+        #expect(throws: PluginInstallError.self) {
+            try PluginInstallerService.verifySHA256(data: Data("abc".utf8), expectedHex: nil)
+        }
+
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+        let m = """
+        {"id":"com.test.future","name":"Future","shortName":"Fut","icon":"sparkles","version":"1.0.0","minHostVersion":"99.0.0","author":"t","repository":"https://example.com","description":"d","entry":"plugin.js","permissions":[]}
+        """
+        try m.write(to: tmpDir.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        try "definePlugin({});".write(to: tmpDir.appendingPathComponent("plugin.js"), atomically: true, encoding: .utf8)
+
+        let host = PluginHostManager()
+        #expect(throws: PluginHostError.self) {
+            _ = try host.loadPlugin(from: tmpDir)
+        }
     }
 }

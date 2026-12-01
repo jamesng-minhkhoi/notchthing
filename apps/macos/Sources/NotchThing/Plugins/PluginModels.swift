@@ -179,7 +179,9 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         color: NotchColorToken?,
         size: NotchTextSize?,
         active: Bool?,
-        disabled: Bool?
+        disabled: Bool?,
+        a11yLabel: String?,
+        a11yHint: String?
     )
     case dropzone(label: String, accepts: [DropType])
     case heatmap(

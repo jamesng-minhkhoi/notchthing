@@ -15,7 +15,7 @@ extension NotchNode {
         case type, spacing, align, padding, children, minLength, columns, axis, maxHeight
         case value, size, weight, color, mono, lines, min, max, placeholder, submitActionId
         case sfSymbol, src, radius, label, pulse, interactive, actionId, ticks
-        case active, disabled, icon, style, payload, accepts
+        case active, disabled, a11yLabel, a11yHint, icon, style, payload, accepts
         case cells, cellLabels, rows, cellSize, todayIndex
         case files, removeActionId, clearActionId, emptyTitle, emptySubtitle
         case count, activeIndex, dotColors
@@ -178,7 +178,9 @@ extension NotchNode {
             color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
             size: try c.decodeIfPresent(NotchTextSize.self, forKey: .size),
             active: try c.decodeIfPresent(Bool.self, forKey: .active),
-            disabled: try c.decodeIfPresent(Bool.self, forKey: .disabled)
+            disabled: try c.decodeIfPresent(Bool.self, forKey: .disabled),
+            a11yLabel: try c.decodeIfPresent(String.self, forKey: .a11yLabel),
+            a11yHint: try c.decodeIfPresent(String.self, forKey: .a11yHint)
         )
     }
 
@@ -272,7 +274,7 @@ extension NotchNode {
             try c.encode("waveform", forKey: .type)
             try c.encode(active, forKey: .active)
             try c.encodeIfPresent(color, forKey: .color)
-        case let .button(label, icon, style, actionId, _, color, size, active, disabled):
+        case let .button(label, icon, style, actionId, _, color, size, active, disabled, a11yLabel, a11yHint):
             try c.encode("button", forKey: .type)
             try c.encode(label, forKey: .label)
             try c.encodeIfPresent(icon, forKey: .icon)
@@ -282,6 +284,8 @@ extension NotchNode {
             try c.encodeIfPresent(size, forKey: .size)
             try c.encodeIfPresent(active, forKey: .active)
             try c.encodeIfPresent(disabled, forKey: .disabled)
+            try c.encodeIfPresent(a11yLabel, forKey: .a11yLabel)
+            try c.encodeIfPresent(a11yHint, forKey: .a11yHint)
         case let .dropzone(label, accepts):
             try c.encode("dropzone", forKey: .type)
             try c.encode(label, forKey: .label)

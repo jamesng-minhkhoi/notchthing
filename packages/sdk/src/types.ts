@@ -193,6 +193,8 @@ export type NotchNode =
       size?: TextSize;
       active?: boolean;
       disabled?: boolean;
+      a11yLabel?: string;
+      a11yHint?: string;
     }
   | {
       type: "dropzone";

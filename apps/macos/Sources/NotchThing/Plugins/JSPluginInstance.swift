@@ -138,11 +138,23 @@ public final class JSPluginInstance: NotchPlugin {
         }
     }
 
+    private static let executionBudgetSec: CFAbsoluteTime = 0.25
+
+    private func evaluateBudgeted(_ script: String, label: String) -> JSValue? {
+        let start = CFAbsoluteTimeGetCurrent()
+        let result = context.evaluateScript(script)
+        let elapsed = CFAbsoluteTimeGetCurrent() - start
+        if elapsed > Self.executionBudgetSec {
+            recordRuntimeError("Plugin exceeded \(Int(Self.executionBudgetSec * 1000))ms execution budget in \(label) (\(Int(elapsed * 1000))ms)")
+        }
+        return result
+    }
+
     public func renderCollapsed() -> CollapsedRender? {
         guard !isFaulted else { return nil }
         if hasCachedCollapsed { return cachedCollapsed }
         let beforeErrors = consecutiveErrors
-        guard let json = context.evaluateScript("__ntRenderCollapsed()")?.toString(),
+        guard let json = evaluateBudgeted("__ntRenderCollapsed()", label: "renderCollapsed")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
             if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
@@ -158,7 +170,7 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return nil }
         if hasCachedExpanded { return cachedExpanded }
         let beforeErrors = consecutiveErrors
-        guard let json = context.evaluateScript("__ntRenderExpanded()")?.toString(),
+        guard let json = evaluateBudgeted("__ntRenderExpanded()", label: "renderExpanded")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
             if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
@@ -174,7 +186,7 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return nil }
         if hasCachedCard { return cachedCard }
         let beforeErrors = consecutiveErrors
-        guard let json = context.evaluateScript("__ntRenderCard()")?.toString(),
+        guard let json = evaluateBudgeted("__ntRenderCard()", label: "renderCard")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
             if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
@@ -190,7 +202,7 @@ public final class JSPluginInstance: NotchPlugin {
     public func dispatchTick() -> Bool {
         guard !isFaulted else { return false }
         let beforeErrors = consecutiveErrors
-        let mutated = context.evaluateScript("__ntDispatchTick()")?.toBool() ?? false
+        let mutated = evaluateBudgeted("__ntDispatchTick()", label: "onTick")?.toBool() ?? false
         if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         if mutated { invalidateRenderCache() }
         return mutated
@@ -200,7 +212,7 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return }
         let escapedId = Self.jsStringLiteral(actionId)
         let payloadExpr = payloadJSON ?? "undefined"
-        _ = context.evaluateScript("__ntDispatchAction(\(escapedId), \(payloadExpr))")
+        _ = evaluateBudgeted("__ntDispatchAction(\(escapedId), \(payloadExpr))", label: "onAction")
         invalidateRenderCache()
     }
 
@@ -356,7 +368,13 @@ public final class JSPluginInstance: NotchPlugin {
             }
             var id = globalThis.__ntFetchSeq++;
             globalThis.__ntFetchCallbacks[id] = resolve;
-            __ntFetchAsync(id, String(u), String((o && o.method) || "GET"));
+            __ntFetchAsync(
+              id,
+              String(u),
+              String((o && o.method) || "GET"),
+              JSON.stringify((o && o.headers) || {}),
+              (o && o.body != null) ? String(o.body) : ""
+            );
           });
         },
         log: function(m) { if (typeof __ntLog === "function") __ntLog("info", String(m)); }

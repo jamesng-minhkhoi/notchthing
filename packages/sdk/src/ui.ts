@@ -182,6 +182,8 @@ export const ui = {
     size?: TextSize;
     active?: boolean;
     disabled?: boolean;
+    a11yLabel?: string;
+    a11yHint?: string;
   }): NotchNode {
     return { type: "button", label: opts.label ?? "", ...opts };
   },

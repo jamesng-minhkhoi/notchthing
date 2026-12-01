@@ -9,6 +9,8 @@ struct NotchNodeButtonView: View {
     let size: NotchTextSize?
     let active: Bool?
     let disabled: Bool?
+    let a11yLabel: String?
+    let a11yHint: String?
     let resolveColor: (NotchColorToken) -> Color
     let onTap: () -> Void
 
@@ -39,6 +41,8 @@ struct NotchNodeButtonView: View {
         }
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.35 : 1.0)
+        .accessibilityLabel(a11yLabel ?? (label.isEmpty ? (icon ?? "Button") : label))
+        .accessibilityHint(a11yHint ?? "")
     }
 
     @ViewBuilder

@@ -228,7 +228,7 @@ public struct NotchNodeRenderer: View {
             }
             .frame(height: 12)
 
-        case let .button(label, icon, style, actionId, payloadJSON, color, size, active, disabled):
+        case let .button(label, icon, style, actionId, payloadJSON, color, size, active, disabled, a11yLabel, a11yHint):
             NotchNodeButtonView(
                 label: label,
                 icon: icon,
@@ -237,6 +237,8 @@ public struct NotchNodeRenderer: View {
                 size: size,
                 active: active,
                 disabled: disabled,
+                a11yLabel: a11yLabel,
+                a11yHint: a11yHint,
                 resolveColor: resolvedColor
             ) {
                 onAction(actionId, payloadJSON)

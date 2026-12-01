@@ -1,6 +1,17 @@
 import Foundation
 import Observation
 
+public enum PluginHostError: Error, LocalizedError {
+    case incompatibleHostVersion(required: String, current: String)
+
+    public var errorDescription: String? {
+        switch self {
+        case let .incompatibleHostVersion(required, current):
+            return "Plugin requires NotchThing \(required) or newer (current: \(current))."
+        }
+    }
+}
+
 @Observable
 public final class PluginHostManager {
     public private(set) var manifests: [PluginManifest] = []
@@ -46,10 +57,18 @@ public final class PluginHostManager {
         devLogs.removeAll()
     }
 
+    public static let currentHostVersion: String = {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3.1"
+    }()
+
     public func loadPlugin(from directoryURL: URL, autoApprovePermissions: Bool = false) throws -> PluginManifest {
         let manifestURL = directoryURL.appendingPathComponent("manifest.json")
         let manifestData = try Data(contentsOf: manifestURL)
         let manifest = try JSONDecoder().decode(PluginManifest.self, from: manifestData)
+
+        if PluginInstallerService.isNewerVersion(manifest.minHostVersion, than: Self.currentHostVersion) {
+            throw PluginHostError.incompatibleHostVersion(required: manifest.minHostVersion, current: Self.currentHostVersion)
+        }
 
         if autoApprovePermissions {
             permissionStore.approve(pluginId: manifest.id, permissions: manifest.permissions)

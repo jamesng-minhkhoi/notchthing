@@ -4,6 +4,7 @@ import Foundation
 public enum PluginInstallError: Error, LocalizedError {
     case invalidDownloadURL
     case downloadFailed(Int)
+    case missingChecksum
     case checksumMismatch(expected: String, actual: String)
     case extractionFailed
     case missingManifestAfterExtract
@@ -12,6 +13,7 @@ public enum PluginInstallError: Error, LocalizedError {
         switch self {
         case .invalidDownloadURL: return "Registry entry does not provide a valid HTTPS downloadUrl."
         case .downloadFailed(let code): return "Plugin download failed (HTTP \(code))."
+        case .missingChecksum: return "Registry entry is missing a valid 64-character SHA-256 checksum."
         case .checksumMismatch(let expected, let actual):
             return "SHA-256 verification failed (expected \(expected.prefix(12))…, got \(actual.prefix(12))…)."
         case .extractionFailed: return "Failed to unpack plugin archive."
@@ -42,7 +44,7 @@ public enum PluginInstallerService {
         guard let expected = expectedHex?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
               !expected.isEmpty,
               expected.count == 64 else {
-            return
+            throw PluginInstallError.missingChecksum
         }
         let actual = sha256Hex(of: data)
         if actual != expected {
