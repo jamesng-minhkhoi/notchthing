@@ -1,12 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, Download, Pause, Play, Puzzle, SlidersHorizontal } from "lucide-react";
+import { Check, Download, FileText, Image as ImageIcon, Link2, Pause, Play, Puzzle, SlidersHorizontal } from "lucide-react";
 import { DEMO_TRACKS, LATEST_VERSION } from "@/lib/constants";
 import { useNotch } from "./NotchContext";
+
+const MAGNETIC_SPRING = { type: "spring" as const, stiffness: 360, damping: 28 };
+
+function NotchMorphSVG({ bg }: { bg: string }) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [size, setSize] = useState({ width: 444, height: 192 });
+
+  useEffect(() => {
+    const parent = svgRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const w = Math.max(120, Math.round(parent.clientWidth));
+      const h = Math.max(80, Math.round(parent.clientHeight));
+      setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, []);
+
+  const { width, height } = size;
+  const ear = 11;
+  const br = 24;
+  const inset = 0.5;
+  const ty = inset;
+  const by = height - inset;
+  const lx = ear + inset;
+  const rx = width - ear - inset;
+  const openPath = [
+    `M ${lx - ear} ${ty}`,
+    `C ${lx - ear * 0.38} ${ty}, ${lx} ${ty + ear * 0.35}, ${lx} ${ty + ear}`,
+    `L ${lx} ${by - br}`,
+    `C ${lx} ${by - br * 0.42}, ${lx + br * 0.42} ${by}, ${lx + br} ${by}`,
+    `L ${rx - br} ${by}`,
+    `C ${rx - br * 0.42} ${by}, ${rx} ${by - br * 0.42}, ${rx} ${by - br}`,
+    `L ${rx} ${ty + ear}`,
+    `C ${rx} ${ty + ear * 0.35}, ${rx + ear * 0.38} ${ty}, ${rx + ear} ${ty}`,
+  ].join(" ");
+
+  return (
+    <svg
+      ref={svgRef}
+      aria-hidden="true"
+      viewBox={`0 0 ${width} ${height}`}
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+    >
+      <path d={`${openPath} Z`} fill={bg} />
+      <path d={openPath} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+    </svg>
+  );
+}
 
 type PlinthTab = "music" | "focus" | "shelf" | "style";
 type SurfaceMode = "oled" | "glass" | "smoked";
@@ -30,7 +82,7 @@ function formatMMSS(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function KeebyLanding() {
+export function NotchLanding() {
   const { currentTrack, isPlaying, togglePlay, selectTrack } = useNotch();
   const prefersReducedMotion = useReducedMotion();
 
@@ -60,63 +112,107 @@ export function KeebyLanding() {
   const activeFeatureCount = Object.values(enabledFeatures).filter(Boolean).length;
 
   return (
-    <div className="mx-auto max-w-[820px] px-6">
-      {/* 1. Quiet Keeby Studio Hero */}
-      <section className="flex flex-col items-center pt-16 pb-10 text-center sm:pt-20 sm:pb-12">
-        <div className="mb-6 h-14 w-14 overflow-hidden rounded-[14px] shadow-[0_10px_26px_rgba(0,0,0,0.14),0_2px_6px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06]">
-          <Image
-            src="/app-icon.svg"
-            alt="NotchThing"
-            width={56}
-            height={56}
-            priority
-            className="h-full w-full object-cover"
-          />
-        </div>
+    <div className="relative overflow-x-clip">
+      {/* Curated Daylight Yosemite Backdrop with Progressive Bottom Fade into #fafaf9 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-cover bg-[center_24%]"
+        style={{
+          backgroundImage: "url('/hero-daylight.jpg')",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.72) 38%, rgba(0,0,0,0.2) 74%, rgba(0,0,0,0) 100%)",
+          maskImage:
+            "linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.72) 38%, rgba(0,0,0,0.2) 74%, rgba(0,0,0,0) 100%)",
+        }}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(250,250,249,0.22) 0%, rgba(250,250,249,0.60) 50%, rgba(250,250,249,0.96) 92%, rgba(250,250,249,1) 100%)",
+          }}
+        />
+      </div>
 
-        <h1 className="max-w-[520px] text-[34px] leading-[1.08] font-medium tracking-[-0.036em] text-[#171717] sm:text-[42px]">
-          Make your Mac&apos;s notch yours.
-        </h1>
+      <div className="relative z-10 mx-auto max-w-[820px] px-6">
+        {/* 1. Editorial Daylight Hero */}
+        <section className="flex flex-col items-center pt-16 pb-10 text-center sm:pt-20 sm:pb-12">
+          <div className="mb-6 h-14 w-14 overflow-hidden rounded-[14px] shadow-[0_12px_28px_rgba(0,0,0,0.16),0_2px_6px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06]">
+            <Image
+              src="/app-icon.svg"
+              alt="NotchThing"
+              width={56}
+              height={56}
+              priority
+              className="h-full w-full object-cover"
+            />
+          </div>
 
-        <p className="mt-3.5 max-w-[440px] text-[15px] leading-[1.58] font-normal text-[#737373]">
-          Pick only what you use: Music, Focus Timer, Pocket, Habits, or AI Agents.
-          Open source, modular, and local-first.
-        </p>
+          <h1 className="max-w-[520px] text-[34px] leading-[1.08] font-medium tracking-[-0.036em] text-[#171717] sm:text-[42px]">
+            Make your Mac&apos;s notch yours.
+          </h1>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-          <Link
-            href="/download"
-            className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13.5px] font-medium tracking-[-0.01em]"
+          <p className="mt-3.5 max-w-[440px] text-[15px] leading-[1.58] font-normal text-[#525252]">
+            Pick only what you use: Music, Focus Timer, Pocket, Habits, or AI Agents.
+            Open source, modular, and local-first.
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+            <motion.div whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}>
+              <Link
+                href="/download"
+                className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13.5px] font-medium tracking-[-0.01em]"
+              >
+                <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <span>Download for macOS</span>
+              </Link>
+            </motion.div>
+
+            <motion.div whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}>
+              <Link
+                href="/plugins"
+                className="tactile-ghost inline-flex h-10 items-center gap-1.5 rounded-full bg-white/80 px-4.5 text-[13.5px] font-medium backdrop-blur-sm"
+              >
+                <Puzzle className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.7} />
+                <span>Browse Plugins</span>
+              </Link>
+            </motion.div>
+          </div>
+
+          <p className="mt-3 text-[11.5px] font-normal text-[#737373]">
+            v{LATEST_VERSION} · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
+          </p>
+        </section>
+
+        {/* 2. Sculptural Hardware Plinth Centerpiece (Exact NotchMorphShape SVG + Real Daylight Bezel) */}
+        <section className="tactile-card flex flex-col items-center overflow-hidden rounded-[28px] pb-7">
+          <div
+            className="relative flex w-full flex-col items-center bg-cover bg-[center_42%] pb-6"
+            style={{ backgroundImage: "url('/hero-daylight.jpg')" }}
           >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
-            <span>Download for macOS</span>
-          </Link>
+            {/* Edge-to-edge macOS menu bar with notch anchored flush to top bezel */}
+            <div className="flex h-7 w-full items-center justify-between border-b border-black/[0.06] bg-white/55 px-4 text-[11px] font-medium text-[#1c1c1e] backdrop-blur-md">
+              <span className="truncate">
+                 <span className="hidden sm:inline">&nbsp; Finder &nbsp; File &nbsp; Edit</span>
+              </span>
+              <span className="shrink-0">
+                <span className="hidden sm:inline">Wi-Fi · </span>94%
+              </span>
+            </div>
 
-          <Link
-            href="/plugins"
-            className="tactile-ghost inline-flex h-10 items-center gap-1.5 rounded-full px-4.5 text-[13.5px] font-medium"
-          >
-            <Puzzle className="h-3.5 w-3.5 text-[#737373]" strokeWidth={1.7} />
-            <span>Browse Plugins</span>
-          </Link>
-        </div>
-
-        <p className="mt-3 text-[11.5px] font-normal text-[#a3a3a3]">
-          v{LATEST_VERSION} · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
-        </p>
-      </section>
-
-      {/* 2. Sculptural Hardware Plinth Centerpiece (Zero Stock Photo Clutter) */}
-      <section className="tactile-card flex flex-col items-center overflow-hidden rounded-[28px] px-5 pt-0 pb-7 sm:px-8">
-        <motion.div
-          layout={!prefersReducedMotion}
-          style={{ backgroundColor: currentSurfaceBg }}
-          className={`relative flex w-full max-w-[436px] flex-col justify-between px-5 pt-4 pb-5 text-[#ededef] shadow-[0_22px_48px_rgba(0,0,0,0.24)] transition-colors duration-200 ${
-            pillShape === "notch"
-              ? "min-h-[172px] rounded-b-[24px]"
-              : "mt-6 min-h-[156px] rounded-[24px]"
-          }`}
-        >
+            <div className="flex w-full justify-center px-3 sm:px-8">
+              <motion.div
+                layout={!prefersReducedMotion}
+                transition={MAGNETIC_SPRING}
+                style={pillShape === "pill" ? { backgroundColor: currentSurfaceBg } : undefined}
+                className={`relative flex w-full max-w-[444px] flex-col justify-between text-[#ededef] ${
+                  pillShape === "notch"
+                    ? "mt-2 min-h-[184px] px-6 pt-4 pb-5 drop-shadow-[0_22px_48px_rgba(0,0,0,0.34)] sm:-mt-7 sm:min-h-[192px] sm:px-7 sm:pt-6"
+                    : "mt-4 min-h-[156px] rounded-[24px] px-5 pt-4 pb-5 shadow-[0_22px_48px_rgba(0,0,0,0.28)] ring-1 ring-white/15"
+                }`}
+              >
+              {pillShape === "notch" && <NotchMorphSVG bg={currentSurfaceBg} />}
+              <div className="relative z-10 flex flex-1 flex-col justify-between">
           <AnimatePresence mode="wait" initial={false}>
             {activeTab === "music" && (
               <motion.div
@@ -229,28 +325,30 @@ export function KeebyLanding() {
             {activeTab === "shelf" && (
               <motion.div
                 key="shelf"
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)" }}
-                animate={{ opacity: 1, filter: "blur(0px)" }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)" }}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.985 }}
+                animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.985 }}
                 transition={{ duration: 0.16 }}
-                className="my-auto flex items-center gap-2.5"
+                className="my-auto grid grid-cols-2 gap-2 sm:grid-cols-4"
               >
-                {[
-                  { name: "Photo.jpg", cover: "/covers/lofi-study.jpg" },
-                  { name: "Deck.pdf", cover: "/covers/sailence-happy.jpg" },
-                ].map((f) => (
-                  <div
-                    key={f.name}
-                    className="flex w-[76px] flex-col items-center gap-1.5 rounded-[12px] bg-white/[0.07] p-2"
-                  >
-                    <div className="relative h-12 w-12 overflow-hidden rounded-[8px]">
-                      <Image src={f.cover} alt={f.name} fill sizes="48px" className="object-cover" />
-                    </div>
-                    <span className="max-w-[60px] truncate text-[10px] text-white/85">{f.name}</span>
+                <div className="relative flex h-[76px] flex-col justify-end overflow-hidden rounded-[11px] bg-white/[0.08] p-2 ring-1 ring-white/10">
+                  <Image src="/covers/lofi-study.jpg" alt="Shot.png" fill sizes="96px" className="object-cover opacity-80" />
+                  <div className="relative z-10 flex items-center gap-1 text-[10px] font-medium text-white drop-shadow">
+                    <ImageIcon className="h-3 w-3" />
+                    <span className="truncate">Shot.png</span>
                   </div>
-                ))}
-                <div className="flex h-[84px] flex-1 items-center justify-center rounded-[12px] border border-dashed border-white/20 px-3 text-center text-[11px] font-normal text-[#8e8e93]">
-                  Drop any file here &amp; drag it out anywhere
+                </div>
+                <div className="flex h-[76px] flex-col justify-between rounded-[11px] bg-[#0a84ff]/15 p-2 ring-1 ring-[#0a84ff]/30">
+                  <Link2 className="h-3.5 w-3.5 text-[#5ac8fa]" />
+                  <span className="truncate text-[10px] font-medium text-white/90">apple.com</span>
+                </div>
+                <div className="flex h-[76px] flex-col justify-between rounded-[11px] bg-[#30d158]/20 p-2 ring-1 ring-[#30d158]/35">
+                  <span className="h-3.5 w-3.5 rounded-full bg-[#30d158]" />
+                  <span className="font-mono-tabular truncate text-[10px] font-medium text-[#30d158]">#30D158</span>
+                </div>
+                <div className="flex h-[76px] flex-col justify-between rounded-[11px] bg-white/[0.07] p-2 ring-1 ring-white/10">
+                  <FileText className="h-3.5 w-3.5 text-white/75" />
+                  <span className="truncate text-[10px] font-medium text-white/85">Spec.pdf</span>
                 </div>
               </motion.div>
             )}
@@ -264,15 +362,15 @@ export function KeebyLanding() {
                 transition={{ duration: 0.16 }}
                 className="my-auto flex flex-col gap-3"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-[11.5px] text-white/70">Surface</span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {SURFACES.map((s) => (
                       <button
                         key={s.id}
                         type="button"
                         onClick={() => setSurface(s.id)}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`min-h-[30px] rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           surface === s.id
                             ? "bg-white text-[#050507]"
                             : "bg-white/10 text-white/75 hover:bg-white/15"
@@ -283,9 +381,9 @@ export function KeebyLanding() {
                     ))}
                   </div>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-[11.5px] text-white/70">Shape</span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {(
                       [
                         { id: "notch", label: "Hardware Notch" },
@@ -296,7 +394,7 @@ export function KeebyLanding() {
                         key={shape.id}
                         type="button"
                         onClick={() => setPillShape(shape.id)}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`min-h-[30px] rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           pillShape === shape.id
                             ? "bg-white text-[#050507]"
                             : "bg-white/10 text-white/75 hover:bg-white/15"
@@ -310,10 +408,14 @@ export function KeebyLanding() {
               </motion.div>
             )}
           </AnimatePresence>
-        </motion.div>
+              </div>
+            </motion.div>
+            </div>
+          </div>
 
-        {/* Keeby-Signature Tactile Mechanical Switch Dock */}
-        <div className="tactile-inset mt-7 inline-flex flex-wrap justify-center gap-1 rounded-[14px] p-1">
+        {/* Tactile Mechanical Switch Dock with Magnetic Spring Pill */}
+        <div className="max-w-full overflow-x-auto px-2">
+          <div className="tactile-inset mt-7 inline-flex gap-1 rounded-[14px] p-1">
           {(
             [
               { id: "music", label: "Music" },
@@ -324,20 +426,27 @@ export function KeebyLanding() {
           ).map((tab) => {
             const active = activeTab === tab.id;
             return (
-              <button
+              <motion.button
                 key={tab.id}
                 type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative rounded-[10px] px-3.5 py-2 text-[12.5px] font-medium transition-all ${
-                  active
-                    ? "tactile-keycap text-[#171717]"
-                    : "text-[#737373] hover:text-[#171717]"
+                className={`relative rounded-[10px] px-3.5 py-2 text-[12.5px] font-medium transition-colors ${
+                  active ? "text-[#171717]" : "text-[#737373] hover:text-[#171717]"
                 }`}
               >
-                {tab.label}
-              </button>
+                {active && (
+                  <motion.span
+                    layoutId="plinthTabIndicator"
+                    transition={prefersReducedMotion ? { duration: 0.1 } : MAGNETIC_SPRING}
+                    className="tactile-keycap absolute inset-0 rounded-[10px]"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </motion.button>
             );
           })}
+          </div>
         </div>
       </section>
 
@@ -480,6 +589,7 @@ export function KeebyLanding() {
           macOS 14.2+ (Sonoma or newer) · Apple Silicon
         </p>
       </section>
+      </div>
     </div>
   );
 }

@@ -73,11 +73,11 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Drag-in/drag-out file shelf and auto-captured clipboard history in your notch.",
+      "Unified drag-and-drop & clipboard pocket with 2x2 Visual Mosaic, Stacked Deck, Quick Look, and AirDrop.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "2.1.0",
     permissions: ["files", "clipboard"],
-    dropTypes: ["drop:file", "drop:image", "drop:text"],
+    dropTypes: ["drop:file", "drop:image", "drop:text", "drop:url"],
   },
   {
     id: "com.notchthing.quick-notes",

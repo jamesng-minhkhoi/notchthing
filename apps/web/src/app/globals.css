@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f5f5f5;
+  --bg-canvas: #fafaf9;
   --bg-subtle: #ededf0;
   --surface-card: #ffffff;
   --border-hairline: rgba(0, 0, 0, 0.07);
@@ -16,17 +16,36 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
+  padding-bottom: env(safe-area-inset-bottom);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .font-mono-tabular {
@@ -34,7 +53,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile Skeuo-Minimal (Keeby / Dieter Rams) surface system */
+/* Tactile hardware surface system */
 .tactile-card {
   background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
   border: 1px solid rgba(0, 0, 0, 0.08);
@@ -63,12 +82,14 @@ body {
     border-color 160ms ease;
 }
 
-.tactile-chip:hover {
-  border-color: rgba(0, 0, 0, 0.16);
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.06),
-    0 10px 22px rgba(0, 0, 0, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+@media (hover: hover) and (pointer: fine) {
+  .tactile-chip:hover {
+    border-color: rgba(0, 0, 0, 0.16);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.06),
+      0 10px 22px rgba(0, 0, 0, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 1);
+  }
 }
 
 .tactile-chip:active {
@@ -87,8 +108,10 @@ body {
     background 120ms ease;
 }
 
-.tactile-keycap-interactive:hover {
-  background: linear-gradient(180deg, #ffffff 0%, #ececf2 100%);
+@media (hover: hover) and (pointer: fine) {
+  .tactile-keycap-interactive:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #ececf2 100%);
+  }
 }
 
 .tactile-keycap-interactive:active {
@@ -112,12 +135,14 @@ body {
     filter 150ms ease;
 }
 
-.tactile-cta:hover {
-  filter: brightness(1.06);
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.22),
-    0 10px 22px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .tactile-cta:hover {
+    filter: brightness(1.06);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.22),
+      0 10px 22px rgba(0, 0, 0, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
 }
 
 .tactile-cta:active {
@@ -141,8 +166,10 @@ body {
     background 150ms ease;
 }
 
-.tactile-ghost:hover {
-  border-color: rgba(0, 0, 0, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .tactile-ghost:hover {
+    border-color: rgba(0, 0, 0, 0.2);
+  }
 }
 
 .tactile-ghost:active {
@@ -180,9 +207,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   .eq-bar {
     animation: none !important;
     transform: scaleY(0.65);

@@ -1,5 +1,5 @@
-import { KeebyLanding } from "@/components/KeebyLanding";
+import { NotchLanding } from "@/components/NotchLanding";
 
 export default function HomePage() {
-  return <KeebyLanding />;
+  return <NotchLanding />;
 }

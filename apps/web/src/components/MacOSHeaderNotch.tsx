@@ -6,18 +6,38 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
   Download,
+  FileText,
+  Inbox,
+  Menu,
+  Music,
   Pause,
   Play,
   SkipBack,
   SkipForward,
+  Sparkles,
+  Timer,
   Volume2,
   VolumeX,
   Wifi,
+  X,
 } from "lucide-react";
 import { AppleLogo } from "./BrandIcons";
 import { useNotch } from "./NotchContext";
 import { DEMO_TRACKS } from "@/lib/constants";
+
+const HEADER_PLUGINS = [
+  { id: "music", name: "Music Stash", desc: "YouTube, Spotify & local audio", icon: Music, tint: "text-[#16a34a]" },
+  { id: "file-shelf", name: "Pocket", desc: "2×2 Mosaic, Quick Look & Clipboard", icon: Inbox, tint: "text-[#0284c7]" },
+  { id: "quick-notes", name: "Quick Notes", desc: "Two-way Apple Notes sync", icon: FileText, tint: "text-[#d97706]" },
+  { id: "agent-monitor", name: "AI Agent Monitor", desc: "Claude Code, Codex & MCP status", icon: Sparkles, tint: "text-[#9333ea]" },
+  { id: "habit-tracker", name: "Habit Tracker", desc: "Streaks & 26-week heatmaps", icon: CheckCircle2, tint: "text-[#16a34a]" },
+  { id: "focus-timer", name: "Focus Timer", desc: "Pomodoro countdown & +5m", icon: Timer, tint: "text-[#ea580c]" },
+  { id: "world-clock", name: "World Clock", desc: "Remote team time zones", icon: Clock, tint: "text-[#2563eb]" },
+] as const;
 
 function formatMacClock(date: Date) {
   const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
@@ -147,7 +167,31 @@ export function MacOSHeaderNotch() {
   const [activeNotchPlugin, setActiveNotchPlugin] = useState<"music" | "focus" | "agent" | "shelf">("music");
   const [focusSec, setFocusSec] = useState<number>(24 * 60 + 18);
   const [focusRunning, setFocusRunning] = useState<boolean>(true);
+  const [pluginsMenuOpen, setPluginsMenuOpen] = useState<boolean>(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+  const pluginsMenuRef = useRef<HTMLDivElement | null>(null);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!pluginsMenuOpen && !mobileSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPluginsMenuOpen(false);
+        setMobileSheetOpen(false);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (pluginsMenuOpen && pluginsMenuRef.current && !pluginsMenuRef.current.contains(e.target as Node)) {
+        setPluginsMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [pluginsMenuOpen, mobileSheetOpen]);
 
   useEffect(() => {
     if (!focusRunning) return;
@@ -240,19 +284,102 @@ export function MacOSHeaderNotch() {
               NotchThing
             </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
               <Link
                 href="/#features"
                 className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
               >
                 Features
               </Link>
-              <Link
-                href="/plugins"
-                className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
+              <div
+                ref={pluginsMenuRef}
+                className="relative"
+                onMouseEnter={() => setPluginsMenuOpen(true)}
+                onMouseLeave={() => setPluginsMenuOpen(false)}
               >
-                Plugins
-              </Link>
+                <button
+                  type="button"
+                  aria-expanded={pluginsMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setPluginsMenuOpen((v) => !v)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setPluginsMenuOpen(false);
+                  }}
+                  className={`inline-flex h-6 items-center gap-1 rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors ${
+                    pluginsMenuOpen ? "bg-black/[0.09]" : "hover:bg-black/[0.08]"
+                  }`}
+                >
+                  <span>Plugins</span>
+                  <ChevronDown
+                    className={`h-3 w-3 opacity-60 transition-transform duration-150 ${
+                      pluginsMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {pluginsMenuOpen && (
+                    <motion.div
+                      role="menu"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.965 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.965 }}
+                      transition={prefersReducedMotion ? { duration: 0.1 } : { duration: 0.30, ease: [0.16, 1, 0.3, 1] }}
+                      className="origin-top-left absolute top-full left-0 z-50 mt-1.5 w-[268px] rounded-[10px] border border-black/[0.10] bg-[#f6f6f8]/95 p-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.16),0_1px_3px_rgba(0,0,0,0.06)] backdrop-blur-2xl"
+                    >
+                      <div className="px-2 pt-1 pb-1 text-[10.5px] font-semibold tracking-[0.02em] text-[#737373]">
+                        Default Plugins
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        {HEADER_PLUGINS.map((plugin) => {
+                          const Icon = plugin.icon;
+                          return (
+                            <Link
+                              key={plugin.id}
+                              href="/plugins"
+                              role="menuitem"
+                              onClick={() => setPluginsMenuOpen(false)}
+                              className="group flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 transition-colors hover:bg-black/[0.065]"
+                            >
+                              <Icon
+                                className="h-[14px] w-[14px] shrink-0 text-[#111114]/70 transition-colors group-hover:text-[#111114]"
+                                strokeWidth={1.75}
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[12.5px] leading-tight font-medium text-[#111114]">
+                                  {plugin.name}
+                                </span>
+                                <span className="block truncate text-[10.5px] leading-tight text-[#737373]">
+                                  {plugin.desc}
+                                </span>
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                      <div className="my-1.5 h-[1px] bg-black/[0.08]" />
+                      <Link
+                        href="/plugins"
+                        role="menuitem"
+                        onClick={() => setPluginsMenuOpen(false)}
+                        className="flex items-center justify-between rounded-[6px] px-2 py-1.5 text-[12px] font-medium text-[#111114] transition-colors hover:bg-black/[0.065]"
+                      >
+                        <span>Browse All Plugins</span>
+                        <span className="text-[#737373]">→</span>
+                      </Link>
+                      <Link
+                        href="/docs"
+                        role="menuitem"
+                        onClick={() => setPluginsMenuOpen(false)}
+                        className="flex items-center justify-between rounded-[6px] px-2 py-1.5 text-[12px] font-normal text-[#525252] transition-colors hover:bg-black/[0.065]"
+                      >
+                        <span>Build a Plugin (SDK Docs)</span>
+                        <span className="text-[#737373]">→</span>
+                      </Link>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <Link
                 href="/changelog"
                 className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
@@ -278,6 +405,15 @@ export function MacOSHeaderNotch() {
               <Download className="h-[13px] w-[13px]" strokeWidth={1.8} />
               <span className="hidden sm:inline">Download</span>
             </Link>
+
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              onClick={() => setMobileSheetOpen(true)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[#111114] transition-transform active:scale-90 xl:hidden"
+            >
+              <Menu className="h-4 w-4" strokeWidth={1.8} />
+            </button>
 
             {/* Live Audio Preview Toggle */}
             <button
@@ -322,7 +458,7 @@ export function MacOSHeaderNotch() {
             </span>
 
             {/* Authentic macOS Clock */}
-            <span className="hidden h-6 items-center rounded-[4px] px-2 text-[12.5px] font-normal tracking-[-0.01em] text-[#111114] sm:inline-flex">
+            <span className="hidden h-6 items-center rounded-[4px] px-2 text-[12.5px] font-normal tracking-[-0.01em] text-[#111114] xl:inline-flex">
               {clock}
             </span>
           </div>
@@ -392,7 +528,7 @@ export function MacOSHeaderNotch() {
                         { id: "music", label: "Music" },
                         { id: "focus", label: "Focus" },
                         { id: "agent", label: "Agent" },
-                        { id: "shelf", label: "Shelf" },
+                        { id: "shelf", label: "Pocket" },
                       ] as const
                     ).map((tab) => {
                       const active = activeNotchPlugin === tab.id;
@@ -683,6 +819,66 @@ export function MacOSHeaderNotch() {
           </span>
         </button>
       </div>
+
+      {/* Mobile-Native Bottom Sheet Drawer (< 768px) */}
+      <AnimatePresence>
+        {mobileSheetOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMobileSheetOpen(false)}
+              className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] xl:hidden"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile navigation"
+              initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              animate={{ y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              transition={prefersReducedMotion ? { duration: 0.14 } : { type: "spring", stiffness: 360, damping: 32 }}
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-[#fafaf9] px-4 pt-2.5 pb-[calc(22px+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(0,0,0,0.20)] xl:hidden"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15" />
+              <div className="mb-2 flex items-center justify-between px-2">
+                <span className="text-[11px] font-semibold tracking-[0.05em] text-[#737373] uppercase">
+                  NotchThing
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileSheetOpen(false)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.06] text-[#111114] active:scale-90"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex flex-col gap-1">
+                {[
+                  { label: "Features", href: "/#features" },
+                  { label: "Plugins (7 Built-in)", href: "/plugins" },
+                  { label: "SDK & Docs", href: "/docs" },
+                  { label: "Changelog", href: "/changelog" },
+                  { label: "Download for macOS", href: "/download" },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileSheetOpen(false)}
+                    className="flex min-h-[46px] items-center justify-between rounded-[12px] px-3 text-[15px] font-medium text-[#171717] active:bg-black/[0.06]"
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[#737373]">→</span>
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

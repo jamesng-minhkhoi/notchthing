@@ -15,7 +15,7 @@ export default function DownloadPage() {
     <div className="mx-auto max-w-[740px] px-6 py-16 sm:py-24">
       <Link
         href="/"
-        className="mb-8 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#63636a] transition-colors hover:text-[#111114]"
+        className="mb-8 inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-[#63636a] transition-colors hover:text-[#111114]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>Back to NotchThing</span>
@@ -68,7 +68,7 @@ export default function DownloadPage() {
 
         <div className="mx-auto mt-5 max-w-[460px] rounded-[12px] bg-[#111114]/[0.04] px-3.5 py-2.5 text-left ring-1 ring-black/[0.06]">
           <div className="text-[10.5px] font-medium text-[#8e8e93]">Or install with Homebrew</div>
-          <code className="mt-0.5 block font-mono-tabular text-[12px] text-[#111114] select-all">
+          <code className="mt-0.5 block overflow-x-auto whitespace-nowrap font-mono-tabular text-[12px] text-[#111114] select-all">
             brew install --cask jamesng-minhkhoi/tap/notchthing
           </code>
         </div>
