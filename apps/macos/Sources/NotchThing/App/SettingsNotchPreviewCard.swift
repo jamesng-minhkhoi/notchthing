@@ -41,11 +41,9 @@ struct SettingsNotchPreviewCard: View {
             )
         }
         let host = pluginRuntime.host
-        if host.collapsedMode == .userPinned {
-            let pinnedId = side == .left ? host.pinnedLeftPluginId : host.pinnedRightPluginId
-            if let pinnedId, let match = activeApps.first(where: { $0.id == pinnedId }) {
-                return match
-            }
+        let pinnedId = side == .left ? host.pinnedLeftPluginId : host.pinnedRightPluginId
+        if let pinnedId, let match = activeApps.first(where: { $0.id == pinnedId }) {
+            return match
         }
         return side == .left ? activeApps.first : (activeApps.dropFirst().first ?? activeApps.first)
     }
@@ -195,11 +193,6 @@ struct SettingsNotchPreviewCard: View {
             pluginRuntime.host.pinnedLeftPluginId = pluginId
         } else {
             pluginRuntime.host.pinnedRightPluginId = pluginId
-        }
-        if pluginRuntime.host.pinnedLeftPluginId == nil && pluginRuntime.host.pinnedRightPluginId == nil {
-            pluginRuntime.host.collapsedMode = .smartPriority
-        } else {
-            pluginRuntime.host.collapsedMode = .userPinned
         }
         editingSide = nil
     }

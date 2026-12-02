@@ -575,4 +575,32 @@ struct PluginRuntimeTests {
         #expect(before != after)
         #expect(host.dispatchKey(pluginId: manifest.id, key: "unknown") == false)
     }
+
+    @Test("Collapsed slot resolver isolates per-side pins and prevents silent pin override")
+    func collapsedSlotPerSideIsolation() throws {
+        let host = PluginHostManager()
+        let habitsDir = repoPluginsDir().appendingPathComponent("habit-tracker")
+        let pocketDir = repoPluginsDir().appendingPathComponent("file-shelf")
+        let habits = try host.loadPlugin(from: habitsDir, autoApprovePermissions: true)
+        let pocket = try host.loadPlugin(from: pocketDir, autoApprovePermissions: true)
+
+        // Pin only left ear to Pocket; right ear still resolves via smartPriority to Habits (55 > 40)
+        host.pinnedLeftPluginId = pocket.id
+        host.pinnedRightPluginId = nil
+        let resolved = host.resolveCollapsedSlots()
+        #expect(resolved?.left == host.collapsedRender(for: pocket.id)?.left)
+        #expect(resolved?.right == host.collapsedRender(for: habits.id)?.right)
+
+        // Explicit pin to a missing/idle plugin is never silently hijacked by another plugin
+        host.pinnedLeftPluginId = "com.example.unavailable"
+        let missingPin = host.resolveCollapsedSlots()
+        #expect(missingPin?.left == nil)
+        #expect(missingPin?.right != nil)
+
+        // Negative carouselIndex in autoCycle never crashes
+        host.pinnedLeftPluginId = nil
+        host.collapsedMode = .autoCycle
+        host.carouselIndex = -3
+        #expect(host.resolveCollapsedSlots() != nil)
+    }
 }

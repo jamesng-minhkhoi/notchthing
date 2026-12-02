@@ -184,37 +184,51 @@ public final class PluginHostManager {
         return result
     }
 
-    /// Resolves collapsed notch left/right ear nodes according to user's CollapsedSlotMode.
+    /// Resolves collapsed notch left/right ear nodes with manifest gating, per-side pin isolation, and deterministic tie-breaking.
     public func resolveCollapsedSlots() -> CollapsedRender? {
-        let active: [(id: String, render: CollapsedRender)] = manifests.compactMap { m in
+        let active: [(id: String, manifest: PluginManifest, render: CollapsedRender)] = manifests.compactMap { m in
             guard let r = instances[m.id]?.renderCollapsed() else { return nil }
-            return (m.id, r)
+            return (m.id, m, r)
         }
         guard !active.isEmpty else { return nil }
 
-        switch collapsedMode {
-        case .smartPriority:
-            let sorted = active.sorted {
-                ($0.render.priority ?? 0) > ($1.render.priority ?? 0)
-            }
-            let primary = sorted[0].render
-            return CollapsedRender(
-                left: primary.left ?? sorted.compactMap(\.render.left).first,
-                right: primary.right ?? sorted.compactMap(\.render.right).first,
-                priority: primary.priority
-            )
-        case .userPinned:
-            let leftNode = pinnedLeftPluginId.flatMap { id in
-                active.first(where: { $0.id == id })?.render.left
-            } ?? active.first?.render.left
-            let rightNode = pinnedRightPluginId.flatMap { id in
-                active.first(where: { $0.id == id })?.render.right
-            } ?? active.first?.render.right
-            return CollapsedRender(left: leftNode, right: rightNode, priority: nil)
-        case .autoCycle:
-            let current = active[carouselIndex % active.count].render
-            return current
+        let supportsLeft: ((id: String, manifest: PluginManifest, render: CollapsedRender)) -> Bool = {
+            ($0.manifest.collapsed?.supportsLeftSlot ?? true) && $0.render.left != nil
         }
+        let supportsRight: ((id: String, manifest: PluginManifest, render: CollapsedRender)) -> Bool = {
+            ($0.manifest.collapsed?.supportsRightSlot ?? true) && $0.render.right != nil
+        }
+        let byPriorityDesc: ((id: String, manifest: PluginManifest, render: CollapsedRender), (id: String, manifest: PluginManifest, render: CollapsedRender)) -> Bool = { lhs, rhs in
+            let lp = lhs.render.priority ?? lhs.manifest.collapsed?.defaultPriority ?? 0
+            let rp = rhs.render.priority ?? rhs.manifest.collapsed?.defaultPriority ?? 0
+            if lp != rp { return lp > rp }
+            return lhs.id < rhs.id
+        }
+
+        let sorted = active.sorted(by: byPriorityDesc)
+        let cycled = collapsedMode == .autoCycle ? active[abs(carouselIndex) % active.count] : nil
+
+        let leftNode: NotchNode?
+        if let pinnedLeft = pinnedLeftPluginId {
+            leftNode = active.first(where: { $0.id == pinnedLeft && supportsLeft($0) })?.render.left
+        } else if let cycled, supportsLeft(cycled) {
+            leftNode = cycled.render.left
+        } else {
+            leftNode = sorted.first(where: supportsLeft)?.render.left
+        }
+
+        let rightNode: NotchNode?
+        if let pinnedRight = pinnedRightPluginId {
+            rightNode = active.first(where: { $0.id == pinnedRight && supportsRight($0) })?.render.right
+        } else if let cycled, supportsRight(cycled) {
+            rightNode = cycled.render.right
+        } else {
+            rightNode = sorted.first(where: supportsRight)?.render.right
+        }
+
+        guard leftNode != nil || rightNode != nil else { return nil }
+        let priority = sorted.first?.render.priority ?? sorted.first?.manifest.collapsed?.defaultPriority
+        return CollapsedRender(left: leftNode, right: rightNode, priority: priority)
     }
 
     public func activeAccentColor(for pluginId: String) -> NotchColorToken? {
