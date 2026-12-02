@@ -615,4 +615,103 @@ struct PluginRuntimeTests {
         _ = try host.loadPlugin(from: dir, autoApprovePermissions: true)
         #expect(host.permissionStore.isAllowed(pluginId: manifest.id, permission: .clipboard) == false)
     }
+
+    @Test("loadPlugin auto-approves newly added manifest permissions on upgrade from legacy store")
+    func loadPluginApprovesNewPermissionsOnUpgrade() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notchthing-perm-upgrade-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let permURL = tempDir.appendingPathComponent("permissions.json")
+        let legacyJSON = #"{"com.notchthing.quick-notes":["clipboard"]}"#
+        try Data(legacyJSON.utf8).write(to: permURL)
+
+        let store = PluginPermissionStore(storageURL: permURL)
+        let host = PluginHostManager(permissionStore: store)
+        let notesDir = repoPluginsDir().appendingPathComponent("quick-notes")
+        let manifest = try host.loadPlugin(from: notesDir, autoApprovePermissions: true)
+        #expect(host.permissionStore.isAllowed(pluginId: manifest.id, permission: .notes) == true)
+        #expect(host.permissionStore.isAllowed(pluginId: manifest.id, permission: .clipboard) == true)
+
+        // Explicit user revocation must persist across reloads from disk
+        host.permissionStore.setPermission(.notes, granted: false, for: manifest.id)
+        let reloadedStore = PluginPermissionStore(storageURL: permURL)
+        let reloadedHost = PluginHostManager(permissionStore: reloadedStore)
+        _ = try reloadedHost.loadPlugin(from: notesDir, autoApprovePermissions: true)
+        #expect(reloadedHost.permissionStore.isAllowed(pluginId: manifest.id, permission: .notes) == false)
+        #expect(reloadedHost.permissionStore.isAllowed(pluginId: manifest.id, permission: .clipboard) == true)
+
+        // Declining a permission during initial approval sheet also persists
+        reloadedStore.approve(pluginId: manifest.id, permissions: [.notes], declined: [.clipboard])
+        reloadedStore.approveMissing(pluginId: manifest.id, permissions: [.notes, .clipboard])
+        #expect(reloadedStore.isAllowed(pluginId: manifest.id, permission: .notes) == true)
+        #expect(reloadedStore.isAllowed(pluginId: manifest.id, permission: .clipboard) == false)
+    }
+
+    @Test("mergeRegistry never drops or downgrades bundled plugins when remote registry is stale")
+    func mergeRegistryPreservesBundledPlugins() {
+        let staleRemote: [RegistryEntry] = [
+            RegistryEntry(
+                id: "com.notchthing.quick-notes",
+                name: "Quick Notes",
+                shortName: "Notes",
+                author: "notchthing",
+                official: true,
+                builtIn: false,
+                description: "Old v1.0.0 description",
+                repo: "jamesng-minhkhoi/notchthing",
+                path: "plugins/quick-notes",
+                latestVersion: "1.0.0",
+                minHostVersion: "2.1.0",
+                permissions: [.clipboard],
+                dropTypes: [.text]
+            ),
+            RegistryEntry(
+                id: "com.community.weather",
+                name: "Weather",
+                shortName: "Weather",
+                author: "community",
+                official: false,
+                builtIn: false,
+                description: "Community weather widget",
+                repo: "community/weather",
+                path: nil,
+                latestVersion: "1.2.0",
+                minHostVersion: "2.1.0",
+                permissions: [.network],
+                dropTypes: []
+            )
+        ]
+
+        let merged = BuiltInPluginCatalog.mergeRegistry(
+            bundled: BuiltInPluginCatalog.fallbackEntries,
+            remote: staleRemote
+        )
+
+        #expect(merged.contains(where: { $0.id == "com.notchthing.habit-tracker" }))
+        #expect(merged.contains(where: { $0.id == "com.community.weather" }))
+        let quickNotes = merged.first(where: { $0.id == "com.notchthing.quick-notes" })
+        #expect(quickNotes?.latestVersion == "2.0.0")
+        #expect(quickNotes?.permissions.contains(.notes) == true)
+    }
+
+    @Test("ensureBundledPluginsInstalled refreshes changed bundled scripts at the same version")
+    func bundledPluginsRefreshChangedScripts() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notchthing-seed-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: tempDir)
+        let notesScript = tempDir.appendingPathComponent("com.notchthing.quick-notes/plugin.js")
+        #expect(FileManager.default.fileExists(atPath: notesScript.path))
+
+        // Simulate stale plugin.js with same manifest version
+        try Data("// stale script".utf8).write(to: notesScript)
+        BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: tempDir)
+        let refreshed = try String(contentsOf: notesScript, encoding: .utf8)
+        #expect(refreshed != "// stale script")
+        #expect(refreshed.contains("statusIsError"))
+    }
 }

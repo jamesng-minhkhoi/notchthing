@@ -68,10 +68,31 @@ public enum BuiltInPluginCatalog {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
             let decoded = try JSONDecoder().decode(RegistryResponse.self, from: data)
-            return decoded.plugins
+            return mergeRegistry(bundled: fallbackEntries, remote: decoded.plugins)
         } catch {
             return fallbackEntries
         }
+    }
+
+    /// Merges remote registry entries on top of bundled entries without ever dropping
+    /// or downgrading bundled first-party plugins when the remote registry lags behind.
+    public static func mergeRegistry(bundled: [RegistryEntry], remote: [RegistryEntry]) -> [RegistryEntry] {
+        var result = bundled
+        var indexById: [String: Int] = [:]
+        for (idx, entry) in result.enumerated() {
+            indexById[entry.id] = idx
+        }
+        for entry in remote {
+            if let existingIdx = indexById[entry.id] {
+                if PluginInstallerService.isNewerVersion(entry.latestVersion, than: result[existingIdx].latestVersion) {
+                    result[existingIdx] = entry
+                }
+            } else {
+                indexById[entry.id] = result.count
+                result.append(entry)
+            }
+        }
+        return result
     }
 
     public static let fallbackEntries: [RegistryEntry] = [
@@ -197,15 +218,22 @@ public enum BuiltInPluginCatalog {
             let destManifest = destDir.appendingPathComponent("manifest.json")
             let destScript = destDir.appendingPathComponent("plugin.js")
             let shouldSeed: Bool
-            if !FileManager.default.fileExists(atPath: destManifest.path) {
+            if !FileManager.default.fileExists(atPath: destManifest.path)
+                || !FileManager.default.fileExists(atPath: destScript.path) {
                 shouldSeed = true
             } else if let diskData = try? Data(contentsOf: destManifest),
                       let diskManifest = try? JSONDecoder().decode(PluginManifest.self, from: diskData),
                       let srcData = manifestText.data(using: .utf8),
                       let bundledManifest = try? JSONDecoder().decode(PluginManifest.self, from: srcData) {
-                shouldSeed = PluginInstallerService.isNewerVersion(bundledManifest.version, than: diskManifest.version)
+                if PluginInstallerService.isNewerVersion(diskManifest.version, than: bundledManifest.version) {
+                    shouldSeed = false
+                } else {
+                    let diskManifestText = (try? String(contentsOf: destManifest, encoding: .utf8)) ?? ""
+                    let diskScriptText = (try? String(contentsOf: destScript, encoding: .utf8)) ?? ""
+                    shouldSeed = (diskManifestText != manifestText) || (diskScriptText != scriptText)
+                }
             } else {
-                shouldSeed = false
+                shouldSeed = true
             }
             guard shouldSeed else { continue }
             try? FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)

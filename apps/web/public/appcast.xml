@@ -6,6 +6,28 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.4.2</title>
+      <sparkle:version>2.4.2</sparkle:version>
+      <sparkle:shortVersionString>2.4.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 03 Dec 2026 01:08:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.4.2 — Seamless Plugin Upgrades, Habit Tracker in Settings &amp; Apple Notes Permission Fix</h3>
+        <ul>
+          <li>Fixed Quick Notes "Permission 'notes' denied" on upgrades — newly added permissions on built-in plugins now auto-approve while preserving explicit user revocations.</li>
+          <li>Fixed Habit Tracker and updated plugin metadata (Pocket, Quick Notes, AI Agent Monitor) disappearing or reverting in Settings when syncing the remote registry.</li>
+          <li>Bundled first-party plugins now automatically refresh on app updates even when manifest versions stay the same.</li>
+          <li>Quick Notes error messages now render in amber instead of green.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.2/NotchThing-2.4.2-arm64.zip"
+        sparkle:edSignature="SrWVoyWgZ/yYQFNMwAXMGqAvbapP5RZoyjIxDellPLf294KQV0i4hYKGSf8hoVKyZtO8nJBuOQrSluZ7c5wECw=="
+        length="3165046"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.1</title>
       <sparkle:version>2.4.1</sparkle:version>
       <sparkle:shortVersionString>2.4.1</sparkle:shortVersionString>

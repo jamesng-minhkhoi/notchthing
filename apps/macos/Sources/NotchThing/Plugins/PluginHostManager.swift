@@ -70,8 +70,8 @@ public final class PluginHostManager {
             throw PluginHostError.incompatibleHostVersion(required: manifest.minHostVersion, current: Self.currentHostVersion)
         }
 
-        if autoApprovePermissions, !permissionStore.hasConfigured(pluginId: manifest.id) {
-            permissionStore.approve(pluginId: manifest.id, permissions: manifest.permissions)
+        if autoApprovePermissions {
+            permissionStore.approveMissing(pluginId: manifest.id, permissions: manifest.permissions)
         }
 
         let entryURL = directoryURL.appendingPathComponent(manifest.entry)

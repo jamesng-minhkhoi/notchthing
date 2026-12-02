@@ -30,15 +30,16 @@ function createAppleNote(rawText, ctx) {
   var body = lines.slice(1).join("\n").trim();
   var folder = String((ctx.preferences && ctx.preferences.folder) || "").trim();
 
-  ctx.setState({ draft: "", statusText: "Saving to Apple Notes..." });
+  ctx.setState({ draft: "", statusText: "Saving to Apple Notes...", statusIsError: false });
   ctx.notes.create({ title: title, body: body, folder: folder }).then(function (res) {
     if (res && res.ok) {
-      ctx.setState({ statusText: "Saved to Apple Notes" });
+      ctx.setState({ statusText: "Saved to Apple Notes", statusIsError: false });
       syncNotes(ctx);
     } else {
       ctx.setState({
         needsPermission: Boolean(res && res.needsPermission),
-        statusText: (res && res.error) || "Could not save note"
+        statusText: (res && res.error) || "Could not save note",
+        statusIsError: true
       });
     }
   });
@@ -129,7 +130,11 @@ definePlugin({
 
     var subBar = ui.hstack({ align: "center", spacing: 6 }, [
       ui.icon("note.text", { color: "amber", size: 11 }),
-      ui.text(s.statusText || folderLabel, { size: "xs", color: s.statusText ? "green" : "muted", lines: 1 }),
+      ui.text(s.statusText || folderLabel, {
+        size: "xs",
+        color: s.statusText ? (s.statusIsError ? "amber" : "green") : "muted",
+        lines: 1
+      }),
       ui.spacer(),
       ui.button({
         icon: "arrow.clockwise",
@@ -205,7 +210,7 @@ definePlugin({
 
   onAction: function (id, p, ctx) {
     if (id === "draft_change" && p && typeof p.value === "string") {
-      ctx.setState({ draft: p.value, statusText: "" });
+      ctx.setState({ draft: p.value, statusText: "", statusIsError: false });
       return;
     }
     if (id === "add_note") {
@@ -213,7 +218,7 @@ definePlugin({
       return;
     }
     if (id === "refresh_notes" || id === "preferences_changed") {
-      ctx.setState({ statusText: "" });
+      ctx.setState({ statusText: "", statusIsError: false });
       syncNotes(ctx);
       return;
     }

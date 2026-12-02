@@ -271,10 +271,16 @@ public final class PluginRuntimeCoordinator {
                 return
             }
         }
-        setPluginEnabled(entry.id, enabled: true, approvedPermissions: approvedPermissions)
+        let declined = entry.permissions.filter { !approvedPermissions.contains($0) }
+        setPluginEnabled(entry.id, enabled: true, approvedPermissions: approvedPermissions, declinedPermissions: declined)
     }
 
-    public func setPluginEnabled(_ id: String, enabled: Bool, approvedPermissions: [PluginPermission]? = nil) {
+    public func setPluginEnabled(
+        _ id: String,
+        enabled: Bool,
+        approvedPermissions: [PluginPermission]? = nil,
+        declinedPermissions: [PluginPermission] = []
+    ) {
         if id == Self.musicPluginId {
             musicEnabled = enabled
             UserDefaults.standard.set(enabled, forKey: "nt.musicEnabled")
@@ -288,7 +294,7 @@ public final class PluginRuntimeCoordinator {
         if enabled {
             let dir = pluginsDirectory.appendingPathComponent(id)
             if let perms = approvedPermissions {
-                host.permissionStore.approve(pluginId: id, permissions: perms)
+                host.permissionStore.approve(pluginId: id, permissions: perms, declined: declinedPermissions)
             }
             _ = try? host.loadPlugin(from: dir, autoApprovePermissions: approvedPermissions == nil)
             if activeTabId.isEmpty { activeTabId = id }

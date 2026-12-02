@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.1";
+export const LATEST_VERSION = "2.4.2";
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
 
@@ -124,6 +124,17 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.2",
+    date: "December 2026",
+    title: "Seamless Plugin Upgrades, Habit Tracker in Settings & Apple Notes Permission Fix",
+    highlights: [
+      "Fixed Quick Notes showing \"Permission 'notes' denied\" after upgrading from earlier versions — newly added permissions on built-in plugins now auto-approve on upgrade while preserving explicit user revocations.",
+      "Fixed Habit Tracker and updated plugin metadata (Pocket, Quick Notes, AI Agent Monitor) disappearing or reverting in Settings when syncing the remote registry.",
+      "Bundled first-party plugins now automatically refresh on app updates even when manifest versions stay the same.",
+      "Quick Notes error messages now render in amber instead of green.",
+    ],
+  },
   {
     version: "v2.4.1",
     date: "December 2026",
