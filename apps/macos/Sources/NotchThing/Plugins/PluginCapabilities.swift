@@ -228,6 +228,7 @@ public enum DefaultPluginCapabilities {
             ClipboardCapabilityProvider(),
             OpenURLCapabilityProvider(),
             NetworkCapabilityProvider(),
+            NotesCapabilityProvider(),
             ConsoleCapabilityProvider()
         ]
     }

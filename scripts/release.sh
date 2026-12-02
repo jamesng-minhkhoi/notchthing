@@ -106,6 +106,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>NotchThing uses Apple Events to sync your Quick Notes with the built-in macOS Notes app.</string>
     <key>SUFeedURL</key>
     <string>${SU_FEED_URL}</string>
     <key>SUPublicEDKey</key>

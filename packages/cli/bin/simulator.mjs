@@ -38,6 +38,10 @@ function loadPluginSandbox(dir, manifest) {
   let pluginDef = null;
   let state = {};
   const storage = new Map();
+  const mockNotes = [
+    { id: "n1", title: "Q4 Launch Checklist", snippet: "Finalize DMG signing", folder: "Notes", timeLabel: "2m" },
+    { id: "n2", title: "Habit Tracker ideas", snippet: "26-week heatmap", folder: "Notes", timeLabel: "18m" },
+  ];
   const logs = [];
   const prefs = {};
   for (const p of manifest.preferences || []) {
@@ -75,6 +79,20 @@ function loadPluginSandbox(dir, manifest) {
     notify: (t, b) => logs.push(`[Notify] ${t}: ${b}`),
     openURL: (u) => { logs.push(`[OpenURL] ${u}`); return true; },
     fetch: async () => ({ ok: false, status: 501, body: "Simulator mock fetch" }),
+    notes: {
+      list: async (o) => ({ ok: true, notes: mockNotes.slice(0, o?.limit || 6) }),
+      create: async (o) => {
+        const item = { id: "n-" + Date.now(), title: o?.title || "Untitled", snippet: o?.body || "", folder: o?.folder || "Notes", timeLabel: "now" };
+        mockNotes.unshift(item);
+        return { ok: true, id: item.id };
+      },
+      open: async (id) => { logs.push(`[Apple Notes] Open ${id}`); return { ok: true }; },
+      delete: async (id) => {
+        const idx = mockNotes.findIndex((n) => n.id === id);
+        if (idx >= 0) mockNotes.splice(idx, 1);
+        return { ok: true };
+      },
+    },
     log: (m) => logs.push(String(m)),
   });
 

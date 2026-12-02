@@ -272,11 +272,13 @@ public final class JSPluginInstance: NotchPlugin {
     globalThis.__ntDirty = false;
     globalThis.__ntFetchCallbacks = {};
     globalThis.__ntFetchSeq = 1;
-    function __ntResolveFetch(reqId, jsonStr) {
-      var cb = globalThis.__ntFetchCallbacks[reqId];
-      delete globalThis.__ntFetchCallbacks[reqId];
+    globalThis.__ntNotesCallbacks = {};
+    globalThis.__ntNotesSeq = 1;
+    function __ntResolveAsync(map, reqId, jsonStr, fallback) {
+      var cb = map[reqId];
+      delete map[reqId];
       if (cb) {
-        var parsed = { ok: false, status: 0, body: "Invalid response" };
+        var parsed = fallback;
         try { parsed = JSON.parse(jsonStr); } catch (e) {}
         cb(parsed);
         Promise.resolve().then(function() {
@@ -286,6 +288,12 @@ public final class JSPluginInstance: NotchPlugin {
           }
         });
       }
+    }
+    function __ntResolveFetch(reqId, jsonStr) {
+      __ntResolveAsync(globalThis.__ntFetchCallbacks, reqId, jsonStr, { ok: false, status: 0, body: "Invalid response" });
+    }
+    function __ntResolveNotes(reqId, jsonStr) {
+      __ntResolveAsync(globalThis.__ntNotesCallbacks, reqId, jsonStr, { ok: false, error: "Invalid notes response" });
     }
     globalThis.console = {
       log: function() { if (typeof __ntLog === "function") __ntLog("info", Array.prototype.slice.call(arguments).join(" ")); },
@@ -377,8 +385,25 @@ public final class JSPluginInstance: NotchPlugin {
             );
           });
         },
-        log: function(m) { if (typeof __ntLog === "function") __ntLog("info", String(m)); }
+        log: function(m) { if (typeof __ntLog === "function") __ntLog("info", String(m)); },
+        notes: {
+          list: function(o) { return __ntCallNotes("list", o || {}); },
+          create: function(o) { return __ntCallNotes("create", o || {}); },
+          open: function(id) { return __ntCallNotes("open", { id: String(id || "") }); },
+          delete: function(id) { return __ntCallNotes("delete", { id: String(id || "") }); }
+        }
       };
+    }
+    function __ntCallNotes(op, payload) {
+      return new Promise(function(resolve) {
+        if (typeof __ntNotesAsync !== "function") {
+          resolve({ ok: false, error: "Notes capability unavailable" });
+          return;
+        }
+        var id = globalThis.__ntNotesSeq++;
+        globalThis.__ntNotesCallbacks[id] = resolve;
+        __ntNotesAsync(id, String(op), JSON.stringify(payload || {}));
+      });
     }
     function __ntRenderCollapsed() {
       var p = globalThis.__notchthingPlugin;

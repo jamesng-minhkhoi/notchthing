@@ -1,101 +1,253 @@
+function syncNotes(ctx) {
+  if (!ctx || !ctx.notes) return;
+  var folder = String((ctx.preferences && ctx.preferences.folder) || "").trim();
+  ctx.setState({ syncing: true });
+  ctx.notes.list({ folder: folder, limit: 6 }).then(function (res) {
+    if (res && res.ok) {
+      ctx.setState({
+        notes: Array.isArray(res.notes) ? res.notes : [],
+        needsPermission: false,
+        syncing: false,
+        error: "",
+        lastSyncAt: Date.now()
+      });
+    } else {
+      ctx.setState({
+        needsPermission: Boolean(res && res.needsPermission),
+        syncing: false,
+        error: (res && res.error) || ""
+      });
+    }
+  });
+}
+
+function createAppleNote(rawText, ctx) {
+  var text = String(rawText || "").trim();
+  if (!text) return;
+  var lines = text.split("\n");
+  var title = lines[0].trim();
+  var body = lines.slice(1).join("\n").trim();
+  var folder = String((ctx.preferences && ctx.preferences.folder) || "").trim();
+
+  ctx.setState({ draft: "", statusText: "Saving to Apple Notes..." });
+  ctx.notes.create({ title: title, body: body, folder: folder }).then(function (res) {
+    if (res && res.ok) {
+      ctx.setState({ statusText: "Saved to Apple Notes" });
+      syncNotes(ctx);
+    } else {
+      ctx.setState({
+        needsPermission: Boolean(res && res.needsPermission),
+        statusText: (res && res.error) || "Could not save note"
+      });
+    }
+  });
+}
+
 definePlugin({
   initialState: {
     draft: "",
     notes: [],
-    copied: false,
+    needsPermission: false,
+    syncing: false,
+    statusText: "",
+    error: "",
+    lastSyncAt: 0
   },
 
-  onMount(ctx) {
-    const saved = ctx.storage.get("notes");
-    if (Array.isArray(saved)) {
-      ctx.setState({ notes: saved });
+  onMount: function (ctx) {
+    syncNotes(ctx);
+  },
+
+  onEvent: function (name, _payload, ctx) {
+    if (name === "hud:open" && Date.now() - (ctx.state.lastSyncAt || 0) > 4000) {
+      syncNotes(ctx);
     }
   },
 
-  renderCollapsed(state) {
-    if (!state.notes || state.notes.length === 0) return null;
+  onTick: function (ctx) {
+    if (Date.now() - (ctx.state.lastSyncAt || 0) > 20000) {
+      syncNotes(ctx);
+    }
+  },
+
+  renderCollapsed: function (s) {
+    var hs = s.notes || [];
+    if (!hs.length) return null;
     return {
       left: ui.icon("note.text", { color: "amber", size: 11 }),
-      right: ui.text(String(state.notes.length) + " notes", { size: "xs", mono: true, color: "secondary" }),
+      right: ui.text(hs.length + " notes", { size: "xs", mono: true, color: "secondary" }),
       priority: 35,
+      accentColor: "amber"
     };
   },
 
-  renderExpanded(state) {
-    const items = (state.notes || []).slice(0, 3);
-    return ui.vstack({ spacing: 8 }, [
-      ui.hstack({ align: "center", spacing: 6 }, [
-        ui.input({
-          placeholder: "Jot down a quick note...",
-          value: state.draft || "",
-          actionId: "draft_change",
-          submitActionId: "add_note",
-        }),
-        ui.button({ label: "Save", style: "primary", actionId: "add_note" }),
-      ]),
-      items.length === 0
-        ? ui.text("Your notes persist automatically across restarts.", { size: "xs", color: "muted" })
-        : ui.vstack(
-            { spacing: 4 },
-            items.map(function (note, idx) {
-              return ui.hstack({ align: "center", spacing: 6 }, [
-                ui.text(note, { size: "xs", color: "primary", lines: 1 }),
-                ui.spacer(),
-                ui.button({
-                  label: "Copy",
-                  style: "ghost",
-                  actionId: "copy_note",
-                  payload: { index: idx },
-                }),
-                ui.button({
-                  label: "×",
-                  style: "ghost",
-                  actionId: "delete_note",
-                  payload: { index: idx },
-                }),
-              ]);
-            })
-          ),
-    ]);
+  renderCard: function (s) {
+    var items = (s.notes || []).slice(0, 3);
+    if (s.needsPermission) {
+      return ui.vstack({ align: "leading", spacing: 6 }, [
+        ui.text("Apple Notes", { size: "xs", weight: "semibold", color: "amber" }),
+        ui.text("Grant Automation access to sync Notes.app", { size: "xs", color: "muted", lines: 2 }),
+        ui.button({ label: "Connect", style: "primary", actionId: "refresh_notes" })
+      ]);
+    }
+    if (!items.length) {
+      return ui.vstack({ align: "leading", spacing: 4 }, [
+        ui.text("Apple Notes", { size: "xs", weight: "semibold", color: "amber" }),
+        ui.text("No notes yet", { size: "xs", color: "muted" })
+      ]);
+    }
+    return ui.vstack(
+      { align: "leading", spacing: 6 },
+      [ui.text("Apple Notes", { size: "xs", weight: "semibold", color: "amber" })].concat(
+        items.map(function (n) {
+          return ui.hstack({ align: "center", spacing: 6 }, [
+            ui.icon("circle.fill", { color: "amber", size: 5 }),
+            ui.text(n.title || "Untitled", { size: "xs", color: "primary", lines: 1 }),
+            ui.spacer(),
+            ui.text(n.timeLabel || "", { size: "xs", mono: true, color: "muted" })
+          ]);
+        })
+      )
+    );
   },
 
-  onAction(actionId, payload, ctx) {
-    if (actionId === "draft_change" && payload && typeof payload.value === "string") {
-      ctx.setState({ draft: payload.value });
+  renderExpanded: function (s, ctx) {
+    var prefs = (ctx && ctx.preferences) || {};
+    var ph = prefs.placeholder || "New Apple Note...";
+    var folderLabel = prefs.folder ? "Apple Notes · " + prefs.folder : "Apple Notes · All Notes";
+    var items = (s.notes || []).slice(0, 4);
+
+    var inputRow = ui.hstack({ align: "center", spacing: 8 }, [
+      ui.input({
+        placeholder: ph,
+        value: s.draft || "",
+        actionId: "draft_change",
+        submitActionId: "add_note"
+      }),
+      ui.button({
+        label: "Add",
+        style: "primary",
+        disabled: !(s.draft || "").trim(),
+        actionId: "add_note"
+      })
+    ]);
+
+    var subBar = ui.hstack({ align: "center", spacing: 6 }, [
+      ui.icon("note.text", { color: "amber", size: 11 }),
+      ui.text(s.statusText || folderLabel, { size: "xs", color: s.statusText ? "green" : "muted", lines: 1 }),
+      ui.spacer(),
+      ui.button({
+        icon: "arrow.clockwise",
+        style: "icon_halo",
+        active: Boolean(s.syncing),
+        a11yLabel: "Sync with Apple Notes",
+        actionId: "refresh_notes"
+      })
+    ]);
+
+    var rows = [inputRow, subBar];
+
+    if (s.needsPermission) {
+      rows.push(
+        ui.hstack({ align: "center", spacing: 10 }, [
+          ui.icon("lock.shield", { color: "amber", size: 24, tiled: true }),
+          ui.vstack({ align: "leading", spacing: 1 }, [
+            ui.text("Connect to Apple Notes", { size: "xs", weight: "semibold", color: "primary" }),
+            ui.text("Allow Automation access to sync with Notes.app", { size: "xs", color: "muted", lines: 1 })
+          ]),
+          ui.spacer(),
+          ui.button({ label: "Connect", style: "primary", actionId: "refresh_notes" })
+        ])
+      );
+      return ui.vstack({ align: "leading", spacing: 10 }, rows);
+    }
+
+    if (!items.length) {
+      rows.push(ui.text("No notes in Apple Notes yet · Type above to create one.", { size: "xs", color: "muted" }));
+      return ui.vstack({ align: "leading", spacing: 10 }, rows);
+    }
+
+    for (var i = 0; i < items.length; i++) {
+      var n = items[i];
+      rows.push(
+        ui.hstack({ align: "center", spacing: 8 }, [
+          ui.icon("note.text", { color: "amber", size: 24, tiled: true }),
+          ui.vstack({ align: "leading", spacing: 1 }, [
+            ui.text(n.title || "Untitled", { size: "xs", weight: "medium", color: "primary", lines: 1 }),
+            n.snippet
+              ? ui.text(n.snippet, { size: "xs", color: "muted", lines: 1 })
+              : ui.text(n.folder || "Notes", { size: "xs", color: "muted", lines: 1 })
+          ]),
+          ui.spacer(),
+          n.timeLabel ? ui.text(n.timeLabel, { size: "xs", mono: true, color: "muted" }) : ui.spacer(0),
+          ui.button({
+            icon: "arrow.up.forward.app",
+            style: "icon_halo",
+            a11yLabel: "Open in Apple Notes",
+            actionId: "open_note",
+            payload: { id: n.id }
+          }),
+          ui.button({
+            icon: "doc.on.doc",
+            style: "icon_halo",
+            a11yLabel: "Copy note",
+            actionId: "copy_note",
+            payload: { index: i }
+          }),
+          ui.button({
+            icon: "xmark",
+            style: "icon_halo",
+            a11yLabel: "Delete note from Apple Notes",
+            actionId: "delete_note",
+            payload: { id: n.id }
+          })
+        ])
+      );
+    }
+
+    return ui.vstack({ align: "leading", spacing: 8 }, rows);
+  },
+
+  onAction: function (id, p, ctx) {
+    if (id === "draft_change" && p && typeof p.value === "string") {
+      ctx.setState({ draft: p.value, statusText: "" });
       return;
     }
-    if (actionId === "add_note") {
-      const text = String((payload && payload.value) || ctx.state.draft || "").trim();
-      if (!text) return;
-      const next = [text].concat(ctx.state.notes || []).slice(0, 12);
-      ctx.storage.set("notes", next);
-      ctx.setState({ notes: next, draft: "", copied: false });
+    if (id === "add_note") {
+      createAppleNote((p && p.value) || ctx.state.draft || "", ctx);
       return;
     }
-    if (actionId === "copy_note" && payload && typeof payload.index === "number") {
-      const target = (ctx.state.notes || [])[payload.index];
+    if (id === "refresh_notes" || id === "preferences_changed") {
+      ctx.setState({ statusText: "" });
+      syncNotes(ctx);
+      return;
+    }
+    if (id === "open_note" && p && p.id) {
+      ctx.notes.open(p.id);
+      return;
+    }
+    if (id === "copy_note" && p && typeof p.index === "number") {
+      var target = (ctx.state.notes || [])[p.index];
       if (target) {
-        ctx.clipboard.writeText(target);
-        ctx.setState({ copied: true });
+        var text = target.snippet ? target.title + "\n" + target.snippet : target.title;
+        ctx.clipboard.writeText(text);
+        ctx.setState({ statusText: "Copied to clipboard" });
       }
       return;
     }
-    if (actionId === "delete_note" && payload && typeof payload.index === "number") {
-      const next = (ctx.state.notes || []).filter(function (_, i) {
-        return i !== payload.index;
+    if (id === "delete_note" && p && p.id) {
+      ctx.notes.delete(p.id).then(function (res) {
+        if (res && res.ok) {
+          ctx.setState({ statusText: "Deleted from Apple Notes" });
+          syncNotes(ctx);
+        }
       });
-      ctx.storage.set("notes", next);
-      ctx.setState({ notes: next });
     }
   },
 
-  onDrop(payload, ctx) {
-    if (payload && payload.kind === "drop:text" && payload.value) {
-      const text = String(payload.value).trim();
-      if (!text) return;
-      const next = [text].concat(ctx.state.notes || []).slice(0, 12);
-      ctx.storage.set("notes", next);
-      ctx.setState({ notes: next });
+  onDrop: function (p, ctx) {
+    if (p && p.kind === "drop:text" && p.value) {
+      createAppleNote(p.value, ctx);
     }
-  },
+  }
 });

@@ -15,6 +15,7 @@ const VALID_PERMISSIONS = new Set([
   "files",
   "clipboard",
   "calendar",
+  "notes",
   "mcp",
   "processes",
 ]);

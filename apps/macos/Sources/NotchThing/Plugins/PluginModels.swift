@@ -6,6 +6,7 @@ public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable 
     case files
     case clipboard
     case calendar
+    case notes
     case mcp
     case processes
 
@@ -16,6 +17,7 @@ public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable 
         case .files: return "Sandboxed File Stash"
         case .clipboard: return "Clipboard Access"
         case .calendar: return "Calendar Events"
+        case .notes: return "Apple Notes"
         case .mcp: return "Local MCP Bridge"
         case .processes: return "Running Processes"
         }

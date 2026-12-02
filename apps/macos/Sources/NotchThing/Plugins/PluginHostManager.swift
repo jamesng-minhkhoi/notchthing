@@ -58,7 +58,7 @@ public final class PluginHostManager {
     }
 
     public static let currentHostVersion: String = {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3.1"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.4.0"
     }()
 
     public func loadPlugin(from directoryURL: URL, autoApprovePermissions: Bool = false) throws -> PluginManifest {

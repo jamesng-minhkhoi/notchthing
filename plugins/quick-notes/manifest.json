@@ -3,20 +3,27 @@
   "name": "Quick Notes",
   "shortName": "Notes",
   "icon": "note.text",
-  "version": "1.0.0",
-  "minHostVersion": "2.1.0",
+  "version": "2.0.0",
+  "minHostVersion": "2.4.0",
   "author": "notchthing",
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",
-  "description": "Instant persistent scratchpad in your notch — jot down ideas, copy to clipboard, and never lose a thought.",
+  "description": "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
   "entry": "plugin.js",
-  "permissions": ["clipboard"],
+  "permissions": ["notes", "clipboard"],
   "dropTypes": ["drop:text"],
   "preferences": [
+    {
+      "key": "folder",
+      "title": "Apple Notes Folder",
+      "description": "Optional folder name (leave blank for all notes)",
+      "type": "text",
+      "defaultValue": ""
+    },
     {
       "key": "placeholder",
       "title": "Prompt Placeholder",
       "type": "text",
-      "defaultValue": "Jot down a quick note..."
+      "defaultValue": "New Apple Note..."
     }
   ],
   "commands": [

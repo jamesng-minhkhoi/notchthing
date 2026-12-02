@@ -38,6 +38,9 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
         pluginRuntime.host.onNotification = { [weak self] event in
             self?.notchController.showToast(title: event.title, subtitle: event.body, kind: .success, showPlayAction: false)
         }
+        notchController.onExpand = { [weak self] in
+            _ = self?.pluginRuntime.host.broadcastSystemEvent(name: "hud:open")
+        }
         pluginRuntime.start()
         setupMenuBar()
         showNotchHUD()

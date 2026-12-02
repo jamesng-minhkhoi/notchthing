@@ -490,4 +490,18 @@ struct PluginRuntimeTests {
         let matched = ProcessMatcher.match(entries: entries, patterns: patterns)
         #expect(matched.map(\.pid) == [13, 14])
     }
+
+    @Test("Quick Notes declares notes+clipboard permissions and renders Apple Notes feed")
+    func quickNotesManifestAndRender() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("quick-notes")
+        let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+        #expect(manifest.permissions.contains(.notes))
+        #expect(manifest.permissions.contains(.clipboard))
+        if case let .vstack(_, _, _, children) = host.renderExpanded(pluginId: manifest.id) {
+            #expect(children.count >= 2)
+        } else {
+            Issue.record("Expected vstack in Quick Notes expanded view")
+        }
+    }
 }

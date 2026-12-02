@@ -26,6 +26,7 @@ final class NotchWindowState {
 }
 
 final class NotchPanelController: NSObject {
+    var onExpand: (() -> Void)?
     private var panel: NotchPanel?
     private var miniPanel: NotchPanel?
     private let windowState: NotchWindowState
@@ -144,6 +145,7 @@ final class NotchPanelController: NSObject {
                 withAnimation(MagnetiteMotion.expand) {
                     windowState.isExpanded = true
                 }
+                onExpand?()
             }
         } else if !windowState.isDraggingOver
             && !windowState.isInteractionLocked

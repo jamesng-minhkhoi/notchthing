@@ -92,6 +92,12 @@ export function createTestPlugin<S extends Record<string, unknown>>(
       if (options.mockFetch) return options.mockFetch(url, opts);
       return { ok: false, status: 403, body: "Mock fetch not configured" };
     },
+    notes: {
+      async list() { return { ok: true, notes: [] }; },
+      async create() { return { ok: true, id: "mock-note" }; },
+      async open() { return { ok: true }; },
+      async delete() { return { ok: true }; },
+    },
     log(message: string) {
       logs.push(String(message));
     },

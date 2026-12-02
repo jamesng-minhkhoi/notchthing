@@ -86,10 +86,10 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Capture scratchpad ideas, snippets, and quick checklists right from the MacBook notch.",
+      "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
-    permissions: ["clipboard"],
+    latestVersion: "2.4.0",
+    permissions: ["notes", "clipboard"],
     dropTypes: ["drop:text"],
   },
   {

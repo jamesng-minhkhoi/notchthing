@@ -4,6 +4,7 @@ export type PluginPermission =
   | "files"
   | "clipboard"
   | "calendar"
+  | "notes"
   | "mcp"
   | "processes";
 
@@ -257,11 +258,37 @@ export interface PluginNetworkResponse {
   body: string;
 }
 
+export interface AppleNoteItem {
+  id: string;
+  title: string;
+  snippet: string;
+  folder: string;
+  timeLabel: string;
+}
+
+export interface PluginNotesAPI {
+  list(opts?: { folder?: string; limit?: number }): Promise<{
+    ok: boolean;
+    notes?: AppleNoteItem[];
+    needsPermission?: boolean;
+    error?: string;
+  }>;
+  create(opts: { title: string; body?: string; folder?: string }): Promise<{
+    ok: boolean;
+    id?: string;
+    needsPermission?: boolean;
+    error?: string;
+  }>;
+  open(id: string): Promise<{ ok: boolean; needsPermission?: boolean; error?: string }>;
+  delete(id: string): Promise<{ ok: boolean; needsPermission?: boolean; error?: string }>;
+}
+
 export interface PluginContext<S extends Record<string, unknown>> {
   readonly state: S;
   readonly preferences: Record<string, string | number | boolean>;
   readonly storage: PluginStorageAPI;
   readonly clipboard: PluginClipboardAPI;
+  readonly notes: PluginNotesAPI;
   setState(patch: Partial<S>): void;
   notify(title: string, body?: string): void;
   openURL(url: string): boolean;
