@@ -321,13 +321,13 @@ export function MacOSHeaderNotch() {
                   {pluginsMenuOpen && (
                     <motion.div
                       role="menu"
-                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.965 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                      transition={prefersReducedMotion ? { duration: 0.1 } : { type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute top-full left-0 z-50 mt-1.5 w-[290px] rounded-[12px] border border-black/[0.08] bg-[#f5f5f7]/95 p-1.5 shadow-[0_18px_42px_rgba(0,0,0,0.16)] backdrop-blur-2xl"
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.965 }}
+                      transition={prefersReducedMotion ? { duration: 0.1 } : { duration: 0.30, ease: [0.16, 1, 0.3, 1] }}
+                      className="origin-top-left absolute top-full left-0 z-50 mt-1.5 w-[268px] rounded-[10px] border border-black/[0.10] bg-[#f6f6f8]/95 p-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.16),0_1px_3px_rgba(0,0,0,0.06)] backdrop-blur-2xl"
                     >
-                      <div className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold tracking-[0.04em] text-[#737373] uppercase">
+                      <div className="px-2 pt-1 pb-1 text-[10.5px] font-semibold tracking-[0.02em] text-[#737373]">
                         Default Plugins
                       </div>
                       <div className="flex flex-col gap-0.5">
@@ -339,16 +339,17 @@ export function MacOSHeaderNotch() {
                               href="/plugins"
                               role="menuitem"
                               onClick={() => setPluginsMenuOpen(false)}
-                              className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 transition-colors hover:bg-black/[0.06]"
+                              className="group flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 transition-colors hover:bg-black/[0.065]"
                             >
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.05]">
-                                <Icon className={`h-3.5 w-3.5 ${plugin.tint}`} strokeWidth={1.9} />
-                              </span>
+                              <Icon
+                                className="h-[14px] w-[14px] shrink-0 text-[#111114]/70 transition-colors group-hover:text-[#111114]"
+                                strokeWidth={1.75}
+                              />
                               <span className="min-w-0 flex-1">
-                                <span className="block text-[12px] font-medium text-[#111114]">
+                                <span className="block text-[12.5px] leading-tight font-medium text-[#111114]">
                                   {plugin.name}
                                 </span>
-                                <span className="block truncate text-[10.5px] text-[#737373]">
+                                <span className="block truncate text-[10.5px] leading-tight text-[#737373]">
                                   {plugin.desc}
                                 </span>
                               </span>
@@ -356,12 +357,12 @@ export function MacOSHeaderNotch() {
                           );
                         })}
                       </div>
-                      <div className="my-1.5 h-[1px] bg-black/[0.07]" />
+                      <div className="my-1.5 h-[1px] bg-black/[0.08]" />
                       <Link
                         href="/plugins"
                         role="menuitem"
                         onClick={() => setPluginsMenuOpen(false)}
-                        className="flex items-center justify-between rounded-[7px] px-2.5 py-1.5 text-[12px] font-medium text-[#111114] transition-colors hover:bg-black/[0.06]"
+                        className="flex items-center justify-between rounded-[6px] px-2 py-1.5 text-[12px] font-medium text-[#111114] transition-colors hover:bg-black/[0.065]"
                       >
                         <span>Browse All Plugins</span>
                         <span className="text-[#737373]">→</span>
@@ -370,7 +371,7 @@ export function MacOSHeaderNotch() {
                         href="/docs"
                         role="menuitem"
                         onClick={() => setPluginsMenuOpen(false)}
-                        className="flex items-center justify-between rounded-[7px] px-2.5 py-1.5 text-[12px] font-normal text-[#525252] transition-colors hover:bg-black/[0.06]"
+                        className="flex items-center justify-between rounded-[6px] px-2 py-1.5 text-[12px] font-normal text-[#525252] transition-colors hover:bg-black/[0.065]"
                       >
                         <span>Build a Plugin (SDK Docs)</span>
                         <span className="text-[#737373]">→</span>
