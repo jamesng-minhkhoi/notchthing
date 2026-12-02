@@ -43,6 +43,17 @@ public enum ProcessMatcher {
                 || hayCmd.hasPrefix("/usr/libexec/")
                 || hayCmd.hasPrefix("/system/library/")
             if isSystemDaemon { continue }
+            let isBackgroundHelper = hayCmd.contains("--chrome-native-host")
+                || hayCmd.contains("chrome-extension://")
+                || hayCmd.contains("extension-host")
+                || hayCmd.contains("worker-service")
+                || hayCmd.contains(" --daemon")
+                || hayCmd.contains("serve --service")
+                || hayCmd.contains(" helper (")
+                || hayCmd.contains(" helper.app/")
+                || hayCmd.contains("crashpad")
+                || hayCmd.contains("shipit")
+            if isBackgroundHelper { continue }
             if regexes.contains(where: { matchesBoundary(hayName, regex: $0) || matchesBoundary(hayCmd, regex: $0) }) {
                 seenPIDs.insert(item.pid)
                 results.append(item)

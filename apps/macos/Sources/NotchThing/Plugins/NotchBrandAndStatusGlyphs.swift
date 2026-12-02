@@ -53,6 +53,24 @@ struct NotchBrandGlyph: View {
             let orbit = Path(ellipseIn: CGRect(x: 3.2, y: 11.2, width: 17.6, height: 5.6))
             ctx.stroke(orbit, with: .color(tint.opacity(0.55)), lineWidth: 1.5)
 
+        case "cursor":
+            var hex = Path()
+            hex.move(to: CGPoint(x: 12, y: 3))
+            hex.addLine(to: CGPoint(x: 20, y: 7.5))
+            hex.addLine(to: CGPoint(x: 20, y: 16.5))
+            hex.addLine(to: CGPoint(x: 12, y: 21))
+            hex.addLine(to: CGPoint(x: 4, y: 16.5))
+            hex.addLine(to: CGPoint(x: 4, y: 7.5))
+            hex.closeSubpath()
+            ctx.stroke(hex, with: stroke, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+            var arrow = Path()
+            arrow.move(to: CGPoint(x: 8.5, y: 8))
+            arrow.addLine(to: CGPoint(x: 16.5, y: 12))
+            arrow.addLine(to: CGPoint(x: 11.5, y: 13.2))
+            arrow.addLine(to: CGPoint(x: 9.8, y: 17.5))
+            arrow.closeSubpath()
+            ctx.fill(arrow, with: stroke)
+
         case "claude":
             let rays: [(CGPoint, CGPoint)] = [
                 (CGPoint(x: 12, y: 3.5), CGPoint(x: 12, y: 20.5)),

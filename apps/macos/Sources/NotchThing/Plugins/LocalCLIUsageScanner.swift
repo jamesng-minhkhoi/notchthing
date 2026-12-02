@@ -6,7 +6,7 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
     public let brand: String
     public let email: String
     public let plan: String
-    public let percentUsed: Int
+    public let percentUsed: Int?
     public let detail: String
 
     public nonisolated init(
@@ -15,7 +15,7 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
         brand: String,
         email: String,
         plan: String,
-        percentUsed: Int,
+        percentUsed: Int? = nil,
         detail: String
     ) {
         self.id = id
@@ -33,7 +33,7 @@ public protocol AccountUsageProvider: Sendable {
     nonisolated func scanLocalAccounts() async -> [LocalAccountUsageInfo]
 }
 
-/// Safe, read-only local CLI config & session token scanner (zero browser cookie scraping, zero network calls).
+/// Safe, read-only local CLI config & session activity scanner (zero browser cookie scraping, zero network calls).
 public struct LocalCLIUsageScanner: AccountUsageProvider {
     public nonisolated init() {}
 
@@ -44,6 +44,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
             if let claude = Self.scanClaude(home: home) { results.append(claude) }
             if let codex = Self.scanCodex(home: home) { results.append(codex) }
             if let agy = Self.scanAntigravity(home: home) { results.append(agy) }
+            if let cursor = Self.scanCursor(home: home) { results.append(cursor) }
             if let oc = Self.scanOpenCode(home: home) { results.append(oc) }
             if let pi = Self.scanPi(home: home) { results.append(pi) }
             return results
@@ -59,18 +60,17 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
 
         let oauth = cfg?["oauthAccount"] as? [String: Any]
         let email = (oauth?["emailAddress"] as? String) ?? "Local CLI"
-        let plan = (oauth?["billingType"] as? String)?.capitalized ?? "Claude Code"
-        let bytesToday = recentByteActivity(in: projectsDir, ext: "jsonl", maxFiles: 24)
-        let estTokens = bytesToday / 4
-        let pct = min(99, max(estTokens > 0 ? 4 : 0, Int((Double(estTokens) / 2_500_000.0) * 100.0)))
+        let rawPlan = (oauth?["subscriptionType"] as? String) ?? (oauth?["billingType"] as? String)
+        let plan = formatPlanName(rawPlan, fallback: "Claude Code")
+        let sessions = recentSessionCount(in: projectsDir, ext: "jsonl", maxFiles: 32, includeHidden: false)
         return LocalAccountUsageInfo(
             id: "claude",
             agent: "Claude Code",
             brand: "claude",
             email: email,
             plan: plan,
-            percentUsed: pct,
-            detail: estTokens > 0 ? "\(formatTokens(estTokens)) today" : "Idle today"
+            percentUsed: nil,
+            detail: formatSessionDetail(sessions, idleLabel: "Idle today")
         )
     }
 
@@ -87,40 +87,74 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
            let jwtEmail = extractEmailFromJWT(idToken) {
             email = jwtEmail
         }
-        let bytesToday = recentByteActivity(in: sessionsDir, ext: "jsonl", maxFiles: 24)
-        let estTokens = bytesToday / 4
-        let pct = min(99, max(estTokens > 0 ? 4 : 0, Int((Double(estTokens) / 2_000_000.0) * 100.0)))
+        let sessions = recentSessionCount(in: sessionsDir, ext: "jsonl", maxFiles: 32, includeHidden: false)
         return LocalAccountUsageInfo(
             id: "codex",
             agent: "Codex",
             brand: "codex",
             email: email,
             plan: "CLI",
-            percentUsed: pct,
-            detail: estTokens > 0 ? "\(formatTokens(estTokens)) today" : "Idle today"
+            percentUsed: nil,
+            detail: formatSessionDetail(sessions, idleLabel: "Idle today")
         )
     }
 
     private nonisolated static func scanAntigravity(home: URL) -> LocalAccountUsageInfo? {
         let accountsURL = home.appendingPathComponent(".gemini/google_accounts.json")
         let agyDir = home.appendingPathComponent(".gemini/antigravity")
+        let brainDir = home.appendingPathComponent(".gemini/antigravity-cli/brain")
         let hasDir = FileManager.default.fileExists(atPath: agyDir.path)
+            || FileManager.default.fileExists(atPath: brainDir.path)
         let dict = readJSONDict(at: accountsURL)
         guard dict != nil || hasDir else { return nil }
 
-        let email = (dict?["active"] as? String) ?? "Google Account"
-        let brainDir = home.appendingPathComponent(".gemini/antigravity-cli/brain")
-        let bytesToday = recentByteActivity(in: brainDir, ext: "jsonl", maxFiles: 16)
-        let estTokens = bytesToday / 4
-        let pct = min(99, max(estTokens > 0 ? 4 : 0, Int((Double(estTokens) / 4_000_000.0) * 100.0)))
+        let activeEmail = (dict?["active"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let email = (activeEmail?.isEmpty == false) ? (activeEmail ?? "Google Account") : "Google Account"
+        let sessions = recentSessionCount(
+            in: brainDir,
+            ext: "jsonl",
+            filenameFilter: "transcript.jsonl",
+            maxFiles: 32,
+            includeHidden: true
+        )
         return LocalAccountUsageInfo(
             id: "antigravity",
             agent: "Antigravity",
             brand: "antigravity",
             email: email,
             plan: "Local",
-            percentUsed: pct,
-            detail: estTokens > 0 ? "\(formatTokens(estTokens)) today" : "Active"
+            percentUsed: nil,
+            detail: formatSessionDetail(sessions, idleLabel: "Ready")
+        )
+    }
+
+    private nonisolated static func scanCursor(home: URL) -> LocalAccountUsageInfo? {
+        let dotDir = home.appendingPathComponent(".cursor")
+        let appSupportDir = home.appendingPathComponent("Library/Application Support/Cursor")
+        let hasDir = FileManager.default.fileExists(atPath: dotDir.path)
+            || FileManager.default.fileExists(atPath: appSupportDir.path)
+        guard hasDir else { return nil }
+
+        let projectsDir = dotDir.appendingPathComponent("projects")
+        let sessions = recentSessionCount(in: projectsDir, ext: "jsonl", maxFiles: 24, includeHidden: false)
+        let dbURL = appSupportDir.appendingPathComponent("User/globalStorage/state.vscdb")
+        let cutoff = Calendar.current.startOfDay(for: Date())
+        let dbActiveToday: Bool = {
+            guard let vals = try? dbURL.resourceValues(forKeys: [.contentModificationDateKey]),
+                  let mod = vals.contentModificationDate else { return false }
+            return mod >= cutoff
+        }()
+        let detail = sessions > 0
+            ? formatSessionDetail(sessions, idleLabel: "Ready")
+            : (dbActiveToday ? "Active today" : "Ready")
+        return LocalAccountUsageInfo(
+            id: "cursor",
+            agent: "Cursor",
+            brand: "cursor",
+            email: "Local IDE",
+            plan: "IDE",
+            percentUsed: nil,
+            detail: detail
         )
     }
 
@@ -129,17 +163,15 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         guard FileManager.default.fileExists(atPath: dir.path) else { return nil }
         let auth = readJSONDict(at: dir.appendingPathComponent("auth.json"))
         let email = (auth?["email"] as? String) ?? "Local CLI"
-        let bytesToday = recentByteActivity(in: dir, ext: "json", maxFiles: 20)
-        let estTokens = bytesToday / 4
-        let pct = min(99, max(estTokens > 0 ? 4 : 0, Int((Double(estTokens) / 2_000_000.0) * 100.0)))
+        let sessions = recentSessionCount(in: dir, ext: "json", maxFiles: 24, includeHidden: false)
         return LocalAccountUsageInfo(
             id: "opencode",
             agent: "OpenCode",
             brand: "opencode",
             email: email,
             plan: "CLI",
-            percentUsed: pct,
-            detail: estTokens > 0 ? "\(formatTokens(estTokens)) today" : "Ready"
+            percentUsed: nil,
+            detail: formatSessionDetail(sessions, idleLabel: "Ready")
         )
     }
 
@@ -148,18 +180,37 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         guard FileManager.default.fileExists(atPath: dir.path) else { return nil }
         let auth = readJSONDict(at: dir.appendingPathComponent("agent/auth.json"))
         let email = (auth?["email"] as? String) ?? "Local CLI"
-        let bytesToday = recentByteActivity(in: dir, ext: "jsonl", maxFiles: 20)
-        let estTokens = bytesToday / 4
-        let pct = min(99, max(estTokens > 0 ? 4 : 0, Int((Double(estTokens) / 2_000_000.0) * 100.0)))
+        let sessions = recentSessionCount(in: dir, ext: "jsonl", maxFiles: 24, includeHidden: false)
         return LocalAccountUsageInfo(
             id: "pi",
             agent: "Pi",
             brand: "pi",
             email: email,
             plan: "CLI",
-            percentUsed: pct,
-            detail: estTokens > 0 ? "\(formatTokens(estTokens)) today" : "Ready"
+            percentUsed: nil,
+            detail: formatSessionDetail(sessions, idleLabel: "Ready")
         )
+    }
+
+    private nonisolated static func formatPlanName(_ raw: String?, fallback: String) -> String {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return fallback
+        }
+        switch raw.lowercased() {
+        case "stripe_subscription": return "Subscription"
+        case "pro": return "Pro"
+        case "max": return "Max"
+        case "team": return "Team"
+        case "enterprise": return "Enterprise"
+        case "api": return "API"
+        default:
+            return raw.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+
+    private nonisolated static func formatSessionDetail(_ count: Int, idleLabel: String) -> String {
+        guard count > 0 else { return idleLabel }
+        return count == 1 ? "1 session today" : "\(count) sessions today"
     }
 
     private nonisolated static func readJSONDict(at url: URL) -> [String: Any]? {
@@ -178,39 +229,42 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         return json["email"] as? String
     }
 
-    private nonisolated static func recentByteActivity(in dir: URL, ext: String, maxFiles: Int) -> Int {
+    private nonisolated static func recentSessionCount(
+        in dir: URL,
+        ext: String,
+        filenameFilter: String? = nil,
+        maxFiles: Int,
+        includeHidden: Bool
+    ) -> Int {
+        let opts: FileManager.DirectoryEnumerationOptions = includeHidden ? [] : [.skipsHiddenFiles]
         guard let enumerator = FileManager.default.enumerator(
             at: dir,
-            includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey],
-            options: [.skipsHiddenFiles]
+            includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
+            options: opts
         ) else { return 0 }
 
         let cutoff = Calendar.current.startOfDay(for: Date())
-        var totalBytes = 0
-        var scanned = 0
+        var count = 0
         var visited = 0
         for case let fileURL as URL in enumerator {
             visited += 1
             if visited > 2000 { break }
-            guard let vals = try? fileURL.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey]) else { continue }
+            guard let vals = try? fileURL.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey]) else { continue }
             if vals.isDirectory == true {
                 if let mod = vals.contentModificationDate, mod < cutoff {
                     enumerator.skipDescendants()
                 }
                 continue
             }
-            guard fileURL.pathExtension == ext,
-                  let mod = vals.contentModificationDate, mod >= cutoff else { continue }
-            totalBytes += vals.fileSize ?? 0
-            scanned += 1
-            if scanned >= maxFiles { break }
+            if let filenameFilter {
+                guard fileURL.lastPathComponent == filenameFilter else { continue }
+            } else {
+                guard fileURL.pathExtension == ext else { continue }
+            }
+            guard let mod = vals.contentModificationDate, mod >= cutoff else { continue }
+            count += 1
+            if count >= maxFiles { break }
         }
-        return totalBytes
-    }
-
-    private nonisolated static func formatTokens(_ count: Int) -> String {
-        if count >= 1_000_000 { return String(format: "%.1fM tok", Double(count) / 1_000_000.0) }
-        if count >= 1_000 { return "\(count / 1_000)k tok" }
-        return "\(count) tok"
+        return count
     }
 }

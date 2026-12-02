@@ -741,4 +741,55 @@ struct PluginRuntimeTests {
         let decoded = try JSONDecoder().decode(NotchNode.self, from: encoded)
         #expect(decoded == node)
     }
+
+    @Test("ProcessMatcher filters background helpers and daemons while keeping real claude/agy sessions")
+    func processMatcherFiltersBackgroundHelpers() {
+        let entries: [RunningProcessInfo] = [
+            RunningProcessInfo(pid: 101, name: "opencode.exe", command: "/opt/homebrew/bin/opencode.exe serve --service", cpu: 0.0),
+            RunningProcessInfo(pid: 102, name: "bun", command: "/Users/me/.bun/bin/bun /Users/me/.codex/plugins/cache/claude-mem/worker-service.cjs --daemon", cpu: 0.0),
+            RunningProcessInfo(pid: 103, name: "claude", command: "/Users/me/.local/bin/claude --chrome-native-host", cpu: 0.0),
+            RunningProcessInfo(pid: 104, name: "ChatGPT for Chrome", command: "/Users/me/.codex/plugins/cache/openai-bundled/chrome/extension-host chrome-extension://abc/", cpu: 0.0),
+            RunningProcessInfo(pid: 105, name: "claude", command: "claude", cpu: 5.5),
+            RunningProcessInfo(pid: 106, name: "agy", command: "agy --dangerously-skip-permissions", cpu: 2.1),
+            RunningProcessInfo(pid: 107, name: "Cursor Helper (Renderer)", command: "/Applications/Cursor.app/Contents/Frameworks/Cursor Helper (Renderer).app/Contents/MacOS/Cursor Helper (Renderer)", cpu: 1.2),
+            RunningProcessInfo(pid: 108, name: "Cursor", command: "/Applications/Cursor.app/Contents/MacOS/Cursor", cpu: 3.4)
+        ]
+        let matched = ProcessMatcher.match(
+            entries: entries,
+            patterns: ["antigravity", "agy", "claude", "codex", "cursor", "opencode", "pi", "aider"],
+            excludingPID: -1
+        )
+        let pids = Set(matched.map(\.pid))
+        #expect(pids == Set([105, 106, 108]))
+    }
+
+    @Test("Agent Monitor detects agy, deduplicates workspaces, and hides fake percent bar when percentUsed is nil")
+    func agentMonitorDetectsAgyAndOmitsFakeQuotaBar() throws {
+        let host = PluginHostManager()
+        let agentDir = repoPluginsDir().appendingPathComponent("agent-monitor")
+        let manifest = try host.loadPlugin(from: agentDir, autoApprovePermissions: true)
+
+        let processes: [RunningProcessInfo] = [
+            RunningProcessInfo(pid: 201, name: "agy", command: "agy --dangerously-skip-permissions", cpu: 2.4, cwd: "~/Projects/notchthing"),
+            RunningProcessInfo(pid: 202, name: "claude", command: "claude", cpu: 0.0, cwd: "~/Projects/app"),
+            RunningProcessInfo(pid: 203, name: "claude", command: "claude", cpu: 6.0, cwd: "~/Projects/app")
+        ]
+        host.dispatchProcessSnapshot(processes)
+        let liveTree = host.renderExpanded(pluginId: manifest.id)
+        let liveJSON = String(data: try JSONEncoder().encode(liveTree), encoding: .utf8) ?? ""
+        #expect(liveJSON.contains("Antigravity"))
+        #expect(liveJSON.contains("Live (2)"))
+
+        let accounts = [
+            LocalAccountUsageInfo(id: "claude", agent: "Claude Code", brand: "claude", email: "user@example.com", plan: "Subscription", percentUsed: nil, detail: "3 sessions today")
+        ]
+        let usageJSON = String(data: try JSONEncoder().encode(accounts), encoding: .utf8) ?? "[]"
+        _ = host.broadcastSystemEvent(name: "usage", payloadJSON: usageJSON)
+        host.dispatchAction(pluginId: manifest.id, actionId: "tab_usage")
+        let usageTree = host.renderExpanded(pluginId: manifest.id)
+        let usageTreeJSON = String(data: try JSONEncoder().encode(usageTree), encoding: .utf8) ?? ""
+        #expect(usageTreeJSON.contains("3 sessions today"))
+        #expect(!usageTreeJSON.contains("\"type\":\"progress\""))
+        #expect(!usageTreeJSON.contains("Stripe_Subscription"))
+    }
 }

@@ -1,12 +1,38 @@
 function brandForName(raw) {
   const h = String(raw || "").toLowerCase();
-  if (h.indexOf("antigravity") !== -1) return { name: "Antigravity", brand: "antigravity", color: "blue" };
+  if (h.indexOf("antigravity") !== -1 || h === "agy" || h.indexOf("/agy") !== -1 || h.indexOf("agy ") === 0 || h.indexOf(" agy") !== -1) {
+    return { name: "Antigravity", brand: "antigravity", color: "blue" };
+  }
   if (h.indexOf("claude") !== -1) return { name: "Claude Code", brand: "claude", color: "amber" };
   if (h.indexOf("codex") !== -1) return { name: "Codex", brand: "codex", color: "green" };
+  if (h.indexOf("cursor") !== -1) return { name: "Cursor", brand: "cursor", color: "blue" };
   if (h.indexOf("opencode") !== -1) return { name: "OpenCode", brand: "opencode", color: "purple" };
   if (h === "pi" || h.indexOf("/pi") !== -1 || h.indexOf(" pi") !== -1) return { name: "Pi", brand: "pi", color: "green" };
   if (h.indexOf("aider") !== -1) return { name: "Aider", brand: "opencode", color: "purple" };
   return { name: String(raw || "Agent"), brand: "generic", color: "blue" };
+}
+
+function isHelperProcess(proc) {
+  const cmd = String((proc && proc.command) || "").toLowerCase();
+  const cwd = String((proc && proc.cwd) || "").toLowerCase();
+  if (
+    cmd.indexOf("--chrome-native-host") !== -1 ||
+    cmd.indexOf("chrome-extension://") !== -1 ||
+    cmd.indexOf("extension-host") !== -1 ||
+    cmd.indexOf("worker-service") !== -1 ||
+    cmd.indexOf(" --daemon") !== -1 ||
+    cmd.indexOf("serve --service") !== -1 ||
+    cmd.indexOf("/plugins/cache/") !== -1 ||
+    cmd.indexOf(" helper (") !== -1 ||
+    cmd.indexOf(" helper.app/") !== -1 ||
+    cmd.indexOf("crashpad") !== -1
+  ) {
+    return true;
+  }
+  if (cwd.indexOf("/.claude/chrome") !== -1 || cwd.indexOf("/.claude-mem") !== -1 || cwd.indexOf("/plugins/cache/") !== -1) {
+    return true;
+  }
+  return false;
 }
 
 function labelForProcess(proc) {
@@ -114,22 +140,29 @@ function buildUsageRows(state) {
     ];
   }
   return accounts.map(function (a) {
-    const pct = Math.max(0, Math.min(100, Math.round(Number(a.percentUsed || 0))));
-    const barCol = pct >= 90 ? "red" : pct >= 75 ? "amber" : "primary";
-    return ui.vstack({ align: "leading", spacing: 5 }, [
-      ui.hstack({ align: "center", spacing: 8 }, [
-        ui.icon(brandToken(a.brand || "generic", style), { color: "primary", size: 12 }),
-        ui.vstack({ align: "leading", spacing: 1 }, [
-          ui.hstack({ align: "center", spacing: 5 }, [
-            ui.text(a.agent || "Assistant", { size: "xs", weight: "semibold", color: "primary", lines: 1 }),
-            a.plan ? ui.text("· " + a.plan, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
-          ]),
-          ui.text(a.email || "Local account", { size: "xs", color: "muted", lines: 1 }),
+    const hasQuota = typeof a.percentUsed === "number" && a.percentUsed >= 0;
+    const pct = hasQuota ? Math.max(0, Math.min(100, Math.round(a.percentUsed))) : null;
+    const barCol = pct === null ? "primary" : (pct >= 90 ? "red" : pct >= 75 ? "amber" : "primary");
+    const headerRow = ui.hstack({ align: "center", spacing: 8 }, [
+      ui.icon(brandToken(a.brand || "generic", style), { color: "primary", size: 12 }),
+      ui.vstack({ align: "leading", spacing: 1 }, [
+        ui.hstack({ align: "center", spacing: 5 }, [
+          ui.text(a.agent || "Assistant", { size: "xs", weight: "semibold", color: "primary", lines: 1 }),
+          a.plan ? ui.text("· " + a.plan, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
         ]),
-        ui.spacer(),
-        ui.text(a.detail || "", { size: "xs", color: "muted", lines: 1 }),
-        ui.text(String(pct) + "%", { size: "xs", weight: "semibold", mono: true, color: barCol }),
+        ui.text(a.email || "Local account", { size: "xs", color: "muted", lines: 1 }),
       ]),
+      ui.spacer(),
+      ui.text(a.detail || "", { size: "xs", color: "muted", lines: 1 }),
+      pct !== null
+        ? ui.text(String(pct) + "%", { size: "xs", weight: "semibold", mono: true, color: barCol })
+        : ui.spacer(0),
+    ]);
+    if (pct === null) {
+      return headerRow;
+    }
+    return ui.vstack({ align: "leading", spacing: 5 }, [
+      headerRow,
       ui.progress(pct / 100, { color: barCol }),
     ]);
   });
@@ -161,19 +194,33 @@ definePlugin({
     }
     if (name !== "processes" || !Array.isArray(payload)) return;
     const prefs = ctx.preferences || {};
-    const mapped = payload.slice(0, 6).map(function (p) {
+    const dedup = {};
+    payload.forEach(function (p) {
+      if (isHelperProcess(p)) return;
       const info = labelForProcess(p);
       const cpu = Math.round(Number(p.cpu || 0));
-      return {
+      const workspace = p.cwd || p.name || "Local session";
+      const key = info.brand + "::" + workspace;
+      const candidate = {
         id: "pid-" + String(p.pid),
         agent: info.name,
         brand: info.brand,
         color: info.color,
-        workspace: p.cwd || p.name || "Local session",
+        workspace: workspace,
         cpu: cpu,
         working: cpu >= 2,
       };
+      if (!dedup[key] || candidate.cpu > dedup[key].cpu) {
+        dedup[key] = candidate;
+      }
     });
+    const mapped = Object.keys(dedup)
+      .map(function (k) { return dedup[k]; })
+      .sort(function (a, b) {
+        if (a.working !== b.working) return a.working ? -1 : 1;
+        return b.cpu - a.cpu;
+      })
+      .slice(0, 6);
     ctx.setState({
       detected: mapped,
       showCpu: prefs.showCpu !== false,
