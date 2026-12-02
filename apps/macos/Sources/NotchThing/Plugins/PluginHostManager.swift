@@ -268,9 +268,16 @@ public final class PluginHostManager {
     }
 
     @discardableResult
-    public func broadcastSystemEvent(name: String, payloadJSON: String = "{}") -> Bool {
+    public func broadcastSystemEvent(
+        name: String,
+        payloadJSON: String = "{}",
+        requiring permission: PluginPermission? = nil
+    ) -> Bool {
         var anyMutated = false
         for instance in instances.values {
+            if let permission, !permissionStore.isAllowed(pluginId: instance.manifest.id, permission: permission) {
+                continue
+            }
             if instance.dispatchEvent(name: name, payloadJSON: payloadJSON) {
                 anyMutated = true
             }

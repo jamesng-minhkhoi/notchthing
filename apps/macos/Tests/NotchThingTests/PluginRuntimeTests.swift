@@ -504,4 +504,38 @@ struct PluginRuntimeTests {
             Issue.record("Expected vstack in Quick Notes expanded view")
         }
     }
+
+    @Test("Pocket captures clipboard:change events, pins clips, and preserves pinned on clear")
+    func pocketClipboardCaptureAndPin() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("file-shelf")
+        let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+        #expect(manifest.shortName == "Pocket")
+
+        _ = host.broadcastSystemEvent(
+            name: "clipboard:change",
+            payloadJSON: #"{"text":"https://apple.com"}"#,
+            requiring: .clipboard
+        )
+        _ = host.broadcastSystemEvent(
+            name: "clipboard:change",
+            payloadJSON: ##"{"text":"#30D158"}"##,
+            requiring: .clipboard
+        )
+
+        if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
+            #expect(val == "2 items")
+        } else {
+            Issue.record("Expected '2 items' in Pocket collapsed right slot")
+        }
+
+        // Pin first clip (#30D158), then clear_all -> only pinned remains
+        host.dispatchAction(pluginId: manifest.id, actionId: "pin_clip", payloadJSON: #"{"index":0}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "clear_all")
+        if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
+            #expect(val == "1 items")
+        } else {
+            Issue.record("Expected pinned clip to survive clear_all")
+        }
+    }
 }

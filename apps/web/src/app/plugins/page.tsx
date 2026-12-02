@@ -68,16 +68,16 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
   },
   {
     id: "com.notchthing.file-shelf",
-    name: "File Shelf",
-    shortName: "Shelf",
+    name: "Pocket",
+    shortName: "Pocket",
     author: "notchthing",
     official: true,
     description:
-      "Drag files, PDFs, or images into the notch to stash temporarily and drag out anywhere.",
+      "Sleek drag-in/drag-out file shelf and auto-captured clipboard history in your notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
-    permissions: ["files"],
-    dropTypes: ["drop:file", "drop:image"],
+    latestVersion: "2.4.0",
+    permissions: ["files", "clipboard"],
+    dropTypes: ["drop:file", "drop:image", "drop:text"],
   },
   {
     id: "com.notchthing.quick-notes",
