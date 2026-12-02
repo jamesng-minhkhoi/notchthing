@@ -29,12 +29,9 @@ struct NotchThingApp: App {
     var body: some Scene {
         Settings {
             SettingsAndLicenseView(
-                library: appDelegate.coordinator.library,
                 licenseManager: appDelegate.coordinator.licenseManager,
                 pluginRuntime: appDelegate.coordinator.pluginRuntime,
-                updateManager: appDelegate.coordinator.updateManager,
-                onExportJSON: { appDelegate.coordinator.exportJSON() },
-                onExportM3U: { appDelegate.coordinator.exportM3U() }
+                updateManager: appDelegate.coordinator.updateManager
             )
         }
     }

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 164" width="840" height="164" fill="none">
+  <style>
+    @keyframes eq1 { 0%,100% { height: 8px; y: 30px; } 50% { height: 18px; y: 20px; } }
+    @keyframes eq2 { 0%,100% { height: 18px; y: 20px; } 50% { height: 9px; y: 29px; } }
+    @keyframes eq3 { 0%,100% { height: 13px; y: 25px; } 50% { height: 20px; y: 18px; } }
+    @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes ringSweep { 0% { stroke-dashoffset: 69; } 50% { stroke-dashoffset: 18; } 100% { stroke-dashoffset: 69; } }
+    .eq1 { animation: eq1 1.1s ease-in-out infinite; }
+    .eq2 { animation: eq2 0.9s ease-in-out infinite; }
+    .eq3 { animation: eq3 1.2s ease-in-out infinite; }
+    .dot { animation: pulseDot 1.7s ease-in-out infinite; }
+    .ring { animation: ringSweep 5s ease-in-out infinite; }
+  </style>
+
+  <!-- Card 1: Music Stash -->
+  <rect x="0.5" y="0.5" width="199" height="163" rx="12" fill="#161B22" stroke="#30363D"/>
+  <rect class="eq1" x="20" y="24" width="5" height="14" rx="2.5" fill="#30D158"/>
+  <rect class="eq2" x="29" y="18" width="5" height="20" rx="2.5" fill="#30D158"/>
+  <rect class="eq3" x="38" y="21" width="5" height="17" rx="2.5" fill="#30D158"/>
+  <text x="20" y="66" fill="#E6EDF3" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600">Music Stash</text>
+  <text x="20" y="86" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">YouTube, Spotify, SoundCloud,</text>
+  <text x="20" y="102" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">or local MP3/FLAC/WAV.</text>
+  <rect x="20" y="124" width="112" height="22" rx="5" fill="#21262D" stroke="#30363D"/>
+  <text x="76" y="139" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">&#8984;K Spotlight</text>
+
+  <!-- Card 2: AI Agent Monitor -->
+  <rect x="213.5" y="0.5" width="199" height="163" rx="12" fill="#161B22" stroke="#30363D"/>
+  <circle class="dot" cx="238" cy="28" r="5" fill="#30D158"/>
+  <text x="250" y="32" fill="#30D158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">:41920 MCP</text>
+  <text x="233" y="66" fill="#E6EDF3" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600">AI Agent Monitor</text>
+  <text x="233" y="86" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">Tracks Claude Code, Codex,</text>
+  <text x="233" y="102" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">Antigravity, OpenCode &amp; Pi.</text>
+  <rect x="233" y="124" width="124" height="22" rx="5" fill="#21262D" stroke="#30363D"/>
+  <text x="295" y="139" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">Live + 5h Quotas</text>
+
+  <!-- Card 3: Focus & Habits -->
+  <rect x="426.5" y="0.5" width="199" height="163" rx="12" fill="#161B22" stroke="#30363D"/>
+  <circle cx="454" cy="28" r="11" fill="none" stroke="rgba(255,159,10,0.25)" stroke-width="3"/>
+  <circle class="ring" cx="454" cy="28" r="11" fill="none" stroke="#FF9F0A" stroke-width="3" stroke-dasharray="69" stroke-dashoffset="20" stroke-linecap="round" transform="rotate(-90 454 28)"/>
+  <text x="446" y="66" fill="#E6EDF3" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600">Focus &amp; Habits</text>
+  <text x="446" y="86" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">StandBy countdown ring &amp;</text>
+  <text x="446" y="102" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">26-week habit heatmaps.</text>
+  <rect x="446" y="124" width="122" height="22" rx="5" fill="#21262D" stroke="#30363D"/>
+  <text x="507" y="139" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">Auto-pause Sleep</text>
+
+  <!-- Card 4: Pocket, Notes, Clock -->
+  <rect x="639.5" y="0.5" width="200" height="163" rx="12" fill="#161B22" stroke="#30363D"/>
+  <rect x="659" y="17" width="16" height="20" rx="3" fill="none" stroke="#58A6FF" stroke-width="1.8"/>
+  <path d="M663 23 H671 M663 28 H669" stroke="#58A6FF" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="659" y="66" fill="#E6EDF3" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600">Pocket, Notes, Clock</text>
+  <text x="659" y="86" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">Drag-out file thumbnails,</text>
+  <text x="659" y="102" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">scratchpad &amp; time zones.</text>
+  <rect x="659" y="124" width="126" height="22" rx="5" fill="#21262D" stroke="#30363D"/>
+  <text x="722" y="139" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="middle">Pure JS Plugins</text>
+</svg>

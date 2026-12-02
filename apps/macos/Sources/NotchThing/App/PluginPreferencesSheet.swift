@@ -4,12 +4,14 @@ import SwiftUI
 struct PluginPreferencesSheet: View {
     let manifest: PluginManifest
     let storageStore: PluginStorageStore
+    let permissionStore: PluginPermissionStore
     let onSave: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     @State private var stringValues: [String: String] = [:]
     @State private var numberValues: [String: Double] = [:]
     @State private var boolValues: [String: Bool] = [:]
+    @State private var permissionValues: [PluginPermission: Bool] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -39,6 +41,30 @@ struct PluginPreferencesSheet: View {
                                 .foregroundStyle(MagnetiteColor.textSecondary)
                             ForEach(prefs) { spec in
                                 preferenceRow(spec)
+                            }
+                        }
+                    }
+
+                    if !manifest.permissions.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Permissions")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(MagnetiteColor.textSecondary)
+                            ForEach(manifest.permissions, id: \.self) { perm in
+                                HStack {
+                                    Text(perm.displayTitle)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(MagnetiteColor.textPrimary)
+                                    Spacer()
+                                    Toggle("", isOn: Binding(
+                                        get: { permissionValues[perm] ?? permissionStore.isAllowed(pluginId: manifest.id, permission: perm) },
+                                        set: { permissionValues[perm] = $0 }
+                                    ))
+                                    .labelsHidden()
+                                    .toggleStyle(.switch)
+                                }
+                                .padding(8)
+                                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
                             }
                         }
                     }
@@ -146,7 +172,7 @@ struct PluginPreferencesSheet: View {
                     set: { stringValues[spec.key] = $0 }
                 )) {
                     ForEach(spec.options ?? [], id: \.self) { opt in
-                        Text(opt).tag(opt)
+                        Text(spec.optionLabels?[opt] ?? opt.replacingOccurrences(of: "_", with: " ").capitalized).tag(opt)
                     }
                 }
                 .labelsHidden()
@@ -175,9 +201,15 @@ struct PluginPreferencesSheet: View {
             default: break
             }
         }
+        for perm in manifest.permissions {
+            permissionValues[perm] = permissionStore.isAllowed(pluginId: manifest.id, permission: perm)
+        }
     }
 
     private func commitChanges() {
+        for (perm, granted) in permissionValues {
+            permissionStore.setPermission(perm, granted: granted, for: manifest.id)
+        }
         for spec in manifest.preferences ?? [] {
             switch spec.type {
             case "secret":

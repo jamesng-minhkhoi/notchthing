@@ -65,13 +65,20 @@ struct SettingsLocalMCPPane: View {
                         .focusEffectDisabled()
 
                         SoftPillButton(title: "Send Test MCP Push") {
-                            let res = pluginRuntime.host.callMCPTool(
-                                pluginId: "com.notchthing.agent-monitor",
-                                toolName: "update_status",
-                                argsJSON: #"{"agent":"Claude Code","message":"Build & tests green","progress":0.82,"done":false}"#
-                            )
-                            pluginRuntime.activeTabId = "com.notchthing.agent-monitor"
-                            lastTestResult = res
+                            if let target = pluginRuntime.host.manifests.first(where: {
+                                pluginRuntime.isPluginEnabled($0.id) && $0.permissions.contains(.mcp) && !($0.mcpTools ?? []).isEmpty
+                            }),
+                               let tool = target.mcpTools?.first {
+                                let res = pluginRuntime.host.callMCPTool(
+                                    pluginId: target.id,
+                                    toolName: tool.name,
+                                    argsJSON: "{}"
+                                )
+                                pluginRuntime.activeTabId = target.id
+                                lastTestResult = "\(target.shortName).\(tool.name): \(res)"
+                            } else {
+                                lastTestResult = "Enable an MCP-capable app in Notch Apps to test."
+                            }
                         }
                         .focusEffectDisabled()
                     }

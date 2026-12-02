@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" width="840" height="340" fill="none">
+  <style>
+    @keyframes eq1 { 0%,100% { height: 6px; y: 74px; } 50% { height: 13px; y: 67px; } }
+    @keyframes eq2 { 0%,100% { height: 13px; y: 67px; } 50% { height: 7px; y: 73px; } }
+    @keyframes eq3 { 0%,100% { height: 9px; y: 71px; } 50% { height: 14px; y: 66px; } }
+    @keyframes eq4 { 0%,100% { height: 11px; y: 69px; } 50% { height: 5px; y: 75px; } }
+    @keyframes ringSweep { 0% { stroke-dashoffset: 182; } 50% { stroke-dashoffset: 46; } 100% { stroke-dashoffset: 182; } }
+    @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .eq1 { animation: eq1 1.05s ease-in-out infinite; }
+    .eq2 { animation: eq2 0.85s ease-in-out infinite; }
+    .eq3 { animation: eq3 1.2s ease-in-out infinite; }
+    .eq4 { animation: eq4 0.95s ease-in-out infinite; }
+    .ring { animation: ringSweep 6s ease-in-out infinite; }
+    .dot1 { animation: pulseDot 1.6s ease-in-out infinite; }
+    .dot2 { animation: pulseDot 1.6s ease-in-out 0.55s infinite; }
+  </style>
+  <defs>
+    <linearGradient id="bgD" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#08080A"/>
+      <stop offset="100%" stop-color="#101014"/>
+    </linearGradient>
+    <radialGradient id="auraD" cx="50%" cy="10%" r="58%">
+      <stop offset="0%" stop-color="#30D158" stop-opacity="0.16"/>
+      <stop offset="60%" stop-color="#FF9F0A" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="artD" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D3A28"/>
+      <stop offset="100%" stop-color="#0D1612"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="840" height="340" rx="12" fill="url(#bgD)"/>
+  <rect width="840" height="340" rx="12" fill="url(#auraD)"/>
+  <rect x="0.5" y="0.5" width="839" height="339" rx="11.5" stroke="#30363D"/>
+
+  <!-- MacBook top bezel -->
+  <rect x="40" y="0" width="760" height="10" fill="#000000"/>
+
+  <!-- Unified Notch Studio Overview Container (744pt scale) -->
+  <path d="M48 0 H792 V224 C792 242 778 256 760 256 H80 C62 256 48 242 48 224 V0 Z" fill="#000000" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+
+  <!-- Top Bar: Left Overview Pill | 186pt Hardware Camera Safe Zone | Right Compact Strip -->
+  <rect x="66" y="10" width="84" height="24" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.18)" stroke-width="0.6"/>
+  <rect x="76" y="17" width="4" height="4" rx="1" fill="#EDEDEF"/>
+  <rect x="82" y="17" width="4" height="4" rx="1" fill="#EDEDEF"/>
+  <rect x="76" y="23" width="4" height="4" rx="1" fill="#EDEDEF"/>
+  <rect x="82" y="23" width="4" height="4" rx="1" fill="#EDEDEF"/>
+  <text x="92" y="25.5" fill="#EDEDEF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600">Overview</text>
+
+  <!-- Hardware Camera Notch (Center) -->
+  <path d="M350 0 H490 V24 C490 31 484 36 477 36 H363 C356 36 350 31 350 24 V0 Z" fill="#08080A" stroke="rgba(255,255,255,0.08)" stroke-width="0.8"/>
+  <circle cx="420" cy="18" r="4" fill="#18181C" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+
+  <!-- Right Compact Tab Strip -->
+  <rect x="590" y="10" width="160" height="24" rx="9" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.09)" stroke-width="0.6"/>
+  <text x="604" y="25" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">&#8249;</text>
+  <text x="630" y="25" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11">&#9835;</text>
+  <text x="660" y="25" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="11">&#10022;</text>
+  <text x="690" y="25" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="11">&#9201;</text>
+  <text x="720" y="25" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="11">&#10003;</text>
+  <circle cx="766" cy="22" r="11" fill="rgba(255,255,255,0.08)"/>
+  <text x="766" y="26" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="12" text-anchor="middle">+</text>
+
+  <!-- 4 Uniform 172pt-tall StudioOLEDCard Columns -->
+  <!-- Card 1: Now Playing (wider 214px) -->
+  <rect x="66" y="48" width="214" height="172" rx="16" fill="#0C0C0E" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+  <text x="80" y="72" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">Now Playing</text>
+  <rect class="eq1" x="244" y="68" width="2.8" height="10" rx="1.4" fill="#30D158"/>
+  <rect class="eq2" x="249" y="66" width="2.8" height="12" rx="1.4" fill="#30D158"/>
+  <rect class="eq3" x="254" y="68" width="2.8" height="10" rx="1.4" fill="#30D158"/>
+  <rect class="eq4" x="259" y="70" width="2.8" height="8" rx="1.4" fill="#30D158"/>
+
+  <rect x="80" y="88" width="40" height="40" rx="9" fill="url(#artD)" stroke="rgba(255,255,255,0.12)" stroke-width="0.8"/>
+  <path d="M97 101 V114 A3 3 0 1 1 94 111.5 V103 L105 100 V111 A3 3 0 1 1 102 108.5 V103" stroke="#30D158" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="129" y="104" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="12" font-weight="600">1 A.M Study Session</text>
+  <text x="129" y="120" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="10.5">Lofi Girl</text>
+
+  <rect x="80" y="146" width="186" height="4" rx="2" fill="rgba(255,255,255,0.12)"/>
+  <rect x="80" y="146" width="118" height="4" rx="2" fill="#30D158"/>
+
+  <!-- Transport Controls -->
+  <path d="M137 183 L143 179 V187 Z M143 183 L149 179 V187 Z" fill="rgba(255,255,255,0.72)"/>
+  <circle cx="173" cy="183" r="14" fill="#FFFFFF"/>
+  <rect x="169" y="178" width="2.8" height="10" rx="1" fill="#000000"/>
+  <rect x="174.2" y="178" width="2.8" height="10" rx="1" fill="#000000"/>
+  <path d="M197 179 L203 183 L197 187 Z M203 179 L209 183 L203 187 Z" fill="rgba(255,255,255,0.72)"/>
+
+  <!-- Card 2: Focus -->
+  <rect x="288" y="48" width="156" height="172" rx="16" fill="#0C0C0E" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+  <text x="302" y="72" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">Focus</text>
+  <text x="430" y="72" fill="#FF9F0A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" text-anchor="end">24:18</text>
+  <circle cx="366" cy="120" r="29" fill="none" stroke="rgba(255,159,10,0.2)" stroke-width="5"/>
+  <circle class="ring" cx="366" cy="120" r="29" fill="none" stroke="#FF9F0A" stroke-width="5" stroke-dasharray="182" stroke-dashoffset="48" stroke-linecap="round" transform="rotate(-90 366 120)"/>
+  <text x="366" y="124" fill="#EDEDEF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" text-anchor="middle">24:18</text>
+  <rect x="314" y="172" width="44" height="24" rx="7" fill="rgba(255,255,255,0.08)"/>
+  <text x="336" y="187.5" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">+5m</text>
+  <rect x="364" y="172" width="54" height="24" rx="7" fill="#FF9F0A"/>
+  <text x="391" y="187.5" fill="#000000" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">Pause</text>
+
+  <!-- Card 3: Agents -->
+  <rect x="452" y="48" width="156" height="172" rx="16" fill="#0C0C0E" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+  <text x="466" y="72" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">Agents</text>
+  <text x="594" y="72" fill="#30D158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" text-anchor="end">2</text>
+
+  <rect x="466" y="92" width="16" height="16" rx="4" fill="rgba(255,255,255,0.08)"/>
+  <text x="474" y="103.5" fill="#FF9F0A" font-family="ui-monospace, monospace" font-size="9" font-weight="700" text-anchor="middle">C</text>
+  <text x="488" y="104" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="500">Claude Code</text>
+  <circle class="dot1" cx="589" cy="100" r="3.5" fill="#30D158"/>
+
+  <rect x="466" y="122" width="16" height="16" rx="4" fill="rgba(255,255,255,0.08)"/>
+  <text x="474" y="133.5" fill="#30D158" font-family="ui-monospace, monospace" font-size="9" font-weight="700" text-anchor="middle">X</text>
+  <text x="488" y="134" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="500">Codex</text>
+  <circle class="dot2" cx="589" cy="130" r="3.5" fill="#30D158"/>
+
+  <rect x="466" y="152" width="16" height="16" rx="4" fill="rgba(255,255,255,0.08)"/>
+  <text x="474" y="163.5" fill="#5AC8FA" font-family="ui-monospace, monospace" font-size="9" font-weight="700" text-anchor="middle">A</text>
+  <text x="488" y="164" fill="#8E8E93" font-family="-apple-system, sans-serif" font-size="11" font-weight="500">Antigravity</text>
+  <path d="M585 160 L588 163 L593 157" stroke="#8E8E93" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Card 4: Habits -->
+  <rect x="616" y="48" width="156" height="172" rx="16" fill="#0C0C0E" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+  <text x="630" y="72" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">Habits</text>
+  <text x="758" y="72" fill="#30D158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" text-anchor="end">4/4</text>
+  <text x="630" y="96" fill="#EDEDEF" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">Deep Work</text>
+  <text x="630" y="111" fill="#8E8E93" font-family="ui-monospace, monospace" font-size="9">18d streak</text>
+  <g transform="translate(630, 124)" fill="#30D158">
+    <rect x="0" y="0" width="9" height="9" rx="2" opacity="0.25"/><rect x="12" y="0" width="9" height="9" rx="2" opacity="0.8"/><rect x="24" y="0" width="9" height="9" rx="2" opacity="0.5"/><rect x="36" y="0" width="9" height="9" rx="2" opacity="1"/><rect x="48" y="0" width="9" height="9" rx="2" opacity="0.85"/><rect x="60" y="0" width="9" height="9" rx="2" opacity="0.3"/><rect x="72" y="0" width="9" height="9" rx="2" opacity="1"/><rect x="84" y="0" width="9" height="9" rx="2" opacity="0.9"/><rect x="96" y="0" width="9" height="9" rx="2" opacity="0.7"/><rect x="108" y="0" width="9" height="9" rx="2" opacity="1"/>
+    <rect x="0" y="12" width="9" height="9" rx="2" opacity="0.7"/><rect x="12" y="12" width="9" height="9" rx="2" opacity="1"/><rect x="24" y="12" width="9" height="9" rx="2" opacity="0.9"/><rect x="36" y="12" width="9" height="9" rx="2" opacity="0.4"/><rect x="48" y="12" width="9" height="9" rx="2" opacity="1"/><rect x="60" y="12" width="9" height="9" rx="2" opacity="0.8"/><rect x="72" y="12" width="9" height="9" rx="2" opacity="0.6"/><rect x="84" y="12" width="9" height="9" rx="2" opacity="1"/><rect x="96" y="12" width="9" height="9" rx="2" opacity="0.9"/><rect x="108" y="12" width="9" height="9" rx="2" opacity="1"/>
+    <rect x="0" y="24" width="9" height="9" rx="2" opacity="1"/><rect x="12" y="24" width="9" height="9" rx="2" opacity="0.6"/><rect x="24" y="24" width="9" height="9" rx="2" opacity="1"/><rect x="36" y="24" width="9" height="9" rx="2" opacity="0.9"/><rect x="48" y="24" width="9" height="9" rx="2" opacity="0.25"/><rect x="60" y="24" width="9" height="9" rx="2" opacity="1"/><rect x="72" y="24" width="9" height="9" rx="2" opacity="0.85"/><rect x="84" y="24" width="9" height="9" rx="2" opacity="1"/><rect x="96" y="24" width="9" height="9" rx="2" opacity="0.75"/><rect x="108" y="24" width="9" height="9" rx="2" opacity="1"/>
+    <rect x="0" y="36" width="9" height="9" rx="2" opacity="0.5"/><rect x="12" y="36" width="9" height="9" rx="2" opacity="0.9"/><rect x="24" y="36" width="9" height="9" rx="2" opacity="0.8"/><rect x="36" y="36" width="9" height="9" rx="2" opacity="1"/><rect x="48" y="36" width="9" height="9" rx="2" opacity="0.7"/><rect x="60" y="36" width="9" height="9" rx="2" opacity="0.9"/><rect x="72" y="36" width="9" height="9" rx="2" opacity="1"/><rect x="84" y="36" width="9" height="9" rx="2" opacity="0.6"/><rect x="96" y="36" width="9" height="9" rx="2" opacity="1"/><rect x="108" y="36" width="9" height="9" rx="2" opacity="1"/>
+  </g>
+
+  <!-- Pager Dots -->
+  <circle cx="394" cy="238" r="8" fill="rgba(255,255,255,0.06)"/>
+  <path d="M395.5 235 L392 238 L395.5 241" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="410" y="235.5" width="16" height="5" rx="2.5" fill="rgba(255,255,255,0.92)"/>
+  <circle cx="433" cy="238" r="2.5" fill="rgba(255,255,255,0.24)"/>
+  <circle cx="446" cy="238" r="8" fill="rgba(255,255,255,0.09)"/>
+  <path d="M444.5 235 L448 238 L444.5 241" stroke="rgba(255,255,255,0.78)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Wordmark -->
+  <text x="420" y="294" fill="#EDEDEF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.5" text-anchor="middle">NotchThing</text>
+  <text x="420" y="318" fill="#8E8E93" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" text-anchor="middle">Native macOS 14.2+ Notch Host · TypeScript Plugin SDK · Local MCP Bridge</text>
+</svg>

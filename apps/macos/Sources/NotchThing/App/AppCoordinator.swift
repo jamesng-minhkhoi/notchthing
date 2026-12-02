@@ -350,20 +350,8 @@ extension AppCoordinator {
     func openSettings() {
         spotlightController.close()
         if settingsWindow == nil {
-            let view = SettingsAndLicenseView(
-                library: library,
-                licenseManager: licenseManager,
-                pluginRuntime: pluginRuntime,
-                updateManager: updateManager,
-                onExportJSON: { [weak self] in self?.exportJSON() },
-                onExportM3U: { [weak self] in self?.exportM3U() }
-            )
-            let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 760, height: 600),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
+            let view = SettingsAndLicenseView(licenseManager: licenseManager, pluginRuntime: pluginRuntime, updateManager: updateManager)
+            let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 600), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             win.title = "NotchThing Settings"
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
@@ -441,7 +429,7 @@ extension AppCoordinator {
             }
             if let self, self.windowState.isExpanded,
                !(NSApp.keyWindow?.firstResponder is NSTextView),
-               let key = Self.mappedPluginKey(for: event),
+               let key = GlobalShortcutManager.mappedPluginKey(for: event),
                self.pluginRuntime.host.dispatchKey(pluginId: self.pluginRuntime.activeTabId, key: key) {
                 return nil
             }
@@ -454,17 +442,6 @@ extension AppCoordinator {
             if isOptSpace || isCmdShiftK {
                 Task { @MainActor in self?.toggleSpotlight() }
             }
-        }
-    }
-
-    private static func mappedPluginKey(for event: NSEvent) -> String? {
-        switch event.keyCode {
-        case 49: return "space"
-        case 36: return "enter"
-        case 123: return "arrowLeft"
-        case 124: return "arrowRight"
-        case 51 where event.modifierFlags.contains(.command): return "delete"
-        default: return nil
         }
     }
 }

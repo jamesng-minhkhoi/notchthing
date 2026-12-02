@@ -293,6 +293,11 @@ struct SettingsAppearancePane: View {
         .padding(.vertical, 12)
         .frame(width: expandedWidth * 0.72 + 18)
         .background(NotchEarShape(topEarRadius: 9, bottomRadius: 18).fill(fill))
+        .shadow(
+            color: hudGlowStyle == "halo" ? Color.accentColor.opacity(0.32) : .clear,
+            radius: hudGlowStyle == "halo" ? 12 : 0,
+            y: 4
+        )
         .overlay {
             if rimStyle != "none" {
                 NotchEarShape(topEarRadius: 9, bottomRadius: 18, closeTop: false, inset: 0.5)
@@ -300,6 +305,7 @@ struct SettingsAppearancePane: View {
             }
         }
         .animation(MagnetiteMotion.primitive, value: expandedWidth)
+        .animation(MagnetiteMotion.primitive, value: hudGlowStyle)
     }
 
     private func styleThumb(id: String, label: String) -> some View {

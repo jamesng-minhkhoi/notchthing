@@ -59,6 +59,25 @@ public struct PluginPreferenceSpec: Codable, Identifiable, Hashable, Sendable {
     public let type: String
     public let defaultValue: AnyCodableValue?
     public let options: [String]?
+    public let optionLabels: [String: String]?
+
+    public init(
+        key: String,
+        title: String,
+        description: String?,
+        type: String,
+        defaultValue: AnyCodableValue?,
+        options: [String]?,
+        optionLabels: [String: String]? = nil
+    ) {
+        self.key = key
+        self.title = title
+        self.description = description
+        self.type = type
+        self.defaultValue = defaultValue
+        self.options = options
+        self.optionLabels = optionLabels
+    }
 }
 
 public struct PluginCommandSpec: Codable, Identifiable, Hashable, Sendable {

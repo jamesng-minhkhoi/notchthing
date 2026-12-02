@@ -18,37 +18,20 @@ struct OnboardingView: View {
     @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
     @State private var step = 0
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
 
-    private let choices: [OnboardingAppChoice] = [
-        OnboardingAppChoice(
-            id: PluginRuntimeCoordinator.musicPluginId,
-            title: "Music",
-            subtitle: "Play, pause & skip right from your notch",
-            icon: "music.note",
-            tint: Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-        ),
-        OnboardingAppChoice(
-            id: "com.notchthing.focus-timer",
-            title: "Focus Timer",
-            subtitle: "Apple Watch-style timer for deep work",
-            icon: "timer",
-            tint: Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-        ),
-        OnboardingAppChoice(
-            id: "com.notchthing.file-shelf",
-            title: "File Shelf",
-            subtitle: "Drop files here to keep them handy",
-            icon: "tray.and.arrow.down",
-            tint: Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255)
-        ),
-        OnboardingAppChoice(
-            id: "com.notchthing.agent-monitor",
-            title: "AI Assistants",
-            subtitle: "Live status when Claude, Codex or OpenCode runs",
-            icon: "sparkles",
-            tint: Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        )
-    ]
+    private var choices: [OnboardingAppChoice] {
+        pluginRuntime.registryEntries.map { entry in
+            let manifest = pluginRuntime.host.manifests.first(where: { $0.id == entry.id })
+            return OnboardingAppChoice(
+                id: entry.id,
+                title: manifest?.name ?? entry.name,
+                subtitle: manifest?.description ?? entry.description,
+                icon: manifest?.icon ?? "puzzlepiece.extension.fill",
+                tint: SettingsNotchPreviewCard.accentColor(for: entry.id)
+            )
+        }
+    }
 
     private var activeChoices: [OnboardingAppChoice] {
         choices.filter { pluginRuntime.isPluginEnabled($0.id) }
@@ -64,6 +47,9 @@ struct OnboardingView: View {
         .ignoresSafeArea(.container, edges: .top)
         .preferredColorScheme(.dark)
         .focusEffectDisabled()
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+        }
     }
 
     private var leftStepper: some View {
@@ -142,44 +128,47 @@ struct OnboardingView: View {
         switch step {
         case 0: return "Choose what lives at the top of your screen. You can turn apps on or off anytime in Settings."
         case 1: return "Match your MacBook camera notch, or float a clean pill below the menu bar."
-        default: return "Everything responds to quick hover, tap, or drag gestures."
+        default: return "Hover, use HUD keyboard shortcuts, or drop files & links onto the notch."
         }
     }
 
     private var appsStepContent: some View {
-        VStack(spacing: 8) {
-            ForEach(choices) { item in
-                let isOn = pluginRuntime.isPluginEnabled(item.id)
-                Button {
-                    withAnimation(MagnetiteMotion.morph) {
-                        pluginRuntime.setPluginEnabled(item.id, enabled: !isOn)
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: item.icon)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(isOn ? item.tint : MagnetiteColor.textMuted)
-                            .frame(width: 28, height: 28)
-                            .background(item.tint.opacity(isOn ? 0.16 : 0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(MagnetiteColor.textPrimary)
-                            Text(item.subtitle).font(.system(size: 10.5)).foregroundStyle(MagnetiteColor.textMuted).lineLimit(1)
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 7) {
+                ForEach(choices) { item in
+                    let isOn = pluginRuntime.isPluginEnabled(item.id)
+                    Button {
+                        withAnimation(MagnetiteMotion.morph) {
+                            pluginRuntime.setPluginEnabled(item.id, enabled: !isOn)
                         }
-                        Spacer()
-                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 15))
-                            .foregroundStyle(isOn ? MagnetiteColor.equalizerGreen : Color.white.opacity(0.22))
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: item.icon)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(isOn ? item.tint : MagnetiteColor.textMuted)
+                                .frame(width: 28, height: 28)
+                                .background(item.tint.opacity(isOn ? 0.16 : 0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(item.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(MagnetiteColor.textPrimary)
+                                Text(item.subtitle).font(.system(size: 10.5)).foregroundStyle(MagnetiteColor.textMuted).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 15))
+                                .foregroundStyle(isOn ? MagnetiteColor.equalizerGreen : Color.white.opacity(0.22))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Color.white.opacity(isOn ? 0.08 : 0.035), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(isOn ? 0.18 : 0.06), lineWidth: 0.75))
+                        .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(Color.white.opacity(isOn ? 0.08 : 0.035), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(isOn ? 0.18 : 0.06), lineWidth: 0.75))
-                    .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
+                    .focusEffectDisabled()
                 }
-                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
-                .focusEffectDisabled()
             }
         }
+        .frame(maxHeight: 270)
     }
 
     private var styleStepContent: some View {
@@ -231,9 +220,27 @@ struct OnboardingView: View {
 
     private var gesturesStepContent: some View {
         VStack(spacing: 8) {
-            gestureTip(icon: "hand.point.up.left.fill", title: "Hover or press ⌥N", detail: "Opens your Overview workspace from any app.")
+            gestureTip(icon: "keyboard", title: "Hover or press ⌥N", detail: "Opens Overview from any app. Use ← →, Space (Quick Look), Enter (Paste), ⌘⌫ inside.")
             gestureTip(icon: "arrow.left.and.right", title: "Tap or drag the top strip", detail: "Switch apps, or click ‹ to expand the full strip.")
-            gestureTip(icon: "tray.and.arrow.down.fill", title: "Drop files or links on the notch", detail: "Audio plays in Music; files & PDFs stash into File Shelf.")
+            gestureTip(icon: "tray.and.arrow.down.fill", title: "Drop files, text, or links", detail: "Smart Drop Router routes items straight to the compatible app.")
+            HStack {
+                Text("Accessibility (⌥N & Direct Paste)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
+                Spacer()
+                if axTrusted {
+                    Text("Granted")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.equalizerGreen)
+                } else {
+                    SoftPillButton(title: "Enable…") {
+                        GlobalShortcutManager.requestAccessibilityPermission()
+                        axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+                    }
+                    .focusEffectDisabled()
+                }
+            }
+            .padding(.top, 4)
             HStack {
                 Text("Start NotchThing at login")
                     .font(.system(size: 12))
@@ -247,7 +254,7 @@ struct OnboardingView: View {
                         if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
                     }
             }
-            .padding(.top, 6)
+            .padding(.top, 2)
         }
     }
 
@@ -330,12 +337,14 @@ struct OnboardingView: View {
     }
 
     private func miniCollapsedPreview(isPill: Bool) -> some View {
-        HStack {
-            Image(systemName: "music.note").font(.system(size: 10, weight: .bold)).foregroundStyle(MagnetiteColor.equalizerGreen)
+        let left = activeChoices.first
+        let right = activeChoices.dropFirst().first ?? activeChoices.first
+        return HStack {
+            Image(systemName: left?.icon ?? "sparkles").font(.system(size: 10, weight: .bold)).foregroundStyle(left?.tint ?? MagnetiteColor.equalizerGreen)
             Spacer()
             Text(isPill ? "Floating Pill" : "Hugs Notch").font(.system(size: 9.5, weight: .medium)).foregroundStyle(Color.white.opacity(0.7))
             Spacer()
-            Text("25:00").font(.system(size: 9.5, weight: .semibold, design: .monospaced)).foregroundStyle(Color(red: 1, green: 159 / 255, blue: 10 / 255))
+            Image(systemName: right?.icon ?? "timer").font(.system(size: 10, weight: .bold)).foregroundStyle(right?.tint ?? Color(red: 1, green: 159 / 255, blue: 10 / 255))
         }
         .padding(.horizontal, 12)
         .frame(width: 174, height: 28)
@@ -406,27 +415,14 @@ final class OnboardingWindowController {
         !UserDefaults.standard.bool(forKey: seenKey)
     }
 
-    func show(
-        pluginRuntime: PluginRuntimeCoordinator,
-        onTrySample: @escaping (URL) -> Void,
-        onFinish: @escaping () -> Void
-    ) {
+    func show(pluginRuntime: PluginRuntimeCoordinator, onTrySample: @escaping (URL) -> Void, onFinish: @escaping () -> Void) {
         if window == nil {
-            let root = OnboardingView(
-                pluginRuntime: pluginRuntime,
-                onTrySample: onTrySample,
-                onFinish: { [weak self] in
-                    UserDefaults.standard.set(true, forKey: self?.seenKey ?? "nt.onboardingV3Seen")
-                    self?.window?.close()
-                    onFinish()
-                }
-            )
-            let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 720, height: 470),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
+            let root = OnboardingView(pluginRuntime: pluginRuntime, onTrySample: onTrySample) { [weak self] in
+                UserDefaults.standard.set(true, forKey: self?.seenKey ?? "nt.onboardingV3Seen")
+                self?.window?.close()
+                onFinish()
+            }
+            let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 470), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             win.title = "Welcome to NotchThing"
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true

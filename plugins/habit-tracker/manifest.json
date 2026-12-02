@@ -22,7 +22,12 @@
       "title": "Default Layout",
       "type": "select",
       "defaultValue": "cards",
-      "options": ["cards", "list", "hero"]
+      "options": ["cards", "list", "hero"],
+      "optionLabels": {
+        "cards": "Card Pager",
+        "list": "Compact List",
+        "hero": "Hero Heatmap"
+      }
     }
   ],
   "mcpTools": [

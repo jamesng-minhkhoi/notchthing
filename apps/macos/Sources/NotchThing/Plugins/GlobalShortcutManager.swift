@@ -107,4 +107,15 @@ public final class GlobalShortcutManager {
         }
         return false
     }
+
+    public static func mappedPluginKey(for event: NSEvent) -> String? {
+        switch event.keyCode {
+        case 49: return "space"
+        case 36: return "enter"
+        case 123: return "arrowLeft"
+        case 124: return "arrowRight"
+        case 51 where event.modifierFlags.contains(.command): return "delete"
+        default: return nil
+        }
+    }
 }

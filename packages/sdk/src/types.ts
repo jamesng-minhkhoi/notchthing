@@ -84,6 +84,7 @@ export interface PluginPreferenceSpec {
   type: PreferenceFieldType;
   defaultValue?: string | number | boolean;
   options?: string[];
+  optionLabels?: Record<string, string>;
 }
 
 export type NotchNode =

@@ -108,32 +108,32 @@ public enum BuiltInPluginCatalog {
         RegistryEntry(
             id: "com.notchthing.agent-monitor",
             name: "AI Agent Monitor",
-            shortName: "Agent",
+            shortName: "Agents",
             author: "notchthing",
             official: true,
             builtIn: false,
-            description: "Live progress and completion alerts pushed via Local MCP from Claude Code, Codex, or CI.",
+            description: "Auto-detects Antigravity, Claude Code, Codex, OpenCode & Pi with monochrome brand marks, live status & account usage.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/agent-monitor",
-            latestVersion: "2.0.0",
+            latestVersion: "2.2.0",
             minHostVersion: "2.1.0",
             permissions: [.mcp, .notifications, .processes],
             dropTypes: []
         ),
         RegistryEntry(
             id: "com.notchthing.file-shelf",
-            name: "File Shelf",
-            shortName: "Shelf",
+            name: "Pocket",
+            shortName: "Pocket",
             author: "notchthing",
             official: true,
             builtIn: false,
-            description: "Drag files, PDFs, or images into the notch to stash temporarily and drag out anywhere.",
+            description: "Unified drag-and-drop & clipboard pocket with 2x2 Visual Mosaic, Stacked Deck, Quick Look, and AirDrop.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/file-shelf",
-            latestVersion: "1.0.0",
-            minHostVersion: "2.0.0",
-            permissions: [.files],
-            dropTypes: [.file, .image]
+            latestVersion: "2.1.0",
+            minHostVersion: "2.4.0",
+            permissions: [.files, .clipboard],
+            dropTypes: [.file, .image, .text, .url]
         ),
         RegistryEntry(
             id: "com.notchthing.quick-notes",
@@ -142,12 +142,12 @@ public enum BuiltInPluginCatalog {
             author: "notchthing",
             official: true,
             builtIn: false,
-            description: "Instant persistent scratchpad in your notch — jot down ideas, copy to clipboard, and never lose a thought.",
+            description: "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/quick-notes",
-            latestVersion: "1.0.0",
-            minHostVersion: "2.1.0",
-            permissions: [.clipboard],
+            latestVersion: "2.0.0",
+            minHostVersion: "2.4.0",
+            permissions: [.notes, .clipboard],
             dropTypes: [.text]
         ),
         RegistryEntry(
@@ -177,7 +177,7 @@ public enum BuiltInPluginCatalog {
             path: "plugins/habit-tracker",
             latestVersion: "1.0.0",
             minHostVersion: "2.3.0",
-            permissions: [],
+            permissions: [.mcp],
             dropTypes: []
         )
     ]

@@ -6,7 +6,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     case plugins = "Notch Apps"
     case behavior = "Behavior"
     case display = "Displays"
-    case backup = "Music Library"
     case localMCP = "Advanced"
 
     var id: String { rawValue }
@@ -14,11 +13,10 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .appearance: return "interface appearance notch pill style width height radius material oled glass outline equalizer idle"
-        case .plugins: return "plugins registry store extensions focus timer file shelf agent permissions"
-        case .localMCP: return "mcp local api claude codex cursor bearer token port"
-        case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror updates"
-        case .display: return "display monitor cursor alignment fullscreen"
-        case .backup: return "library backup export json m3u"
+        case .plugins: return "plugins registry store extensions permissions shortcuts apps"
+        case .localMCP: return "mcp local api claude codex cursor bearer token port developer"
+        case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror updates keyboard accessibility"
+        case .display: return "display monitor cursor alignment fullscreen screen sharing"
         }
     }
 
@@ -29,7 +27,6 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .localMCP: return "sparkles"
         case .behavior: return "bolt.fill"
         case .display: return "display"
-        case .backup: return "externaldrive.fill"
         }
     }
 
@@ -40,18 +37,14 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .localMCP: return [Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255), Color(red: 147 / 255, green: 51 / 255, blue: 234 / 255)]
         case .behavior: return [Color(red: 251 / 255, green: 146 / 255, blue: 60 / 255), Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)]
         case .display: return [Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255), Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)]
-        case .backup: return [Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255), Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255)]
         }
     }
 }
 
 struct SettingsAndLicenseView: View {
-    let library: LibraryStore
     let licenseManager: LicenseManager
     let pluginRuntime: PluginRuntimeCoordinator
     let updateManager: UpdateManager
-    let onExportJSON: () -> Void
-    let onExportM3U: () -> Void
 
     @AppStorage("nmp.telemetryOptIn") private var telemetryOptIn = false
     @AppStorage("nmp.mirrorExternal") private var mirrorExternal = true
@@ -60,6 +53,7 @@ struct SettingsAndLicenseView: View {
     @AppStorage("nmp.closeSpotlightOnOutsideClick") private var closeSpotlightOnOutsideClick = true
     @AppStorage(NotchSettingsKey.hoverDelayMs) private var hoverDelayMs = NotchSettingsDefaults.hoverDelayMs
     @AppStorage(NotchSettingsKey.collapseDelayMs) private var collapseDelayMs = NotchSettingsDefaults.collapseDelayMs
+    @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
     @AppStorage(NotchSettingsKey.displayPlacement) private var displayPlacement = NotchSettingsDefaults.displayPlacement
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
     @AppStorage(NotchSettingsKey.hideInFullScreen) private var hideInFullScreen = NotchSettingsDefaults.hideInFullScreen
@@ -71,6 +65,7 @@ struct SettingsAndLicenseView: View {
     @State private var historyIndex = 0
     @State private var searchText = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
     @Namespace private var sidebarNS
 
     private var paneTransition: AnyTransition {
@@ -99,7 +94,13 @@ struct SettingsAndLicenseView: View {
         .ignoresSafeArea(.container, edges: .top)
         .preferredColorScheme(.dark)
         .focusEffectDisabled()
-        .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
+        .onAppear {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+            axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.selectPluginsTab"))) { _ in
             navigate(to: .plugins)
         }
@@ -308,7 +309,6 @@ struct SettingsAndLicenseView: View {
                     case .localMCP: SettingsLocalMCPPane(pluginRuntime: pluginRuntime).transition(paneTransition)
                     case .behavior: behaviorPane.transition(paneTransition)
                     case .display: displayPane.transition(paneTransition)
-                    case .backup: backupPane.transition(paneTransition)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -324,11 +324,32 @@ struct SettingsAndLicenseView: View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsSection(title: "Interaction") {
                 SettingsGroupBox {
-                    SettingsRow(title: "Expand on hover", subtitle: "Off requires clicking to open") {
+                    SettingsRow(title: "Expand on hover", subtitle: "Off requires clicking or pressing ⌥N") {
                         Toggle("", isOn: $hoverToExpand).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
                     SettingsSliderRow(title: "Hover delay", value: $hoverDelayMs, range: 80...600, step: 20, unit: "ms")
+                        .disabled(!hoverToExpand)
+                        .opacity(hoverToExpand ? 1 : 0.42)
                     SettingsSliderRow(title: "Collapse grace", value: $collapseDelayMs, range: 120...800, step: 20, unit: "ms")
+                        .disabled(!hoverToExpand)
+                        .opacity(hoverToExpand ? 1 : 0.42)
+                    SettingsRow(
+                        title: "HUD keyboard & Accessibility",
+                        subtitle: axTrusted
+                            ? "⌥N, Space, Enter (Direct Paste), ←/→ & ⌘⌫ active"
+                            : "Grant Accessibility for global ⌥N and Direct Paste (Enter)"
+                    ) {
+                        if axTrusted {
+                            Text("Trusted")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(MagnetiteColor.equalizerGreen)
+                        } else {
+                            SoftPillButton(title: "Enable…") {
+                                GlobalShortcutManager.requestAccessibilityPermission()
+                            }
+                            .focusEffectDisabled()
+                        }
+                    }
                     SettingsRow(title: "Two-finger swipe to skip", isLast: true) {
                         Toggle("", isOn: $twoFingerSwipe).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
@@ -373,7 +394,7 @@ struct SettingsAndLicenseView: View {
                     selection: $displayPlacement,
                     options: [("primary", "Primary"), ("cursor", "Follow cursor"), ("builtin", "Built-in")]
                 )
-                SettingsRow(title: "Pill alignment") {
+                SettingsRow(title: "Pill alignment", subtitle: notchStyle == "pill" ? nil : "Only applies when Floating Pill style is active") {
                     SettingsIconSegmentedControl(
                         selection: $pillAlignment,
                         options: [
@@ -382,6 +403,8 @@ struct SettingsAndLicenseView: View {
                             ("right", "Right", "sidebar.right")
                         ]
                     )
+                    .disabled(notchStyle != "pill")
+                    .opacity(notchStyle == "pill" ? 1 : 0.42)
                 }
                 SettingsRow(title: "Hide in full-screen") {
                     Toggle("", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
@@ -399,18 +422,5 @@ struct SettingsAndLicenseView: View {
         .onChange(of: pillAlignment) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: hideInFullScreen) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: hideInScreenShare) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
-    }
-
-    private var backupPane: some View {
-        SettingsSection(title: "Portability") {
-            SettingsGroupBox {
-                SettingsRow(title: "Export library", subtitle: "\(library.tracks.count) tracks, folders & custom order", isLast: true) {
-                    HStack(spacing: 8) {
-                        PrimaryPillButton(title: "JSON", action: onExportJSON).focusEffectDisabled()
-                        SoftPillButton(title: "M3U", action: onExportM3U).focusEffectDisabled()
-                    }
-                }
-            }
-        }
     }
 }

@@ -47,7 +47,7 @@ struct SettingsNotchPreviewCard: View {
                 return match
             }
         }
-        return activeApps.first
+        return side == .left ? activeApps.first : (activeApps.dropFirst().first ?? activeApps.first)
     }
 
     var body: some View {
@@ -161,9 +161,9 @@ struct SettingsNotchPreviewCard: View {
             pickerChip(title: "Automatic", icon: nil, selected: currentId == nil) {
                 assignSlot(side: side, pluginId: nil)
             }
-            ForEach(pluginRuntime.host.manifests) { manifest in
-                pickerChip(title: manifest.shortName, icon: manifest.icon, selected: currentId == manifest.id) {
-                    assignSlot(side: side, pluginId: manifest.id)
+            ForEach(activeApps, id: \.id) { app in
+                pickerChip(title: app.name, icon: app.icon, selected: currentId == app.id) {
+                    assignSlot(side: side, pluginId: app.id)
                 }
             }
         }
@@ -223,6 +223,7 @@ struct SettingsNotchPreviewCard: View {
         case "com.notchthing.file-shelf": return Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255)
         case "com.notchthing.quick-notes": return Color(red: 255 / 255, green: 214 / 255, blue: 10 / 255)
         case "com.notchthing.world-clock": return Color(red: 100 / 255, green: 210 / 255, blue: 255 / 255)
+        case "com.notchthing.habit-tracker": return Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
         default: return Color(red: 129 / 255, green: 140 / 255, blue: 248 / 255)
         }
     }

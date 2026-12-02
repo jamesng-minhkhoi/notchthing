@@ -18,7 +18,11 @@
       "description": "Choose 2x2 Visual Mosaic or Stacked Visual Deck",
       "type": "select",
       "defaultValue": "mosaic",
-      "options": ["mosaic", "deck"]
+      "options": ["mosaic", "deck"],
+      "optionLabels": {
+        "mosaic": "2×2 Visual Mosaic",
+        "deck": "Stacked Visual Deck"
+      }
     }
   ],
   "collapsed": {
