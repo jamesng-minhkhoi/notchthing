@@ -6,11 +6,19 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
   Download,
+  FileText,
+  Inbox,
+  Music,
   Pause,
   Play,
   SkipBack,
   SkipForward,
+  Sparkles,
+  Timer,
   Volume2,
   VolumeX,
   Wifi,
@@ -18,6 +26,16 @@ import {
 import { AppleLogo } from "./BrandIcons";
 import { useNotch } from "./NotchContext";
 import { DEMO_TRACKS } from "@/lib/constants";
+
+const HEADER_PLUGINS = [
+  { id: "music", name: "Music Stash", desc: "YouTube, Spotify & local audio", icon: Music, tint: "text-[#16a34a]" },
+  { id: "file-shelf", name: "Pocket", desc: "2×2 Mosaic, Quick Look & Clipboard", icon: Inbox, tint: "text-[#0284c7]" },
+  { id: "quick-notes", name: "Quick Notes", desc: "Two-way Apple Notes sync", icon: FileText, tint: "text-[#d97706]" },
+  { id: "agent-monitor", name: "AI Agent Monitor", desc: "Claude Code, Codex & MCP status", icon: Sparkles, tint: "text-[#9333ea]" },
+  { id: "habit-tracker", name: "Habit Tracker", desc: "Streaks & 26-week heatmaps", icon: CheckCircle2, tint: "text-[#16a34a]" },
+  { id: "focus-timer", name: "Focus Timer", desc: "Pomodoro countdown & +5m", icon: Timer, tint: "text-[#ea580c]" },
+  { id: "world-clock", name: "World Clock", desc: "Remote team time zones", icon: Clock, tint: "text-[#2563eb]" },
+] as const;
 
 function formatMacClock(date: Date) {
   const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
@@ -147,6 +165,7 @@ export function MacOSHeaderNotch() {
   const [activeNotchPlugin, setActiveNotchPlugin] = useState<"music" | "focus" | "agent" | "shelf">("music");
   const [focusSec, setFocusSec] = useState<number>(24 * 60 + 18);
   const [focusRunning, setFocusRunning] = useState<boolean>(true);
+  const [pluginsMenuOpen, setPluginsMenuOpen] = useState<boolean>(false);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -247,12 +266,93 @@ export function MacOSHeaderNotch() {
               >
                 Features
               </Link>
-              <Link
-                href="/plugins"
-                className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
+              <div
+                className="relative"
+                onMouseEnter={() => setPluginsMenuOpen(true)}
+                onMouseLeave={() => setPluginsMenuOpen(false)}
               >
-                Plugins
-              </Link>
+                <button
+                  type="button"
+                  aria-expanded={pluginsMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setPluginsMenuOpen((v) => !v)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setPluginsMenuOpen(false);
+                  }}
+                  className={`inline-flex h-6 items-center gap-1 rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors ${
+                    pluginsMenuOpen ? "bg-black/[0.09]" : "hover:bg-black/[0.08]"
+                  }`}
+                >
+                  <span>Plugins</span>
+                  <ChevronDown
+                    className={`h-3 w-3 opacity-60 transition-transform duration-150 ${
+                      pluginsMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {pluginsMenuOpen && (
+                    <motion.div
+                      role="menu"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                      transition={prefersReducedMotion ? { duration: 0.1 } : { type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute top-full left-0 z-50 mt-1.5 w-[290px] rounded-[12px] border border-black/[0.08] bg-[#f5f5f7]/95 p-1.5 shadow-[0_18px_42px_rgba(0,0,0,0.16)] backdrop-blur-2xl"
+                    >
+                      <div className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold tracking-[0.04em] text-[#737373] uppercase">
+                        Default Plugins
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        {HEADER_PLUGINS.map((plugin) => {
+                          const Icon = plugin.icon;
+                          return (
+                            <Link
+                              key={plugin.id}
+                              href="/plugins"
+                              role="menuitem"
+                              onClick={() => setPluginsMenuOpen(false)}
+                              className="flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 transition-colors hover:bg-black/[0.06]"
+                            >
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.05]">
+                                <Icon className={`h-3.5 w-3.5 ${plugin.tint}`} strokeWidth={1.9} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[12px] font-medium text-[#111114]">
+                                  {plugin.name}
+                                </span>
+                                <span className="block truncate text-[10.5px] text-[#737373]">
+                                  {plugin.desc}
+                                </span>
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                      <div className="my-1.5 h-[1px] bg-black/[0.07]" />
+                      <Link
+                        href="/plugins"
+                        role="menuitem"
+                        onClick={() => setPluginsMenuOpen(false)}
+                        className="flex items-center justify-between rounded-[7px] px-2.5 py-1.5 text-[12px] font-medium text-[#111114] transition-colors hover:bg-black/[0.06]"
+                      >
+                        <span>Browse All Plugins</span>
+                        <span className="text-[#737373]">→</span>
+                      </Link>
+                      <Link
+                        href="/docs"
+                        role="menuitem"
+                        onClick={() => setPluginsMenuOpen(false)}
+                        className="flex items-center justify-between rounded-[7px] px-2.5 py-1.5 text-[12px] font-normal text-[#525252] transition-colors hover:bg-black/[0.06]"
+                      >
+                        <span>Build a Plugin (SDK Docs)</span>
+                        <span className="text-[#737373]">→</span>
+                      </Link>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <Link
                 href="/changelog"
                 className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
