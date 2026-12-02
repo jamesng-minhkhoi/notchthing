@@ -30,6 +30,7 @@ export interface TestPluginHarness<S extends Record<string, unknown>> {
   expand(): void;
   tick(): void;
   action(actionId: string, payload?: Record<string, unknown>): void;
+  keyDown(key: string): boolean;
   event(name: string, payload?: unknown): void;
   drop(payload: DropPayload): void;
   mcp(toolName: string, args?: Record<string, unknown>): Record<string, unknown> | void;
@@ -77,6 +78,10 @@ export function createTestPlugin<S extends Record<string, unknown>>(
         clipboardText = text;
         return true;
       },
+      pasteToActiveApp: (text: string) => {
+        clipboardText = text;
+        return true;
+      },
     },
     setState(patch: Partial<S>) {
       state = { ...state, ...patch };
@@ -121,6 +126,7 @@ export function createTestPlugin<S extends Record<string, unknown>>(
     expand: () => definition.onExpand?.(makeCtx()),
     tick: () => definition.onTick?.(makeCtx()),
     action: (actionId, payload) => definition.onAction?.(actionId, payload, makeCtx()),
+    keyDown: (key: string) => Boolean(definition.onKeyDown?.(key, makeCtx())),
     event: (name, payload) => definition.onEvent?.(name, payload, makeCtx()),
     drop: (payload) => definition.onDrop?.(payload, makeCtx()),
     mcp: (toolName, args = {}) => definition.onMCP?.(toolName, args, makeCtx()),

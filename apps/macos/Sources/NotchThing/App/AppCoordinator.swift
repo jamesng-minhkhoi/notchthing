@@ -439,6 +439,12 @@ extension AppCoordinator {
                 self?.pasteFromClipboard()
                 return nil
             }
+            if let self, self.windowState.isExpanded,
+               !(NSApp.keyWindow?.firstResponder is NSTextView),
+               let key = Self.mappedPluginKey(for: event),
+               self.pluginRuntime.host.dispatchKey(pluginId: self.pluginRuntime.activeTabId, key: key) {
+                return nil
+            }
             return event
         }
         NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -448,6 +454,17 @@ extension AppCoordinator {
             if isOptSpace || isCmdShiftK {
                 Task { @MainActor in self?.toggleSpotlight() }
             }
+        }
+    }
+
+    private static func mappedPluginKey(for event: NSEvent) -> String? {
+        switch event.keyCode {
+        case 49: return "space"
+        case 36: return "enter"
+        case 123: return "arrowLeft"
+        case 124: return "arrowRight"
+        case 51 where event.modifierFlags.contains(.command): return "delete"
+        default: return nil
         }
     }
 }

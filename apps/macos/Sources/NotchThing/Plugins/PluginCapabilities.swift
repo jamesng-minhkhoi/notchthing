@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Foundation
 import JavaScriptCore
 
@@ -84,13 +85,31 @@ public struct ClipboardCapabilityProvider: PluginCapabilityProvider {
             NSPasteboard.general.clearContents()
             return NSPasteboard.general.setString(text, forType: .string)
         }
+        let pasteFn: @convention(block) (String) -> Bool = { text in
+            guard permissionStore.isAllowed(pluginId: pluginId, permission: .clipboard) else { return false }
+            NSPasteboard.general.clearContents()
+            guard NSPasteboard.general.setString(text, forType: .string) else { return false }
+            guard AXIsProcessTrusted() else { return false }
+            let src = CGEventSource(stateID: .hidSystemState)
+            guard let down = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true),
+                  let up = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false) else {
+                return false
+            }
+            down.flags = .maskCommand
+            up.flags = .maskCommand
+            down.post(tap: .cghidEventTap)
+            up.post(tap: .cghidEventTap)
+            return true
+        }
         context.setObject(readFn, forKeyedSubscript: "__ntClipboardRead" as NSString)
         context.setObject(writeFn, forKeyedSubscript: "__ntClipboardWrite" as NSString)
+        context.setObject(pasteFn, forKeyedSubscript: "__ntClipboardPaste" as NSString)
     }
 
     public func teardown(from context: JSContext) {
         context.setObject(nil, forKeyedSubscript: "__ntClipboardRead" as NSString)
         context.setObject(nil, forKeyedSubscript: "__ntClipboardWrite" as NSString)
+        context.setObject(nil, forKeyedSubscript: "__ntClipboardPaste" as NSString)
     }
 }
 

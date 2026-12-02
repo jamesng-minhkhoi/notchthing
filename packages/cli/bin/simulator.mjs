@@ -76,7 +76,7 @@ function loadPluginSandbox(dir, manifest) {
       set: (k, v) => storage.set(k, v),
       delete: (k) => storage.delete(k),
     },
-    clipboard: { readText: () => "", writeText: () => true },
+    clipboard: { readText: () => "", writeText: () => true, pasteToActiveApp: () => true },
     setState: (patch) => { state = Object.assign({}, state, patch || {}); },
     notify: (t, b) => logs.push(`[Notify] ${t}: ${b}`),
     openURL: (u) => { logs.push(`[OpenURL] ${u}`); return true; },

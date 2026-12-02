@@ -297,5 +297,41 @@ definePlugin({
       ctx.storage.set("items", pinned);
       ctx.setState({ items: pinned, deckIndex: 0, previewId: "", copiedId: "" });
     }
+  },
+
+  onKeyDown: function (key, ctx) {
+    var items = ctx.state.items || [];
+    var visible = filteredItems(ctx.state);
+    if (!visible.length) return false;
+    var idx = Math.max(0, Math.min(visible.length - 1, ctx.state.deckIndex || 0));
+    var target = visible[idx];
+    if (key === "arrowLeft" || key === "arrowRight") {
+      var delta = key === "arrowRight" ? 1 : -1;
+      ctx.setState({ deckIndex: (idx + delta + visible.length) % visible.length });
+      return true;
+    }
+    if (key === "space") {
+      if (target.path) {
+        ctx.files.quickLook(target.path);
+      } else {
+        ctx.setState({ previewId: ctx.state.previewId === target.id ? "" : target.id });
+      }
+      return true;
+    }
+    if (key === "enter") {
+      if (target.path) {
+        ctx.files.open(target.path);
+      } else if (!ctx.clipboard.pasteToActiveApp(target.raw || target.title)) {
+        ctx.setState({ copiedId: target.id });
+      }
+      return true;
+    }
+    if (key === "delete") {
+      var rem = items.filter(function (it) { return it.id !== target.id; });
+      ctx.storage.set("items", rem);
+      ctx.setState({ items: rem, deckIndex: 0, previewId: "" });
+      return true;
+    }
+    return false;
   }
 });

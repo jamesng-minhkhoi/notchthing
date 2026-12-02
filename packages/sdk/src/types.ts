@@ -283,6 +283,8 @@ export interface PluginStorageAPI {
 export interface PluginClipboardAPI {
   readText(): string | null;
   writeText(text: string): boolean;
+  /** Writes `text` to the system pasteboard and synthesizes ⌘V into the frontmost app when Accessibility is granted. */
+  pasteToActiveApp(text: string): boolean;
 }
 
 export interface PluginNetworkResponse {
@@ -408,4 +410,5 @@ export interface NotchPluginDefinition<S extends Record<string, unknown>>
     payload: Record<string, unknown> | undefined,
     ctx: PluginContext<S>
   ) => void;
+  onKeyDown?: (key: string, ctx: PluginContext<S>) => boolean | void;
 }

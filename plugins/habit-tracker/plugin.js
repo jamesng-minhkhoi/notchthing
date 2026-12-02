@@ -373,6 +373,37 @@ definePlugin({
     }
   },
 
+  onKeyDown: function (key, ctx) {
+    var hs = (ctx.state.habits || []).slice();
+    if (!hs.length) return false;
+    var mode = ctx.state.viewMode || (ctx.preferences && ctx.preferences.viewMode) || "cards";
+    if (key === "arrowLeft" || key === "arrowRight") {
+      var delta = key === "arrowRight" ? 1 : -1;
+      if (mode === "hero") {
+        var sel = Math.max(0, Math.min(hs.length - 1, ctx.state.selected || 0));
+        ctx.setState({ selected: (sel + delta + hs.length) % hs.length });
+      } else {
+        var page = Math.max(0, Math.min(hs.length - 1, ctx.state.page || 0));
+        ctx.setState({ page: (page + delta + hs.length) % hs.length });
+      }
+      return true;
+    }
+    if (key === "space" || key === "enter") {
+      var idx = mode === "hero" ? (ctx.state.selected || 0) : (ctx.state.page || 0);
+      idx = Math.max(0, Math.min(hs.length - 1, idx));
+      var k = dateKey(0);
+      var target = Object.assign({}, hs[idx]);
+      var hist = Object.assign({}, target.history || {});
+      if (hist[k]) delete hist[k];
+      else hist[k] = 1;
+      target.history = hist;
+      hs[idx] = target;
+      saveAndSet(ctx, { habits: hs });
+      return true;
+    }
+    return false;
+  },
+
   onMCP: function (name, args, ctx) {
     if (name !== "log_habit") return { ok: false, error: "Unknown tool" };
     var query = String((args && args.name) || "").toLowerCase();

@@ -268,6 +268,14 @@ public final class PluginHostManager {
     }
 
     @discardableResult
+    public func dispatchKey(pluginId: String, key: String) -> Bool {
+        guard let instance = instances[pluginId] else { return false }
+        let handled = instance.dispatchKey(key)
+        if handled { renderRevision += 1 }
+        return handled
+    }
+
+    @discardableResult
     public func broadcastSystemEvent(
         name: String,
         payloadJSON: String = "{}",

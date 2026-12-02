@@ -101,6 +101,7 @@ public protocol NotchPlugin: AnyObject {
     func dispatchDrop(_ payload: PluginDropPayload)
     func dispatchMCP(toolName: String, argsJSON: String) -> String
     @discardableResult func dispatchEvent(name: String, payloadJSON: String) -> Bool
+    @discardableResult func dispatchKey(_ key: String) -> Bool
     func dispatchLifecycle(_ hook: String)
     func resetFault()
     func teardown()
@@ -108,6 +109,7 @@ public protocol NotchPlugin: AnyObject {
 
 public extension NotchPlugin {
     func renderCard() -> NotchNode? { renderExpanded() }
+    func dispatchKey(_ key: String) -> Bool { false }
 }
 
 public struct PluginDropPayload: Codable, Hashable, Sendable {

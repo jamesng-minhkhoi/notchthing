@@ -248,6 +248,15 @@ public final class JSPluginInstance: NotchPlugin {
         return mutated
     }
 
+    @discardableResult
+    public func dispatchKey(_ key: String) -> Bool {
+        guard !isFaulted else { return false }
+        let escapedKey = Self.jsStringLiteral(key)
+        let handled = evaluateBudgeted("__ntDispatchKey(\(escapedKey))", label: "onKeyDown")?.toBool() ?? false
+        if handled { invalidateRenderCache() }
+        return handled
+    }
+
     public func dispatchLifecycle(_ hook: String) {
         let escaped = Self.jsStringLiteral(hook)
         _ = context.evaluateScript("__ntDispatchLifecycle(\(escaped))")
@@ -362,7 +371,8 @@ public final class JSPluginInstance: NotchPlugin {
         },
         clipboard: {
           readText: function() { return typeof __ntClipboardRead === "function" ? __ntClipboardRead() : null; },
-          writeText: function(t) { return typeof __ntClipboardWrite === "function" ? Boolean(__ntClipboardWrite(String(t))) : false; }
+          writeText: function(t) { return typeof __ntClipboardWrite === "function" ? Boolean(__ntClipboardWrite(String(t))) : false; },
+          pasteToActiveApp: function(t) { return typeof __ntClipboardPaste === "function" ? Boolean(__ntClipboardPaste(String(t))) : false; }
         },
         setState: function(patch) {
           globalThis.__ntState = Object.assign({}, globalThis.__ntState, patch || {});
@@ -446,6 +456,11 @@ public final class JSPluginInstance: NotchPlugin {
     function __ntDispatchDrop(payload) {
       var p = globalThis.__notchthingPlugin;
       if (p && typeof p.onDrop === "function") p.onDrop(payload, __ntMakeCtx());
+    }
+    function __ntDispatchKey(key) {
+      var p = globalThis.__notchthingPlugin;
+      if (!p || typeof p.onKeyDown !== "function") return false;
+      return Boolean(p.onKeyDown(key, __ntMakeCtx()));
     }
     function __ntDispatchMCP(toolName, args) {
       var p = globalThis.__notchthingPlugin;

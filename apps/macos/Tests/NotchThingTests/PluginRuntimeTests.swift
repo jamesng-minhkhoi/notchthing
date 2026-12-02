@@ -550,5 +550,29 @@ struct PluginRuntimeTests {
         } else {
             Issue.record("Expected ui.mosaic in Pocket renderCard")
         }
+
+        // onKeyDown: arrowRight steps deckIndex and delete removes active item
+        #expect(host.dispatchKey(pluginId: manifest.id, key: "arrowRight") == true)
+        #expect(host.dispatchKey(pluginId: manifest.id, key: "delete") == true)
+        if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
+            #expect(val == "1 items")
+        } else {
+            Issue.record("Expected 1 item remaining after onKeyDown delete")
+        }
+        #expect(host.dispatchKey(pluginId: manifest.id, key: "unknown") == false)
+    }
+
+    @Test("Habit Tracker handles onKeyDown navigation and toggle")
+    func habitTrackerHandlesKeyDownNavigationAndToggle() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("habit-tracker")
+        let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+
+        let before = host.resolveCollapsedSlots()?.right
+        #expect(host.dispatchKey(pluginId: manifest.id, key: "arrowRight") == true)
+        #expect(host.dispatchKey(pluginId: manifest.id, key: "space") == true)
+        let after = host.resolveCollapsedSlots()?.right
+        #expect(before != after)
+        #expect(host.dispatchKey(pluginId: manifest.id, key: "unknown") == false)
     }
 }
