@@ -12,6 +12,7 @@ import {
   Download,
   FileText,
   Inbox,
+  Menu,
   Music,
   Pause,
   Play,
@@ -22,6 +23,7 @@ import {
   Volume2,
   VolumeX,
   Wifi,
+  X,
 } from "lucide-react";
 import { AppleLogo } from "./BrandIcons";
 import { useNotch } from "./NotchContext";
@@ -166,6 +168,7 @@ export function MacOSHeaderNotch() {
   const [focusSec, setFocusSec] = useState<number>(24 * 60 + 18);
   const [focusRunning, setFocusRunning] = useState<boolean>(true);
   const [pluginsMenuOpen, setPluginsMenuOpen] = useState<boolean>(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -378,6 +381,15 @@ export function MacOSHeaderNotch() {
               <Download className="h-[13px] w-[13px]" strokeWidth={1.8} />
               <span className="hidden sm:inline">Download</span>
             </Link>
+
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              onClick={() => setMobileSheetOpen(true)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#111114] transition-transform active:scale-90 md:hidden"
+            >
+              <Menu className="h-4 w-4" strokeWidth={1.8} />
+            </button>
 
             {/* Live Audio Preview Toggle */}
             <button
@@ -783,6 +795,66 @@ export function MacOSHeaderNotch() {
           </span>
         </button>
       </div>
+
+      {/* Mobile-Native Bottom Sheet Drawer (< 768px) */}
+      <AnimatePresence>
+        {mobileSheetOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMobileSheetOpen(false)}
+              className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] md:hidden"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile navigation"
+              initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              animate={{ y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              transition={prefersReducedMotion ? { duration: 0.14 } : { type: "spring", stiffness: 360, damping: 32 }}
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-[#fafaf9] px-4 pt-2.5 pb-[calc(22px+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(0,0,0,0.20)] md:hidden"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15" />
+              <div className="mb-2 flex items-center justify-between px-2">
+                <span className="text-[11px] font-semibold tracking-[0.05em] text-[#737373] uppercase">
+                  NotchThing
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileSheetOpen(false)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.06] text-[#111114] active:scale-90"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex flex-col gap-1">
+                {[
+                  { label: "Features", href: "/#features" },
+                  { label: "Plugins (7 Built-in)", href: "/plugins" },
+                  { label: "SDK & Docs", href: "/docs" },
+                  { label: "Changelog", href: "/changelog" },
+                  { label: "Download for macOS", href: "/download" },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileSheetOpen(false)}
+                    className="flex min-h-[46px] items-center justify-between rounded-[12px] px-3 text-[15px] font-medium text-[#171717] active:bg-black/[0.06]"
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[#737373]">→</span>
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

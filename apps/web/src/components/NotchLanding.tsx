@@ -64,7 +64,7 @@ function formatMMSS(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function KeebyLanding() {
+export function NotchLanding() {
   const { currentTrack, isPlaying, togglePlay, selectTrack } = useNotch();
   const prefersReducedMotion = useReducedMotion();
 
@@ -306,7 +306,7 @@ export function KeebyLanding() {
                 animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", scale: 0.985 }}
                 transition={{ duration: 0.16 }}
-                className="my-auto grid grid-cols-4 gap-2"
+                className="my-auto grid grid-cols-2 gap-2 sm:grid-cols-4"
               >
                 <div className="relative flex h-[76px] flex-col justify-end overflow-hidden rounded-[11px] bg-white/[0.08] p-2 ring-1 ring-white/10">
                   <Image src="/covers/lofi-study.jpg" alt="Shot.png" fill sizes="96px" className="object-cover opacity-80" />
@@ -389,8 +389,9 @@ export function KeebyLanding() {
         </motion.div>
           </div>
 
-        {/* Keeby-Signature Tactile Mechanical Switch Dock with Magnetic Spring Pill */}
-        <div className="tactile-inset mt-7 inline-flex flex-wrap justify-center gap-1 rounded-[14px] p-1">
+        {/* Tactile Mechanical Switch Dock with Magnetic Spring Pill */}
+        <div className="max-w-full overflow-x-auto px-2">
+          <div className="tactile-inset mt-7 inline-flex gap-1 rounded-[14px] p-1">
           {(
             [
               { id: "music", label: "Music" },
@@ -421,6 +422,7 @@ export function KeebyLanding() {
               </motion.button>
             );
           })}
+          </div>
         </div>
       </section>
 

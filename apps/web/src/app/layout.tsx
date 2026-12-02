@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { NotchProvider } from "@/components/NotchContext";
 import { MacOSHeaderNotch } from "@/components/MacOSHeaderNotch";
@@ -8,6 +8,13 @@ import "./globals.css";
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#fafaf9",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
