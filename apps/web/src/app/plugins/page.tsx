@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink, Puzzle, ShieldCheck, Terminal } from "lucide-r
 export const metadata: Metadata = {
   title: "Plugins",
   description:
-    "Browse the open NotchThing Plugin Registry — modular macOS notch plugins built with @notchthing/sdk.",
+    "Browse the open NotchThing Plugin Registry: modular macOS notch plugins built with @notchthing/sdk.",
 };
 
 export const revalidate = 300;
@@ -38,7 +38,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Drop YouTube, Spotify, SoundCloud links or local audio files straight into your MacBook notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
+    latestVersion: "2.4.0",
     permissions: ["files"],
     dropTypes: ["drop:url", "drop:audio"],
   },
@@ -51,7 +51,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "StandBy Precision Dial & circular OLED Pomodoro ring beside the notch with auto-pause on lid sleep.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
+    latestVersion: "2.4.0",
     permissions: ["notifications", "mcp"],
   },
   {
@@ -63,7 +63,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Tracks live Antigravity, Claude Code, Codex, OpenCode & Pi sessions plus local account quota & emails.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
+    latestVersion: "2.4.0",
     permissions: ["processes", "mcp", "notifications"],
   },
   {
@@ -73,7 +73,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Sleek drag-in/drag-out file shelf and auto-captured clipboard history in your notch.",
+      "Drag-in/drag-out file shelf and auto-captured clipboard history in your notch.",
     repo: "jamesng-minhkhoi/notchthing",
     latestVersion: "2.4.0",
     permissions: ["files", "clipboard"],
@@ -86,7 +86,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
+      "Two-way macOS Apple Notes sync in your notch: capture directly to Notes.app and browse recent notes.",
     repo: "jamesng-minhkhoi/notchthing",
     latestVersion: "2.4.0",
     permissions: ["notes", "clipboard"],
@@ -101,7 +101,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Track teammate time zones with live day/night sun & moon indicators inside Overview.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
+    latestVersion: "2.4.0",
     permissions: [],
   },
   {
@@ -113,7 +113,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "HabitKit-inspired daily habit check-ins, streaks, and 26-week heatmaps right in your notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.3.1",
+    latestVersion: "2.4.0",
     permissions: ["mcp"],
   },
 ];

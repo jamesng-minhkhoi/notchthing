@@ -103,7 +103,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Where is my music library stored?",
-    a: "100% locally in a plain JSON file inside your Mac's Application Support folder. No account, no cloud sync, no telemetry — and you can export JSON or M3U anytime.",
+    a: "100% locally in a plain JSON file inside your Mac's Application Support folder. No account, no cloud sync, no telemetry, and you can export JSON or M3U anytime.",
   },
   {
     q: "Is NotchThing signed and notarized by Apple?",
@@ -119,7 +119,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Is it really free?",
-    a: "Yes — NotchThing is completely free during the Public Beta for macOS 14.2+ on Apple Silicon Macs.",
+    a: "Yes. NotchThing is free and open source for macOS 14.2+ on Apple Silicon Macs.",
   },
 ] as const;
 

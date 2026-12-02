@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Download, ExternalLink, FolderDown, ShieldCheck } from "lucide-react";
-import { DMG_DIRECT_URL, GITHUB_ISSUES_URL, LATEST_RELEASE_URL } from "@/lib/constants";
+import { DMG_DIRECT_URL, GITHUB_ISSUES_URL, LATEST_RELEASE_URL, LATEST_VERSION } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Download",
@@ -35,7 +35,7 @@ export default function DownloadPage() {
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/12 px-3 py-1 text-[11.5px] font-semibold text-[#1c8a38]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-          v2.3.1 · Signed &amp; Apple-Notarized · Free &amp; Open Source
+          v{LATEST_VERSION} · Signed &amp; Apple-Notarized · Free &amp; Open Source
         </span>
 
         <h1 className="mt-4 text-[26px] leading-[1.15] font-medium tracking-[-0.028em] text-[#111114] sm:text-[32px]">
@@ -104,11 +104,11 @@ export default function DownloadPage() {
             </span>
           </div>
           <h2 className="text-[16px] font-medium tracking-[-0.015em] text-[#111114]">
-            Open &amp; drop your first track
+            Open &amp; press ⌥N
           </h2>
           <p className="mt-1.5 text-[13.5px] leading-[1.58] text-[#63636a]">
-            Launch <strong>NotchThing</strong> from Applications — it&apos;s signed and notarized
-            with an Apple Developer ID, so it opens cleanly with zero Gatekeeper warnings.
+            Launch <strong>NotchThing</strong> from Applications. It is signed and notarized with
+            an Apple Developer ID, so macOS opens it with zero Gatekeeper warnings.
           </p>
         </div>
       </div>

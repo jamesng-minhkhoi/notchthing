@@ -61,7 +61,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.08,
             }}
           >
-            A tiny home for your music,
+            Your Mac&apos;s notch,
           </div>
           <div
             style={{
@@ -72,7 +72,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.08,
             }}
           >
-            right inside the notch.
+            actually useful.
           </div>
           <div
             style={{
@@ -81,7 +81,7 @@ export default function OpenGraphImage() {
               color: "#63636A",
             }}
           >
-            Drop YouTube, Spotify, SoundCloud, or local audio into your MacBook notch.
+            Music, AI agents, focus timer, and file shelf in your MacBook notch.
           </div>
         </div>
 
@@ -98,7 +98,7 @@ export default function OpenGraphImage() {
             fontWeight: 600,
           }}
         >
-          Free Beta · macOS 14.2+ Apple Silicon
+          v2.4.0 · macOS 14.2+ Apple Silicon
         </div>
       </div>
     ),

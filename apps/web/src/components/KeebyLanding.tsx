@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Download, Pause, Play, Puzzle, SlidersHorizontal } from "lucide-react";
-import { DEMO_TRACKS } from "@/lib/constants";
+import { DEMO_TRACKS, LATEST_VERSION } from "@/lib/constants";
 import { useNotch } from "./NotchContext";
 
 type PlinthTab = "music" | "focus" | "shelf" | "style";
@@ -19,9 +19,9 @@ const SURFACES: { id: SurfaceMode; label: string; bg: string }[] = [
 
 const PICKER_FEATURES = [
   { id: "music", name: "Music Stash", desc: "Drop YouTube, Spotify & local audio", defaultOn: true },
-  { id: "focus", name: "Focus Timer", desc: "Quiet Pomodoro countdown in your bezel", defaultOn: true },
-  { id: "shelf", name: "File Shelf", desc: "Stash files & drag them out anywhere", defaultOn: true },
-  { id: "calendar", name: "Next Meeting", desc: "1-click join from community plugins", defaultOn: false },
+  { id: "focus", name: "Focus Timer", desc: "Pomodoro dial with auto-pause on sleep", defaultOn: true },
+  { id: "shelf", name: "Pocket", desc: "Drag-out file shelf & clipboard history", defaultOn: true },
+  { id: "agents", name: "AI Agents", desc: "Live Claude Code, Codex & MCP status", defaultOn: false },
 ];
 
 function formatMMSS(sec: number) {
@@ -43,7 +43,7 @@ export function KeebyLanding() {
     music: true,
     focus: true,
     shelf: true,
-    calendar: false,
+    agents: false,
   });
 
   useEffect(() => {
@@ -79,8 +79,8 @@ export function KeebyLanding() {
         </h1>
 
         <p className="mt-3.5 max-w-[440px] text-[15px] leading-[1.58] font-normal text-[#737373]">
-          Pick only the features you actually use — Music, Focus Timer, File Shelf, and more.
-          Open source, deeply customizable, never bloated.
+          Pick only what you use: Music, Focus Timer, Pocket, Habits, or AI Agents.
+          Open source, modular, and local-first.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
@@ -102,7 +102,7 @@ export function KeebyLanding() {
         </div>
 
         <p className="mt-3 text-[11.5px] font-normal text-[#a3a3a3]">
-          v2.3.1 · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
+          v{LATEST_VERSION} · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
         </p>
       </section>
 
@@ -318,7 +318,7 @@ export function KeebyLanding() {
             [
               { id: "music", label: "Music" },
               { id: "focus", label: "Focus Timer" },
-              { id: "shelf", label: "File Shelf" },
+              { id: "shelf", label: "Pocket" },
               { id: "style", label: "Customize" },
             ] as const
           ).map((tab) => {
@@ -396,8 +396,8 @@ export function KeebyLanding() {
               Never locked into one feature set.
             </h2>
             <p className="mt-1.5 text-[13.5px] leading-[1.55] font-normal text-[#737373]">
-              Tune the size, surface, hover timing, and collapsed notch slots — and install new
-              community-built plugins in one click as the ecosystem grows.
+              Tune the size, surface, hover timing, and collapsed notch slots, or install new
+              community-built plugins in one click from the open registry.
             </p>
           </div>
 
@@ -441,8 +441,7 @@ export function KeebyLanding() {
         <div>
           <h3 className="text-[14px] font-medium text-[#171717]">Works without a notch?</h3>
           <p className="mt-1 text-[13px] leading-[1.58] font-normal text-[#737373]">
-            Yes — NotchThing smoothly switches to a clean Floating Pill on external monitors or
-            non-notch Macs.
+            Yes. NotchThing switches to a Floating Pill on external monitors or non-notch Macs.
           </p>
         </div>
         <div>
@@ -462,8 +461,8 @@ export function KeebyLanding() {
         <div>
           <h3 className="text-[14px] font-medium text-[#171717]">Free &amp; open source?</h3>
           <p className="mt-1 text-[13px] leading-[1.58] font-normal text-[#737373]">
-            Yes — 100% local, zero accounts, zero tracking, and open source so the community can
-            contribute and build new plugins.
+            Yes: 100% local, zero accounts, zero tracking, and open source so anyone can contribute
+            and build new plugins.
           </p>
         </div>
       </section>
@@ -475,7 +474,7 @@ export function KeebyLanding() {
           className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13.5px] font-medium"
         >
           <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
-          <span>Download NotchThing v2.3.1</span>
+          <span>Download NotchThing v{LATEST_VERSION}</span>
         </Link>
         <p className="mt-3 text-[11.5px] font-normal text-[#a3a3a3]">
           macOS 14.2+ (Sonoma or newer) · Apple Silicon
