@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.0";
+export const LATEST_VERSION = "2.4.1";
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
 
@@ -124,6 +124,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.1",
+    date: "December 2026",
+    title: "Pocket, Apple Notes Sync & Lower CPU",
+    highlights: [
+      "File Shelf is now Pocket: Shelf and Clipboard History in one place, with a 2x2 Mosaic or Stacked Deck layout, pinning, Quick Look, Share, and captured screenshots.",
+      "Quick Notes syncs with the built-in Apple Notes app: create, open, copy, and delete notes from the notch.",
+      "New @notchthing/sdk APIs: ui.mosaic, ui.deck, ctx.files (open, Quick Look, Share), ctx.notes, ctx.clipboard.pasteToActiveApp, and HUD onKeyDown.",
+      "Lower idle CPU: removed a once-per-second AppleScript poll, cached thumbnails, fixed resource leaks, and cut unnecessary SwiftUI redraws.",
+      "Fixes for Settings, onboarding, and slot pinning: per-side pins, manifest gating, and stable ordering.",
+    ],
+  },
   {
     version: "v2.4.0",
     date: "December 2026",
