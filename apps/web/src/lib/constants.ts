@@ -131,7 +131,7 @@ export const CHANGELOG_ENTRIES = [
     highlights: [
       "New built-in Habit Tracker plugin with HabitKit-inspired 26-week heatmaps, tinted icon tiles, streaks, quiet 4/4 completion seal, and configurable Cards / Today List / Heatmap Hero layouts.",
       "New @notchthing/sdk primitives: ui.heatmap (with hover date tooltips), ui.pager, ui.fileTiles (native macOS drag-out), and typed ui.button props (color, size, active, disabled, a11yLabel).",
-      "100% plugin-agnostic File Shelf powered by ui.fileTiles with compact stacked empty state.",
+      "100% plugin-agnostic Pocket powered by ui.fileTiles with compact stacked empty state.",
       "AI Agents process scanner fix: word-boundary matching prevents false positives (e.g. spindump / GitHub Desktop) and parses .app paths with spaces cleanly.",
       "Menu bar Quit (⌘Q) fix, 250ms JSC execution budget circuit-breaker, network-permissioned openURL, and mandatory SHA-256 checksum verification for community plugins.",
     ],

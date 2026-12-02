@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -10,7 +10,25 @@ import { useNotch } from "./NotchContext";
 
 const MAGNETIC_SPRING = { type: "spring" as const, stiffness: 360, damping: 28 };
 
-function NotchMorphSVG({ width = 444, height = 188, bg }: { width?: number; height?: number; bg: string }) {
+function NotchMorphSVG({ bg }: { bg: string }) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [size, setSize] = useState({ width: 444, height: 192 });
+
+  useEffect(() => {
+    const parent = svgRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const w = Math.max(120, Math.round(parent.clientWidth));
+      const h = Math.max(80, Math.round(parent.clientHeight));
+      setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, []);
+
+  const { width, height } = size;
   const ear = 11;
   const br = 24;
   const inset = 0.5;
@@ -31,9 +49,9 @@ function NotchMorphSVG({ width = 444, height = 188, bg }: { width?: number; heig
 
   return (
     <svg
+      ref={svgRef}
       aria-hidden="true"
       viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="none"
       className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
     >
       <path d={`${openPath} Z`} fill={bg} />
@@ -169,25 +187,30 @@ export function NotchLanding() {
         {/* 2. Sculptural Hardware Plinth Centerpiece (Exact NotchMorphShape SVG + Real Daylight Bezel) */}
         <section className="tactile-card flex flex-col items-center overflow-hidden rounded-[28px] pb-7">
           <div
-            className="relative flex w-full flex-col items-center bg-cover bg-[center_42%] px-5 pb-6 sm:px-8"
+            className="relative flex w-full flex-col items-center bg-cover bg-[center_42%] pb-6"
             style={{ backgroundImage: "url('/hero-daylight.jpg')" }}
           >
-            {/* Subtle macOS menu bar strip */}
-            <div className="flex h-7 w-full items-center justify-between border-b border-black/[0.06] bg-white/50 px-4 text-[11px] font-medium text-[#1c1c1e] backdrop-blur-md">
-              <span>Finder · File · Edit</span>
-              <span>Wi-Fi · 94%</span>
+            {/* Edge-to-edge macOS menu bar with notch anchored flush to top bezel */}
+            <div className="flex h-7 w-full items-center justify-between border-b border-black/[0.06] bg-white/55 px-4 text-[11px] font-medium text-[#1c1c1e] backdrop-blur-md">
+              <span className="truncate">
+                 <span className="hidden sm:inline">&nbsp; Finder &nbsp; File &nbsp; Edit</span>
+              </span>
+              <span className="shrink-0">
+                <span className="hidden sm:inline">Wi-Fi · </span>94%
+              </span>
             </div>
 
-            <motion.div
-              layout={!prefersReducedMotion}
-              transition={MAGNETIC_SPRING}
-              style={pillShape === "pill" ? { backgroundColor: currentSurfaceBg } : undefined}
-              className={`relative flex w-full max-w-[444px] flex-col justify-between text-[#ededef] ${
-                pillShape === "notch"
-                  ? "-mt-[1px] min-h-[178px] px-7 pt-4 pb-5 drop-shadow-[0_22px_48px_rgba(0,0,0,0.34)]"
-                  : "mt-5 min-h-[156px] rounded-[24px] px-5 pt-4 pb-5 shadow-[0_22px_48px_rgba(0,0,0,0.28)] ring-1 ring-white/15"
-              }`}
-            >
+            <div className="flex w-full justify-center px-3 sm:px-8">
+              <motion.div
+                layout={!prefersReducedMotion}
+                transition={MAGNETIC_SPRING}
+                style={pillShape === "pill" ? { backgroundColor: currentSurfaceBg } : undefined}
+                className={`relative flex w-full max-w-[444px] flex-col justify-between text-[#ededef] ${
+                  pillShape === "notch"
+                    ? "mt-2 min-h-[184px] px-6 pt-4 pb-5 drop-shadow-[0_22px_48px_rgba(0,0,0,0.34)] sm:-mt-7 sm:min-h-[192px] sm:px-7 sm:pt-6"
+                    : "mt-4 min-h-[156px] rounded-[24px] px-5 pt-4 pb-5 shadow-[0_22px_48px_rgba(0,0,0,0.28)] ring-1 ring-white/15"
+                }`}
+              >
               {pillShape === "notch" && <NotchMorphSVG bg={currentSurfaceBg} />}
               <div className="relative z-10 flex flex-1 flex-col justify-between">
           <AnimatePresence mode="wait" initial={false}>
@@ -339,15 +362,15 @@ export function NotchLanding() {
                 transition={{ duration: 0.16 }}
                 className="my-auto flex flex-col gap-3"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-[11.5px] text-white/70">Surface</span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {SURFACES.map((s) => (
                       <button
                         key={s.id}
                         type="button"
                         onClick={() => setSurface(s.id)}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`min-h-[30px] rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           surface === s.id
                             ? "bg-white text-[#050507]"
                             : "bg-white/10 text-white/75 hover:bg-white/15"
@@ -358,9 +381,9 @@ export function NotchLanding() {
                     ))}
                   </div>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-[11.5px] text-white/70">Shape</span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {(
                       [
                         { id: "notch", label: "Hardware Notch" },
@@ -371,7 +394,7 @@ export function NotchLanding() {
                         key={shape.id}
                         type="button"
                         onClick={() => setPillShape(shape.id)}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`min-h-[30px] rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           pillShape === shape.id
                             ? "bg-white text-[#050507]"
                             : "bg-white/10 text-white/75 hover:bg-white/15"
@@ -386,7 +409,8 @@ export function NotchLanding() {
             )}
           </AnimatePresence>
               </div>
-        </motion.div>
+            </motion.div>
+            </div>
           </div>
 
         {/* Tactile Mechanical Switch Dock with Magnetic Spring Pill */}

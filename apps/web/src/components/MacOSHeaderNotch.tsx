@@ -169,7 +169,29 @@ export function MacOSHeaderNotch() {
   const [focusRunning, setFocusRunning] = useState<boolean>(true);
   const [pluginsMenuOpen, setPluginsMenuOpen] = useState<boolean>(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+  const pluginsMenuRef = useRef<HTMLDivElement | null>(null);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!pluginsMenuOpen && !mobileSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPluginsMenuOpen(false);
+        setMobileSheetOpen(false);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (pluginsMenuOpen && pluginsMenuRef.current && !pluginsMenuRef.current.contains(e.target as Node)) {
+        setPluginsMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [pluginsMenuOpen, mobileSheetOpen]);
 
   useEffect(() => {
     if (!focusRunning) return;
@@ -262,7 +284,7 @@ export function MacOSHeaderNotch() {
               NotchThing
             </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
               <Link
                 href="/#features"
                 className="inline-flex h-6 items-center rounded-[4px] px-2 font-normal text-[#111114]/90 transition-colors hover:bg-black/[0.08]"
@@ -270,6 +292,7 @@ export function MacOSHeaderNotch() {
                 Features
               </Link>
               <div
+                ref={pluginsMenuRef}
                 className="relative"
                 onMouseEnter={() => setPluginsMenuOpen(true)}
                 onMouseLeave={() => setPluginsMenuOpen(false)}
@@ -386,7 +409,7 @@ export function MacOSHeaderNotch() {
               type="button"
               aria-label="Open navigation menu"
               onClick={() => setMobileSheetOpen(true)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#111114] transition-transform active:scale-90 md:hidden"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[#111114] transition-transform active:scale-90 xl:hidden"
             >
               <Menu className="h-4 w-4" strokeWidth={1.8} />
             </button>
@@ -434,7 +457,7 @@ export function MacOSHeaderNotch() {
             </span>
 
             {/* Authentic macOS Clock */}
-            <span className="hidden h-6 items-center rounded-[4px] px-2 text-[12.5px] font-normal tracking-[-0.01em] text-[#111114] sm:inline-flex">
+            <span className="hidden h-6 items-center rounded-[4px] px-2 text-[12.5px] font-normal tracking-[-0.01em] text-[#111114] xl:inline-flex">
               {clock}
             </span>
           </div>
@@ -504,7 +527,7 @@ export function MacOSHeaderNotch() {
                         { id: "music", label: "Music" },
                         { id: "focus", label: "Focus" },
                         { id: "agent", label: "Agent" },
-                        { id: "shelf", label: "Shelf" },
+                        { id: "shelf", label: "Pocket" },
                       ] as const
                     ).map((tab) => {
                       const active = activeNotchPlugin === tab.id;
@@ -806,7 +829,7 @@ export function MacOSHeaderNotch() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={() => setMobileSheetOpen(false)}
-              className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] md:hidden"
+              className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] xl:hidden"
             />
             <motion.div
               role="dialog"
@@ -816,7 +839,7 @@ export function MacOSHeaderNotch() {
               animate={{ y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
               transition={prefersReducedMotion ? { duration: 0.14 } : { type: "spring", stiffness: 360, damping: 32 }}
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-[#fafaf9] px-4 pt-2.5 pb-[calc(22px+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(0,0,0,0.20)] md:hidden"
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-[#fafaf9] px-4 pt-2.5 pb-[calc(22px+env(safe-area-inset-bottom))] shadow-[0_-20px_50px_rgba(0,0,0,0.20)] xl:hidden"
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15" />
               <div className="mb-2 flex items-center justify-between px-2">
@@ -827,7 +850,7 @@ export function MacOSHeaderNotch() {
                   type="button"
                   aria-label="Close navigation menu"
                   onClick={() => setMobileSheetOpen(false)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.06] text-[#111114] active:scale-90"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.06] text-[#111114] active:scale-90"
                 >
                   <X className="h-4 w-4" />
                 </button>

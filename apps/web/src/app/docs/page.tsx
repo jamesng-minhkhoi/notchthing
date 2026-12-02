@@ -177,7 +177,7 @@ export default function DocsPage() {
         </aside>
 
         {/* Main Technical Content */}
-        <div className="space-y-14 md:col-span-9">
+        <div className="min-w-0 space-y-14 md:col-span-9">
           <header>
             <p className="text-[11.5px] font-medium text-[#a3a3a3]">NotchThing for Developers</p>
             <h1 className="mt-1.5 text-[28px] leading-[1.14] font-medium tracking-[-0.03em] text-[#171717] sm:text-[34px]">
@@ -237,8 +237,8 @@ export default function DocsPage() {
             <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
               3. Declarative UI Primitives (SDK v2.1)
             </h2>
-            <div className="tactile-card overflow-hidden rounded-[16px]">
-              <table className="w-full text-left text-[13px]">
+            <div className="tactile-card overflow-x-auto rounded-[16px]">
+              <table className="w-full min-w-[500px] text-left text-[13px]">
                 <thead className="border-b border-black/[0.06] bg-black/[0.02] text-[11.5px] text-[#737373]">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Builder</th>
@@ -311,6 +311,7 @@ export default function DocsPage() {
               <code className="font-mono-tabular text-[#171717]">files</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">notifications</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">clipboard</code>,{" "}
+              <code className="font-mono-tabular text-[#171717]">notes</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">calendar</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">processes</code>,{" "}
               <code className="font-mono-tabular text-[#171717]">mcp</code>) on install and can
