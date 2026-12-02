@@ -226,7 +226,40 @@ export type NotchNode =
       clearActionId?: string;
       emptyTitle?: string;
       emptySubtitle?: string;
+    }
+  | {
+      type: "mosaic";
+      items: VisualItem[];
+      columns?: number;
+      compact?: boolean;
+      actionId?: string;
+      pinActionId?: string;
+      removeActionId?: string;
+      emptyTitle?: string;
+      emptySubtitle?: string;
+    }
+  | {
+      type: "deck";
+      items: VisualItem[];
+      activeIndex: number;
+      compact?: boolean;
+      actionId?: string;
+      stepActionId?: string;
+      pinActionId?: string;
+      removeActionId?: string;
+      emptyTitle?: string;
+      emptySubtitle?: string;
     };
+
+export interface VisualItem {
+  id: string;
+  kind: "image" | "pdf" | "file" | "color" | "url" | "code" | "text";
+  title: string;
+  subtitle?: string;
+  path?: string;
+  pinned?: boolean;
+  copied?: boolean;
+}
 
 export interface CollapsedRender {
   left?: NotchNode;
@@ -283,12 +316,19 @@ export interface PluginNotesAPI {
   delete(id: string): Promise<{ ok: boolean; needsPermission?: boolean; error?: string }>;
 }
 
+export interface PluginFilesAPI {
+  open(path: string): boolean;
+  quickLook(path: string): boolean;
+  share(path: string): boolean;
+}
+
 export interface PluginContext<S extends Record<string, unknown>> {
   readonly state: S;
   readonly preferences: Record<string, string | number | boolean>;
   readonly storage: PluginStorageAPI;
   readonly clipboard: PluginClipboardAPI;
   readonly notes: PluginNotesAPI;
+  readonly files: PluginFilesAPI;
   setState(patch: Partial<S>): void;
   notify(title: string, body?: string): void;
   openURL(url: string): boolean;

@@ -347,7 +347,9 @@ public final class JSPluginInstance: NotchPlugin {
       dropzone: function(l, a) { return { type: "dropzone", label: l, accepts: a || [] }; },
       heatmap: function(c, o) { return Object.assign({ type: "heatmap", cells: c || [] }, o || {}); },
       pager: function(cnt, idx, o) { return Object.assign({ type: "pager", count: cnt || 0, activeIndex: idx || 0 }, o || {}); },
-      fileTiles: function(f, o) { return Object.assign({ type: "file_tiles", files: f || [] }, o || {}); }
+      fileTiles: function(f, o) { return Object.assign({ type: "file_tiles", files: f || [] }, o || {}); },
+      mosaic: function(it, o) { return Object.assign({ type: "mosaic", items: it || [] }, o || {}); },
+      deck: function(it, idx, o) { return Object.assign({ type: "deck", items: it || [], activeIndex: idx || 0 }, o || {}); }
     };
     function __ntMakeCtx() {
       return {
@@ -391,6 +393,11 @@ public final class JSPluginInstance: NotchPlugin {
           create: function(o) { return __ntCallNotes("create", o || {}); },
           open: function(id) { return __ntCallNotes("open", { id: String(id || "") }); },
           delete: function(id) { return __ntCallNotes("delete", { id: String(id || "") }); }
+        },
+        files: {
+          open: function(p) { return typeof __ntFileOp === "function" ? Boolean(__ntFileOp("open", String(p || ""))) : false; },
+          quickLook: function(p) { return typeof __ntFileOp === "function" ? Boolean(__ntFileOp("quickLook", String(p || ""))) : false; },
+          share: function(p) { return typeof __ntFileOp === "function" ? Boolean(__ntFileOp("share", String(p || ""))) : false; }
         }
       };
     }

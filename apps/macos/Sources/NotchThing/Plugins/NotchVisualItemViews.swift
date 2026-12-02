@@ -1,0 +1,386 @@
+import AppKit
+import SwiftUI
+
+public struct VisualItem: Codable, Equatable, Sendable {
+    public let id: String
+    public let kind: String
+    public let title: String
+    public let subtitle: String?
+    public let path: String?
+    public let pinned: Bool?
+    public let copied: Bool?
+
+    public init(
+        id: String,
+        kind: String,
+        title: String,
+        subtitle: String? = nil,
+        path: String? = nil,
+        pinned: Bool? = nil,
+        copied: Bool? = nil
+    ) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.subtitle = subtitle
+        self.path = path
+        self.pinned = pinned
+        self.copied = copied
+    }
+}
+
+/// Renders a single visual-first tile (image/PDF thumbnail, color swatch, URL domain card, or code/text snippet).
+struct VisualItemTileBody: View {
+    let item: VisualItem
+    let compact: Bool
+
+    var body: some View {
+        ZStack {
+            content
+            if item.copied == true {
+                Color(red: 12 / 255, green: 12 / 255, blue: 14 / 255).opacity(0.86)
+                Label("Copied", systemImage: "checkmark")
+                    .font(.system(size: compact ? 10 : 11.5, weight: .semibold))
+                    .foregroundStyle(MagnetiteColor.equalizerGreen)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if item.kind == "color", let hexColor = Color(hex: item.title) {
+            hexColor
+                .overlay {
+                    Text(item.title.uppercased())
+                        .font(.system(size: compact ? 9.5 : 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255))
+                }
+        } else if let path = item.path, !path.isEmpty,
+                  item.kind == "image" || item.kind == "pdf" || item.kind == "file" {
+            let url = URL(fileURLWithPath: path)
+            ZStack(alignment: .bottomLeading) {
+                Image(nsImage: FileShelfStore.thumbnail(for: url))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                LinearGradient(
+                    colors: [.clear, Color.black.opacity(0.82)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+                Text(item.title)
+                    .font(.system(size: compact ? 8.5 : 10, weight: .medium))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, compact ? 5 : 8)
+                    .padding(.bottom, compact ? 3 : 5)
+            }
+        } else if item.kind == "url" {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: "link")
+                        .font(.system(size: compact ? 8.5 : 10, weight: .semibold))
+                        .foregroundStyle(Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255))
+                    Text(item.subtitle ?? "Link")
+                        .font(.system(size: compact ? 9 : 10.5, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textPrimary)
+                        .lineLimit(1)
+                }
+                Text(item.title)
+                    .font(.system(size: compact ? 8.5 : 10))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .lineLimit(compact ? 2 : 3)
+                Spacer(minLength: 0)
+            }
+            .padding(compact ? 6 : 9)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.white.opacity(0.05))
+        } else {
+            Text(item.title)
+                .font(
+                    item.kind == "code"
+                        ? .system(size: compact ? 9 : 10.5, design: .monospaced)
+                        : .system(size: compact ? 9.5 : 11)
+                )
+                .foregroundStyle(MagnetiteColor.textPrimary)
+                .lineLimit(compact ? 3 : 4)
+                .padding(compact ? 6 : 9)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white.opacity(0.045))
+        }
+    }
+}
+
+/// V1: 2×2 Visual Mosaic (Overview & Expanded).
+struct NotchVisualMosaicView: View {
+    let items: [VisualItem]
+    let columns: Int
+    let compact: Bool
+    let actionId: String?
+    let pinActionId: String?
+    let removeActionId: String?
+    let emptyTitle: String
+    let emptySubtitle: String
+    let onAction: (String, String?) -> Void
+
+    @State private var hoveredID: String?
+
+    var body: some View {
+        if items.isEmpty {
+            VisualEmptyWell(title: emptyTitle, subtitle: emptySubtitle, compact: compact)
+        } else {
+            let cols = max(1, columns)
+            let gap: CGFloat = compact ? 6 : 9
+            let visible = Array(items.prefix(compact ? 4 : 6))
+            let rows: [[(Int, VisualItem)]] = stride(from: 0, to: visible.count, by: cols).map { start in
+                (start..<min(start + cols, visible.count)).map { ($0, visible[$0]) }
+            }
+            VStack(spacing: gap) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: gap) {
+                        ForEach(row, id: \.1.id) { idx, item in
+                            tileCard(item: item, index: idx)
+                        }
+                        if row.count < cols {
+                            ForEach(0..<(cols - row.count), id: \.self) { _ in
+                                Color.clear.frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func tileCard(item: VisualItem, index: Int) -> some View {
+        let isHovered = hoveredID == item.id
+        let radius: CGFloat = compact ? 9 : 12
+        return ZStack(alignment: .topTrailing) {
+            VisualItemTileBody(item: item, compact: compact)
+                .frame(maxWidth: .infinity)
+                .frame(height: compact ? 54 : 78)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(Color.white.opacity(isHovered ? 0.28 : 0.12), lineWidth: 0.6)
+                )
+
+            if item.pinned == true && !isHovered {
+                Circle()
+                    .fill(MagnetiteColor.warning)
+                    .frame(width: 5, height: 5)
+                    .padding(6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+
+            if !compact && isHovered {
+                HStack(spacing: 4) {
+                    if let pinActionId {
+                        miniCircleBtn(
+                            icon: item.pinned == true ? "pin.fill" : "pin",
+                            tint: item.pinned == true ? MagnetiteColor.warning : .white
+                        ) { onAction(pinActionId, #"{"index":\#(index)}"#) }
+                    }
+                    if let removeActionId {
+                        miniCircleBtn(icon: "xmark", tint: .white) {
+                            onAction(removeActionId, #"{"index":\#(index)}"#)
+                        }
+                    }
+                }
+                .padding(5)
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .onHover { hovering in
+            hoveredID = hovering ? item.id : (hoveredID == item.id ? nil : hoveredID)
+        }
+        .onTapGesture {
+            if let actionId { onAction(actionId, #"{"index":\#(index)}"#) }
+        }
+        .onDrag {
+            if let path = item.path, !path.isEmpty {
+                return NSItemProvider(object: URL(fileURLWithPath: path) as NSURL)
+            }
+            return NSItemProvider(object: item.title as NSString)
+        }
+    }
+
+    private func miniCircleBtn(icon: String, tint: Color, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            Image(systemName: icon)
+                .font(.system(size: 8.5, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 18, height: 18)
+                .background(Color.black.opacity(0.72), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+    }
+}
+
+/// V4: Stacked Visual Deck (Overview & Expanded).
+struct NotchVisualDeckView: View {
+    let items: [VisualItem]
+    let activeIndex: Int
+    let compact: Bool
+    let actionId: String?
+    let stepActionId: String?
+    let pinActionId: String?
+    let removeActionId: String?
+    let emptyTitle: String
+    let emptySubtitle: String
+    let onAction: (String, String?) -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        if items.isEmpty {
+            VisualEmptyWell(title: emptyTitle, subtitle: emptySubtitle, compact: compact)
+        } else {
+            let idx = max(0, min(items.count - 1, activeIndex))
+            let item = items[idx]
+            VStack(spacing: compact ? 0 : 8) {
+                ZStack(alignment: .top) {
+                    if items.count > 2 {
+                        RoundedRectangle(cornerRadius: compact ? 8 : 11, style: .continuous)
+                            .fill(Color.white.opacity(0.05))
+                            .padding(.horizontal, compact ? 12 : 22)
+                            .frame(height: compact ? 14 : 18)
+                    }
+                    if items.count > 1 {
+                        RoundedRectangle(cornerRadius: compact ? 9 : 12, style: .continuous)
+                            .fill(Color.white.opacity(0.08))
+                            .padding(.horizontal, compact ? 6 : 11)
+                            .padding(.top, compact ? 4 : 5)
+                            .frame(height: compact ? 18 : 22)
+                    }
+                    deckFrontCard(item: item, index: idx)
+                        .padding(.top, items.count > 1 ? (compact ? 9 : 11) : 0)
+                }
+
+                if !compact {
+                    HStack {
+                        stepButton(icon: "chevron.left", delta: -1)
+                        Spacer()
+                        Text("\(idx + 1) of \(items.count)")
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(MagnetiteColor.textMuted)
+                        Spacer()
+                        stepButton(icon: "chevron.right", delta: 1)
+                    }
+                }
+            }
+        }
+    }
+
+    private func deckFrontCard(item: VisualItem, index: Int) -> some View {
+        let radius: CGFloat = compact ? 11 : 14
+        return ZStack(alignment: .topTrailing) {
+            VisualItemTileBody(item: item, compact: compact)
+                .frame(maxWidth: .infinity)
+                .frame(height: compact ? 104 : 136)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(Color.white.opacity(isHovered ? 0.30 : 0.16), lineWidth: 0.75)
+                )
+
+            if !compact && isHovered {
+                HStack(spacing: 4) {
+                    if let pinActionId {
+                        deckBtn(
+                            icon: item.pinned == true ? "pin.fill" : "pin",
+                            tint: item.pinned == true ? MagnetiteColor.warning : .white
+                        ) { onAction(pinActionId, #"{"index":\#(index)}"#) }
+                    }
+                    if let removeActionId {
+                        deckBtn(icon: "xmark", tint: .white) {
+                            onAction(removeActionId, #"{"index":\#(index)}"#)
+                        }
+                    }
+                }
+                .padding(7)
+            }
+        }
+        .onHover { isHovered = $0 }
+        .onTapGesture {
+            if let actionId { onAction(actionId, #"{"index":\#(index)}"#) }
+        }
+        .onDrag {
+            if let path = item.path, !path.isEmpty {
+                return NSItemProvider(object: URL(fileURLWithPath: path) as NSURL)
+            }
+            return NSItemProvider(object: item.title as NSString)
+        }
+    }
+
+    private func stepButton(icon: String, delta: Int) -> some View {
+        Button {
+            if let stepActionId { onAction(stepActionId, #"{"delta":\#(delta)}"#) }
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(MagnetiteColor.textSecondary)
+                .frame(width: 24, height: 24)
+                .background(Color.white.opacity(0.06), in: Circle())
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.86))
+        .focusEffectDisabled()
+    }
+
+    private func deckBtn(icon: String, tint: Color, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            Image(systemName: icon)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 20, height: 20)
+                .background(Color.black.opacity(0.72), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+    }
+}
+
+private struct VisualEmptyWell: View {
+    let title: String
+    let subtitle: String
+    let compact: Bool
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Image(systemName: "tray.and.arrow.down")
+                .font(.system(size: compact ? 16 : 18, weight: .regular))
+                .foregroundStyle(MagnetiteColor.textSecondary)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: compact ? 11 : 12, weight: .semibold))
+                .foregroundStyle(MagnetiteColor.textPrimary)
+            Text(subtitle)
+                .font(.system(size: compact ? 9.5 : 10.5))
+                .foregroundStyle(MagnetiteColor.textMuted)
+        }
+        .accessibilityElement(children: .combine)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 8)
+        .padding(.vertical, compact ? 14 : 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                .foregroundStyle(Color.white.opacity(0.20))
+        )
+    }
+}
+
+private extension Color {
+    init?(hex: String) {
+        let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "")
+        guard cleaned.count == 6, let val = UInt64(cleaned, radix: 16) else { return nil }
+        self.init(
+            red: Double((val >> 16) & 0xFF) / 255.0,
+            green: Double((val >> 8) & 0xFF) / 255.0,
+            blue: Double(val & 0xFF) / 255.0
+        )
+    }
+}

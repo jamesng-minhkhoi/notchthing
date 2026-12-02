@@ -203,4 +203,25 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         emptyTitle: String?,
         emptySubtitle: String?
     )
+    case mosaic(
+        items: [VisualItem],
+        columns: Int?,
+        compact: Bool?,
+        actionId: String?,
+        pinActionId: String?,
+        removeActionId: String?,
+        emptyTitle: String?,
+        emptySubtitle: String?
+    )
+    case deck(
+        items: [VisualItem],
+        activeIndex: Int,
+        compact: Bool?,
+        actionId: String?,
+        stepActionId: String?,
+        pinActionId: String?,
+        removeActionId: String?,
+        emptyTitle: String?,
+        emptySubtitle: String?
+    )
 }

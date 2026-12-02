@@ -288,6 +288,33 @@ public struct NotchNodeRenderer: View {
                 emptySubtitle: emptySubtitle ?? "Drag out anywhere",
                 onAction: onAction
             )
+
+        case let .mosaic(items, columns, compact, actionId, pinActionId, removeActionId, emptyTitle, emptySubtitle):
+            NotchVisualMosaicView(
+                items: items,
+                columns: columns ?? 2,
+                compact: compact ?? false,
+                actionId: actionId,
+                pinActionId: pinActionId,
+                removeActionId: removeActionId,
+                emptyTitle: emptyTitle ?? "Drop files or press ⌘C",
+                emptySubtitle: emptySubtitle ?? "Screenshots, PDFs, links & colors",
+                onAction: onAction
+            )
+
+        case let .deck(items, activeIndex, compact, actionId, stepActionId, pinActionId, removeActionId, emptyTitle, emptySubtitle):
+            NotchVisualDeckView(
+                items: items,
+                activeIndex: activeIndex,
+                compact: compact ?? false,
+                actionId: actionId,
+                stepActionId: stepActionId,
+                pinActionId: pinActionId,
+                removeActionId: removeActionId,
+                emptyTitle: emptyTitle ?? "Drop files or press ⌘C",
+                emptySubtitle: emptySubtitle ?? "Screenshots, PDFs, links & colors",
+                onAction: onAction
+            )
         }
     }
 

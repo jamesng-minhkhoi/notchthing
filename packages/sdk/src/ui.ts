@@ -228,4 +228,35 @@ export const ui = {
   ): NotchNode {
     return { type: "file_tiles", files, ...opts };
   },
+
+  mosaic(
+    items: import("./types.js").VisualItem[],
+    opts?: {
+      columns?: number;
+      compact?: boolean;
+      actionId?: string;
+      pinActionId?: string;
+      removeActionId?: string;
+      emptyTitle?: string;
+      emptySubtitle?: string;
+    }
+  ): NotchNode {
+    return { type: "mosaic", items, ...opts };
+  },
+
+  deck(
+    items: import("./types.js").VisualItem[],
+    activeIndex: number,
+    opts?: {
+      compact?: boolean;
+      actionId?: string;
+      stepActionId?: string;
+      pinActionId?: string;
+      removeActionId?: string;
+      emptyTitle?: string;
+      emptySubtitle?: string;
+    }
+  ): NotchNode {
+    return { type: "deck", items, activeIndex, ...opts };
+  },
 };

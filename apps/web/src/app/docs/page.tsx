@@ -261,6 +261,8 @@ export default function DocsPage() {
                     ["ui.heatmap(cells, { rows, color, cellSize, cellLabels })", "Column-major activity heatmap & 7-day strip with hover date tooltips"],
                     ["ui.pager(count, activeIndex, { dotColors, actionId })", "Color-coded capsule page indicator with tap-to-jump"],
                     ["ui.fileTiles(files, { removeActionId, clearActionId })", "Native macOS drag-out file thumbnail shelf (NSItemProvider)"],
+                    ["ui.mosaic(items, { columns, compact }) / ui.deck(items, idx)", "Visual-first 2×2 Mosaic & Stacked Deck with thumbnails, swatches, and drag-out"],
+                    ["ctx.files.{ open, quickLook, share }", "Native macOS Quick Look (QLPreviewPanel) & AirDrop/Share (requires 'files')"],
                     ["ctx.notes.{ list, create, open, delete }", "Two-way macOS Apple Notes sync (requires 'notes' permission)"],
                   ].map(([fn, desc]) => (
                     <tr key={fn}>

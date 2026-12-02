@@ -530,12 +530,25 @@ struct PluginRuntimeTests {
         }
 
         // Pin first clip (#30D158), then clear_all -> only pinned remains
-        host.dispatchAction(pluginId: manifest.id, actionId: "pin_clip", payloadJSON: #"{"index":0}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "pin_item", payloadJSON: #"{"index":0}"#)
         host.dispatchAction(pluginId: manifest.id, actionId: "clear_all")
         if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
             #expect(val == "1 items")
         } else {
             Issue.record("Expected pinned clip to survive clear_all")
+        }
+
+        // Capture pasteboard image -> renders ui.mosaic in card
+        _ = host.broadcastSystemEvent(
+            name: "clipboard:change",
+            payloadJSON: #"{"kind":"image","path":"/tmp/mock-shot.png"}"#,
+            requiring: .clipboard
+        )
+        if case let .mosaic(items, _, _, _, _, _, _, _) = host.renderCard(pluginId: manifest.id) {
+            #expect(items.count == 2)
+            #expect(items.contains(where: { $0.kind == "image" }))
+        } else {
+            Issue.record("Expected ui.mosaic in Pocket renderCard")
         }
     }
 }

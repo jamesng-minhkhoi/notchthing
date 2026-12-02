@@ -1,57 +1,89 @@
-function classifyClip(raw) {
+function classifyText(raw) {
   var t = String(raw || "").trim();
-  if (/^https?:\/\//i.test(t)) return { kind: "url", sub: "URL" };
-  if (/^#[0-9a-f]{3,8}$/i.test(t)) return { kind: "color", sub: "Color" };
-  return { kind: "text", sub: "Text" };
+  if (/^#[0-9a-f]{6}$/i.test(t)) return { kind: "color", title: t, subtitle: "Color" };
+  if (/^https?:\/\/\S+$/i.test(t)) {
+    var host = t.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0];
+    var rest = t.replace(/^https?:\/\/[^/]+/i, "") || "/";
+    return { kind: "url", title: rest === "/" ? host : rest, subtitle: host, raw: t };
+  }
+  if (/[{};=>]|^(git|npm|swift|node|cd|ls|cat|grep)\s/.test(t)) {
+    return { kind: "code", title: t, subtitle: "Code" };
+  }
+  return { kind: "text", title: t, subtitle: "Text" };
 }
 
-function addClip(ctx, rawText) {
-  var text = String(rawText || "").trim();
-  if (!text) return;
-  var clips = (ctx.state.clips || []).slice();
-  if (clips.length && clips[0].text === text) return;
-  clips = clips.filter(function (c) { return c.text !== text; });
-  var info = classifyClip(text);
-  clips.unshift({
-    id: "c-" + Date.now(),
-    kind: info.kind,
-    sub: info.sub,
-    text: text,
-    pinned: false
+function classifyFile(path, name) {
+  var n = name || (path ? path.split("/").pop() : "Untitled") || "Untitled";
+  var ext = n.split(".").pop().toLowerCase();
+  if (["png", "jpg", "jpeg", "webp", "heic", "gif"].indexOf(ext) !== -1) {
+    return { kind: "image", title: n, path: path };
+  }
+  if (ext === "pdf") {
+    return { kind: "pdf", title: n, path: path };
+  }
+  return { kind: "file", title: n, path: path };
+}
+
+function pushItem(ctx, item) {
+  var items = (ctx.state.items || []).slice();
+  items = items.filter(function (x) {
+    if (item.path && x.path) return x.path !== item.path;
+    return (x.raw || x.title) !== (item.raw || item.title);
   });
-  var pinned = clips.filter(function (c) { return c.pinned; });
-  var unpinned = clips.filter(function (c) { return !c.pinned; }).slice(0, Math.max(0, 15 - pinned.length));
+  items.unshift(item);
+  var pinned = items.filter(function (x) { return x.pinned; });
+  var unpinned = items.filter(function (x) { return !x.pinned; }).slice(0, Math.max(0, 20 - pinned.length));
   var next = pinned.concat(unpinned);
-  ctx.storage.set("clips", next);
-  ctx.setState({ clips: next });
+  ctx.storage.set("items", next);
+  ctx.setState({ items: next, deckIndex: 0, previewId: "", copiedId: "" });
 }
 
-function iconForClip(c) {
-  if (c.kind === "url") return "link";
-  if (c.kind === "color") return "paintpalette";
-  return "text.alignleft";
+var itemSeq = 0;
+function nextId(prefix) {
+  return prefix + "-" + Date.now() + "-" + (++itemSeq);
+}
+
+function visualItemsWithFlags(items, copiedId) {
+  return items.map(function (it) {
+    return Object.assign({}, it, { copied: Boolean(copiedId && it.id === copiedId) });
+  });
+}
+
+function filteredItems(s) {
+  var items = s.items || [];
+  var q = String(s.query || "").trim().toLowerCase();
+  if (!q) return items;
+  return items.filter(function (it) {
+    return (it.title || "").toLowerCase().indexOf(q) !== -1
+      || (it.subtitle || "").toLowerCase().indexOf(q) !== -1;
+  });
 }
 
 definePlugin({
   initialState: {
-    tab: "shelf",
-    files: [],
-    clips: [],
-    copiedId: ""
+    items: [],
+    layout: "mosaic",
+    deckIndex: 0,
+    previewId: "",
+    copiedId: "",
+    searching: false,
+    query: ""
   },
 
   onMount: function (ctx) {
-    var savedClips = ctx.storage.get("clips");
-    if (Array.isArray(savedClips)) {
-      ctx.setState({ clips: savedClips });
-    }
+    var saved = ctx.storage.get("items");
+    var prefLayout = (ctx.preferences && ctx.preferences.layout) || "mosaic";
+    ctx.setState({
+      items: Array.isArray(saved) ? saved : [],
+      layout: prefLayout
+    });
   },
 
   renderCollapsed: function (s) {
-    var fLen = (s.files || []).length;
-    var cLen = (s.clips || []).length;
-    if (fLen === 0 && cLen === 0) return null;
-    var label = cLen === 0 ? fLen + " files" : (fLen + cLen) + " items";
+    var items = s.items || [];
+    if (!items.length) return null;
+    var filesOnly = items.every(function (x) { return Boolean(x.path); });
+    var label = filesOnly ? items.length + " files" : items.length + " items";
     return {
       left: ui.icon("tray.and.arrow.down.fill", { color: "blue", size: 12 }),
       right: ui.text(label, { size: "xs", mono: true, color: "blue" }),
@@ -60,158 +92,210 @@ definePlugin({
     };
   },
 
-  renderCard: function (s) {
-    var files = s.files || [];
-    var clips = s.clips || [];
-    if (!files.length && !clips.length) {
-      return ui.fileTiles([], {
-        removeActionId: "remove_file",
-        clearActionId: "clear_all",
-        emptyTitle: "Drop files here",
-        emptySubtitle: "Drag out anywhere"
+  renderCard: function (s, ctx) {
+    var layout = (ctx && ctx.preferences && ctx.preferences.layout) || s.layout || "mosaic";
+    var items = visualItemsWithFlags(s.items || [], s.copiedId);
+    if (layout === "deck") {
+      return ui.deck(items, s.deckIndex || 0, {
+        compact: true,
+        actionId: "activate_item",
+        emptyTitle: "Drop files or press ⌘C",
+        emptySubtitle: "Screenshots, PDFs, links & colors"
       });
     }
-    var rows = [];
-    if (files.length) {
-      rows.push(
-        ui.hstack({ align: "center", spacing: 6 }, files.slice(0, 2).map(function (f) {
-          return ui.hstack({ align: "center", spacing: 4 }, [
-            ui.icon("doc.fill", { color: "blue", size: 11 }),
-            ui.text(f.name, { size: "xs", color: "primary", lines: 1 })
-          ]);
-        }))
-      );
-    }
-    if (clips.length) {
-      rows.push(ui.text(clips[0].text, { size: "xs", color: "muted", lines: 2 }));
-    }
-    return ui.vstack({ align: "leading", spacing: 8 }, rows);
+    return ui.mosaic(items, {
+      columns: 2,
+      compact: true,
+      actionId: "activate_item",
+      emptyTitle: "Drop files or press ⌘C",
+      emptySubtitle: "Screenshots, PDFs, links & colors"
+    });
   },
 
-  renderExpanded: function (s) {
-    var files = s.files || [];
-    var clips = s.clips || [];
-    var tab = s.tab || "shelf";
+  renderExpanded: function (s, ctx) {
+    var items = s.items || [];
+    var layout = (ctx && ctx.preferences && ctx.preferences.layout) || s.layout || "mosaic";
+
+    if (s.previewId) {
+      var target = items.find(function (x) { return x.id === s.previewId; });
+      if (target && target.path) {
+        return ui.vstack({ align: "leading", spacing: 10 }, [
+          ui.hstack({ align: "center", spacing: 8 }, [
+            ui.button({ label: "Back", icon: "chevron.left", style: "ghost", actionId: "close_preview" }),
+            ui.text(target.title, { size: "sm", weight: "semibold", color: "primary", lines: 1 }),
+            ui.spacer()
+          ]),
+          ui.deck([target], 0, { compact: false }),
+          ui.hstack({ align: "center", spacing: 8 }, [
+            ui.button({ label: "Quick Look", style: "primary", actionId: "quick_look", payload: { path: target.path } }),
+            ui.button({ label: "Share", icon: "square.and.arrow.up", style: "subtle", actionId: "share_file", payload: { path: target.path } }),
+            ui.button({ label: "Copy Path", style: "subtle", actionId: "copy_path", payload: { path: target.path } })
+          ])
+        ]);
+      }
+    }
 
     var header = ui.hstack({ align: "center", spacing: 8 }, [
-      ui.segmented([
-        { label: "Shelf · " + files.length, actionId: "tab_shelf", active: tab === "shelf" },
-        { label: "Clipboard · " + clips.length, actionId: "tab_clips", active: tab === "clips" }
-      ]),
+      ui.text("Pocket", { size: "md", weight: "semibold", color: "primary" }),
+      ui.text(String(items.length), { size: "xs", mono: true, color: "muted" }),
       ui.spacer(),
+      items.length > 4
+        ? ui.button({ icon: s.searching ? "xmark" : "magnifyingglass", style: "icon_halo", active: Boolean(s.searching), a11yLabel: "Search Pocket", actionId: "toggle_search" })
+        : ui.spacer(0),
       ui.button({ label: "Clear", style: "ghost", actionId: "clear_all" })
     ]);
 
-    if (tab === "shelf") {
-      return ui.vstack({ align: "leading", spacing: 10 }, [
-        header,
-        ui.fileTiles(files, {
-          removeActionId: "remove_file",
-          clearActionId: "clear_all",
-          emptyTitle: "Drop files here",
-          emptySubtitle: "Drag out anywhere"
-        })
-      ]);
+    var rows = [header];
+    if (s.searching) {
+      rows.push(ui.input({ placeholder: "Filter Pocket...", value: s.query || "", actionId: "query_change" }));
     }
 
-    if (!clips.length) {
-      return ui.vstack({ align: "leading", spacing: 10 }, [
-        header,
-        ui.text("Copy any text, link, or color (⌘C) to capture it here.", { size: "xs", color: "muted" })
-      ]);
+    var visible = visualItemsWithFlags(filteredItems(s), s.copiedId);
+    if (layout === "deck") {
+      rows.push(ui.deck(visible, s.deckIndex || 0, {
+        compact: false,
+        actionId: "activate_item",
+        stepActionId: "step_deck",
+        pinActionId: "pin_item",
+        removeActionId: "remove_file",
+        emptyTitle: "Drop files or press ⌘C",
+        emptySubtitle: "Screenshots, PDFs, links & colors"
+      }));
+    } else {
+      rows.push(ui.mosaic(visible, {
+        columns: 2,
+        compact: false,
+        actionId: "activate_item",
+        pinActionId: "pin_item",
+        removeActionId: "remove_file",
+        emptyTitle: "Drop files or press ⌘C",
+        emptySubtitle: "Screenshots, PDFs, links & colors"
+      }));
     }
-
-    var clipRows = clips.slice(0, 5).map(function (c, i) {
-      var isCopied = s.copiedId === c.id;
-      return ui.hstack({ align: "center", spacing: 8 }, [
-        ui.icon(iconForClip(c), { color: c.kind === "color" ? "green" : "secondary", size: 22, tiled: true }),
-        ui.vstack({ align: "leading", spacing: 1 }, [
-          ui.text(c.text, { size: "xs", weight: "medium", color: "primary", lines: 1 }),
-          ui.text(isCopied ? "Copied" : c.sub, { size: "xs", color: isCopied ? "green" : "muted", lines: 1 })
-        ]),
-        ui.spacer(),
-        ui.button({
-          icon: "doc.on.doc",
-          style: "icon_halo",
-          a11yLabel: "Copy to clipboard",
-          actionId: "copy_clip",
-          payload: { index: i }
-        }),
-        ui.button({
-          icon: c.pinned ? "pin.fill" : "pin",
-          style: "icon_halo",
-          active: Boolean(c.pinned),
-          a11yLabel: c.pinned ? "Unpin clip" : "Pin clip",
-          actionId: "pin_clip",
-          payload: { index: i }
-        }),
-        ui.button({
-          icon: "xmark",
-          style: "icon_halo",
-          a11yLabel: "Remove clip",
-          actionId: "remove_clip",
-          payload: { index: i }
-        })
-      ]);
-    });
-
-    return ui.vstack({ align: "leading", spacing: 8 }, [header].concat(clipRows));
+    return ui.vstack({ align: "leading", spacing: 10 }, rows);
   },
 
   onEvent: function (name, payload, ctx) {
-    if (name === "clipboard:change" && payload && payload.text) {
-      addClip(ctx, payload.text);
+    if (name !== "clipboard:change" || !payload) return;
+    if (payload.kind === "image" && payload.path) {
+      var d = new Date();
+      var hh = d.getHours();
+      var mm = d.getMinutes();
+      var stamp = (hh < 10 ? "0" + hh : hh) + ":" + (mm < 10 ? "0" + mm : mm);
+      pushItem(ctx, {
+        id: nextId("img"),
+        kind: "image",
+        title: "Screenshot " + stamp,
+        path: payload.path,
+        pinned: false
+      });
+      return;
+    }
+    if (payload.text) {
+      var info = classifyText(payload.text);
+      pushItem(ctx, {
+        id: nextId("txt"),
+        kind: info.kind,
+        title: info.title,
+        subtitle: info.subtitle,
+        raw: info.raw || info.title,
+        pinned: false
+      });
     }
   },
 
   onDrop: function (p, ctx) {
-    if (p && p.kind === "drop:text" && p.value) {
-      addClip(ctx, p.value);
-      ctx.setState({ tab: "clips" });
+    if (!p) return;
+    if (p.kind === "drop:text" || p.kind === "drop:url") {
+      var info = classifyText(p.value);
+      pushItem(ctx, {
+        id: nextId("drp"),
+        kind: info.kind,
+        title: info.title,
+        subtitle: info.subtitle,
+        raw: info.raw || info.title,
+        pinned: false
+      });
       return;
     }
-    var n = (p && p.fileName) || (p && p.value ? p.value.split("/").pop() : "Untitled") || "Untitled";
-    var next = [{ name: n, path: p.value }].concat(ctx.state.files || []).slice(0, 12);
-    ctx.setState({ files: next, tab: "shelf" });
+    var fileItem = classifyFile(p.value, p.fileName);
+    pushItem(ctx, {
+      id: nextId("file"),
+      kind: fileItem.kind,
+      title: fileItem.title,
+      path: fileItem.path,
+      pinned: false
+    });
   },
 
   onAction: function (id, p, ctx) {
-    if (id === "tab_shelf") { ctx.setState({ tab: "shelf" }); return; }
-    if (id === "tab_clips") { ctx.setState({ tab: "clips" }); return; }
+    var visible = filteredItems(ctx.state);
+    var items = (ctx.state.items || []).slice();
+
+    if (id === "preferences_changed") {
+      ctx.setState({ layout: (ctx.preferences && ctx.preferences.layout) || "mosaic" });
+      return;
+    }
+    if (id === "toggle_search") {
+      ctx.setState({ searching: !ctx.state.searching, query: "" });
+      return;
+    }
+    if (id === "query_change" && p && typeof p.value === "string") {
+      ctx.setState({ query: p.value });
+      return;
+    }
+    if (id === "step_deck" && p && typeof p.delta === "number" && visible.length) {
+      var nextIdx = ((ctx.state.deckIndex || 0) + p.delta + visible.length) % visible.length;
+      ctx.setState({ deckIndex: nextIdx });
+      return;
+    }
+    if (id === "close_preview") {
+      ctx.setState({ previewId: "" });
+      return;
+    }
+    if (id === "quick_look" && p && p.path) {
+      ctx.files.quickLook(p.path);
+      return;
+    }
+    if (id === "share_file" && p && p.path) {
+      ctx.files.share(p.path);
+      return;
+    }
+    if (id === "copy_path" && p && p.path) {
+      ctx.clipboard.writeText(p.path);
+      ctx.setState({ previewId: "" });
+      return;
+    }
+    if (id === "activate_item" && p && typeof p.index === "number" && visible[p.index]) {
+      var target = visible[p.index];
+      if (target.path) {
+        ctx.setState({ previewId: target.id });
+      } else {
+        ctx.clipboard.writeText(target.raw || target.title);
+        ctx.setState({ copiedId: target.id });
+      }
+      return;
+    }
+    if (id === "pin_item" && p && typeof p.index === "number" && visible[p.index]) {
+      var pid = visible[p.index].id;
+      var updated = items.map(function (it) {
+        return it.id === pid ? Object.assign({}, it, { pinned: !it.pinned }) : it;
+      });
+      ctx.storage.set("items", updated);
+      ctx.setState({ items: updated });
+      return;
+    }
+    if (id === "remove_file" && p && typeof p.index === "number" && visible[p.index]) {
+      var rid = visible[p.index].id;
+      var rem = items.filter(function (it) { return it.id !== rid; });
+      ctx.storage.set("items", rem);
+      ctx.setState({ items: rem, deckIndex: 0, previewId: "" });
+      return;
+    }
     if (id === "clear_all") {
-      var pinned = (ctx.state.clips || []).filter(function (c) { return c.pinned; });
-      ctx.storage.set("clips", pinned);
-      ctx.setState({ files: [], clips: pinned, copiedId: "" });
-      return;
-    }
-    if (id === "remove_file" && p && typeof p.index === "number") {
-      var fs = (ctx.state.files || []).slice();
-      fs.splice(p.index, 1);
-      ctx.setState({ files: fs });
-      return;
-    }
-    if (id === "copy_clip" && p && typeof p.index === "number") {
-      var item = (ctx.state.clips || [])[p.index];
-      if (item) {
-        ctx.clipboard.writeText(item.text);
-        ctx.setState({ copiedId: item.id });
-      }
-      return;
-    }
-    if (id === "pin_clip" && p && typeof p.index === "number") {
-      var cs = (ctx.state.clips || []).slice();
-      if (cs[p.index]) {
-        cs[p.index] = Object.assign({}, cs[p.index], { pinned: !cs[p.index].pinned });
-        ctx.storage.set("clips", cs);
-        ctx.setState({ clips: cs });
-      }
-      return;
-    }
-    if (id === "remove_clip" && p && typeof p.index === "number") {
-      var next = (ctx.state.clips || []).slice();
-      next.splice(p.index, 1);
-      ctx.storage.set("clips", next);
-      ctx.setState({ clips: next });
+      var pinned = items.filter(function (it) { return it.pinned; });
+      ctx.storage.set("items", pinned);
+      ctx.setState({ items: pinned, deckIndex: 0, previewId: "", copiedId: "" });
     }
   }
 });

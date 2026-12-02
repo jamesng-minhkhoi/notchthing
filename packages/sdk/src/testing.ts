@@ -98,6 +98,11 @@ export function createTestPlugin<S extends Record<string, unknown>>(
       async open() { return { ok: true }; },
       async delete() { return { ok: true }; },
     },
+    files: {
+      open() { return true; },
+      quickLook() { return true; },
+      share() { return true; },
+    },
     log(message: string) {
       logs.push(String(message));
     },

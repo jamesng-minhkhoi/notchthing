@@ -19,6 +19,7 @@ extension NotchNode {
         case cells, cellLabels, rows, cellSize, todayIndex
         case files, removeActionId, clearActionId, emptyTitle, emptySubtitle
         case count, activeIndex, dotColors
+        case items, compact, pinActionId, stepActionId
     }
 
     public init(from decoder: Decoder) throws {
@@ -155,6 +156,29 @@ extension NotchNode {
                 files: try c.decodeIfPresent([FileTileItem].self, forKey: .files) ?? [],
                 removeActionId: try c.decodeIfPresent(String.self, forKey: .removeActionId),
                 clearActionId: try c.decodeIfPresent(String.self, forKey: .clearActionId),
+                emptyTitle: try c.decodeIfPresent(String.self, forKey: .emptyTitle),
+                emptySubtitle: try c.decodeIfPresent(String.self, forKey: .emptySubtitle)
+            )
+        case "mosaic":
+            self = .mosaic(
+                items: try c.decodeIfPresent([VisualItem].self, forKey: .items) ?? [],
+                columns: try c.decodeIfPresent(Int.self, forKey: .columns),
+                compact: try c.decodeIfPresent(Bool.self, forKey: .compact),
+                actionId: try c.decodeIfPresent(String.self, forKey: .actionId),
+                pinActionId: try c.decodeIfPresent(String.self, forKey: .pinActionId),
+                removeActionId: try c.decodeIfPresent(String.self, forKey: .removeActionId),
+                emptyTitle: try c.decodeIfPresent(String.self, forKey: .emptyTitle),
+                emptySubtitle: try c.decodeIfPresent(String.self, forKey: .emptySubtitle)
+            )
+        case "deck":
+            self = .deck(
+                items: try c.decodeIfPresent([VisualItem].self, forKey: .items) ?? [],
+                activeIndex: try c.decodeIfPresent(Int.self, forKey: .activeIndex) ?? 0,
+                compact: try c.decodeIfPresent(Bool.self, forKey: .compact),
+                actionId: try c.decodeIfPresent(String.self, forKey: .actionId),
+                stepActionId: try c.decodeIfPresent(String.self, forKey: .stepActionId),
+                pinActionId: try c.decodeIfPresent(String.self, forKey: .pinActionId),
+                removeActionId: try c.decodeIfPresent(String.self, forKey: .removeActionId),
                 emptyTitle: try c.decodeIfPresent(String.self, forKey: .emptyTitle),
                 emptySubtitle: try c.decodeIfPresent(String.self, forKey: .emptySubtitle)
             )
@@ -310,6 +334,27 @@ extension NotchNode {
             try c.encode(files, forKey: .files)
             try c.encodeIfPresent(removeActionId, forKey: .removeActionId)
             try c.encodeIfPresent(clearActionId, forKey: .clearActionId)
+            try c.encodeIfPresent(emptyTitle, forKey: .emptyTitle)
+            try c.encodeIfPresent(emptySubtitle, forKey: .emptySubtitle)
+        case let .mosaic(items, columns, compact, actionId, pinActionId, removeActionId, emptyTitle, emptySubtitle):
+            try c.encode("mosaic", forKey: .type)
+            try c.encode(items, forKey: .items)
+            try c.encodeIfPresent(columns, forKey: .columns)
+            try c.encodeIfPresent(compact, forKey: .compact)
+            try c.encodeIfPresent(actionId, forKey: .actionId)
+            try c.encodeIfPresent(pinActionId, forKey: .pinActionId)
+            try c.encodeIfPresent(removeActionId, forKey: .removeActionId)
+            try c.encodeIfPresent(emptyTitle, forKey: .emptyTitle)
+            try c.encodeIfPresent(emptySubtitle, forKey: .emptySubtitle)
+        case let .deck(items, activeIndex, compact, actionId, stepActionId, pinActionId, removeActionId, emptyTitle, emptySubtitle):
+            try c.encode("deck", forKey: .type)
+            try c.encode(items, forKey: .items)
+            try c.encode(activeIndex, forKey: .activeIndex)
+            try c.encodeIfPresent(compact, forKey: .compact)
+            try c.encodeIfPresent(actionId, forKey: .actionId)
+            try c.encodeIfPresent(stepActionId, forKey: .stepActionId)
+            try c.encodeIfPresent(pinActionId, forKey: .pinActionId)
+            try c.encodeIfPresent(removeActionId, forKey: .removeActionId)
             try c.encodeIfPresent(emptyTitle, forKey: .emptyTitle)
             try c.encodeIfPresent(emptySubtitle, forKey: .emptySubtitle)
         }

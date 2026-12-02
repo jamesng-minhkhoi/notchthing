@@ -3,14 +3,24 @@
   "name": "Pocket",
   "shortName": "Pocket",
   "icon": "tray.and.arrow.down",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minHostVersion": "2.4.0",
   "author": "notchthing",
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",
-  "description": "Sleek drag-in/drag-out file shelf and auto-captured clipboard history in your notch.",
+  "description": "Unified drag-and-drop & clipboard pocket with 2x2 Visual Mosaic, Stacked Deck, Quick Look, and AirDrop.",
   "entry": "plugin.js",
   "permissions": ["files", "clipboard"],
-  "dropTypes": ["drop:file", "drop:image", "drop:text"],
+  "dropTypes": ["drop:file", "drop:image", "drop:text", "drop:url"],
+  "preferences": [
+    {
+      "key": "layout",
+      "title": "Pocket Layout",
+      "description": "Choose 2x2 Visual Mosaic or Stacked Visual Deck",
+      "type": "select",
+      "defaultValue": "mosaic",
+      "options": ["mosaic", "deck"]
+    }
+  ],
   "collapsed": {
     "supportsLeftSlot": true,
     "supportsRightSlot": true,

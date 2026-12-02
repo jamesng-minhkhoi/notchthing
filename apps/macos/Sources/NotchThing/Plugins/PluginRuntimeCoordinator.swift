@@ -147,21 +147,48 @@ public final class PluginRuntimeCoordinator {
                 if pb.changeCount != self.lastPasteboardChangeCount {
                     self.lastPasteboardChangeCount = pb.changeCount
                     let types = Set((pb.types ?? []).map(\.rawValue))
-                    if types.isDisjoint(with: ignoredTypes),
-                       let text = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
-                       !text.isEmpty,
-                       text.count <= 4000,
-                       let data = try? JSONEncoder().encode(["text": text]),
-                       let json = String(data: data, encoding: .utf8) {
-                        _ = self.host.broadcastSystemEvent(
-                            name: "clipboard:change",
-                            payloadJSON: json,
-                            requiring: .clipboard
-                        )
+                    if types.isDisjoint(with: ignoredTypes) {
+                        if let text = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                           !text.isEmpty,
+                           text.count <= 4000,
+                           let data = try? JSONEncoder().encode(["kind": "text", "text": text]),
+                           let json = String(data: data, encoding: .utf8) {
+                            _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
+                        } else if let imgPath = self.savePasteboardImageIfPresent(pb),
+                                  let data = try? JSONEncoder().encode(["kind": "image", "path": imgPath, "name": "Screenshot"]),
+                                  let json = String(data: data, encoding: .utf8) {
+                            _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
+                        }
                     }
                 }
                 try? await Task.sleep(for: .milliseconds(1200))
             }
+        }
+    }
+
+    private func savePasteboardImageIfPresent(_ pb: NSPasteboard) -> String? {
+        guard let image = NSImage(pasteboard: pb),
+              let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else {
+            return nil
+        }
+        let cacheDir = pluginsDirectory.deletingLastPathComponent().appendingPathComponent("ClipboardImages")
+        try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        let url = cacheDir.appendingPathComponent("clip-\(Int(Date().timeIntervalSince1970 * 1000)).png")
+        do {
+            try png.write(to: url, options: .atomic)
+            if let existing = try? FileManager.default.contentsOfDirectory(
+                at: cacheDir,
+                includingPropertiesForKeys: [.creationDateKey],
+                options: [.skipsHiddenFiles]
+            ), existing.count > 20 {
+                let sorted = existing.sorted { $0.lastPathComponent < $1.lastPathComponent }
+                for old in sorted.prefix(existing.count - 20) { try? FileManager.default.removeItem(at: old) }
+            }
+            return url.path
+        } catch {
+            return nil
         }
     }
 

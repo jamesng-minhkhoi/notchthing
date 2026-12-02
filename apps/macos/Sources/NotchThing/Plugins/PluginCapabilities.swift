@@ -221,6 +221,43 @@ public struct ConsoleCapabilityProvider: PluginCapabilityProvider {
     }
 }
 
+public struct FilesCapabilityProvider: PluginCapabilityProvider {
+    public init() {}
+
+    public func install(
+        into context: JSContext,
+        manifest: PluginManifest,
+        permissionStore: PluginPermissionStore,
+        storageStore: PluginStorageStore,
+        onLog: @escaping (PluginLogEntry) -> Void
+    ) {
+        let pluginId = manifest.id
+        let fileOpFn: @convention(block) (String, String) -> Bool = { op, rawPath in
+            guard permissionStore.isAllowed(pluginId: pluginId, permission: .files),
+                  !rawPath.isEmpty else { return false }
+            let url = URL(fileURLWithPath: rawPath)
+            guard FileManager.default.fileExists(atPath: url.path) else { return false }
+            switch op {
+            case "open":
+                return NSWorkspace.shared.open(url)
+            case "quickLook":
+                NativeFileActionsCoordinator.shared.quickLook(url: url)
+                return true
+            case "share":
+                NativeFileActionsCoordinator.shared.share(url: url)
+                return true
+            default:
+                return false
+            }
+        }
+        context.setObject(fileOpFn, forKeyedSubscript: "__ntFileOp" as NSString)
+    }
+
+    public func teardown(from context: JSContext) {
+        context.setObject(nil, forKeyedSubscript: "__ntFileOp" as NSString)
+    }
+}
+
 public enum DefaultPluginCapabilities {
     public static func makeAll() -> [any PluginCapabilityProvider] {
         [
@@ -229,6 +266,7 @@ public enum DefaultPluginCapabilities {
             OpenURLCapabilityProvider(),
             NetworkCapabilityProvider(),
             NotesCapabilityProvider(),
+            FilesCapabilityProvider(),
             ConsoleCapabilityProvider()
         ]
     }
