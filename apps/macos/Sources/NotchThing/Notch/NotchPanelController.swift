@@ -244,6 +244,7 @@ final class NotchPanelController: NSObject {
     func dockMiniPlayer() {
         windowState.isMiniPlayerDetached = false
         miniPanel?.orderOut(nil)
+        miniPanel?.contentView = nil
     }
 
     @objc func repositionPanels() {

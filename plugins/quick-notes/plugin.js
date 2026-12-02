@@ -15,7 +15,8 @@ function syncNotes(ctx) {
       ctx.setState({
         needsPermission: Boolean(res && res.needsPermission),
         syncing: false,
-        error: (res && res.error) || ""
+        error: (res && res.error) || "",
+        lastSyncAt: Date.now()
       });
     }
   });
@@ -59,13 +60,7 @@ definePlugin({
   },
 
   onEvent: function (name, _payload, ctx) {
-    if (name === "hud:open" && Date.now() - (ctx.state.lastSyncAt || 0) > 4000) {
-      syncNotes(ctx);
-    }
-  },
-
-  onTick: function (ctx) {
-    if (Date.now() - (ctx.state.lastSyncAt || 0) > 20000) {
+    if (name === "hud:open" && Date.now() - (ctx.state.lastSyncAt || 0) > 10000) {
       syncNotes(ctx);
     }
   },

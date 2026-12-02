@@ -22,16 +22,18 @@ public final class PluginRuntimeCoordinator {
     public private(set) var installingPluginId: String?
     public let pluginsDirectory: URL
     public let devPluginsDirectory: URL
-    private var devWatcher: PluginDevWatcher?
+    @ObservationIgnored nonisolated(unsafe) private var devWatcher: PluginDevWatcher?
     private var shortcutManager: GlobalShortcutManager?
-    private var processMonitorTask: Task<Void, Never>?
-    private var usageMonitorTask: Task<Void, Never>?
-    private var clipboardMonitorTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var processMonitorTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var usageMonitorTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var clipboardMonitorTask: Task<Void, Never>?
     private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
     private var lastUsageSignature: String = ""
     private let processProvider: any ProcessSnapshotProvider
     private let usageProvider: any AccountUsageProvider
-    private var tickTimer: Timer?
+    @ObservationIgnored nonisolated(unsafe) private var tickTimer: Timer?
+    private var tickCount: Int = 0
+    @ObservationIgnored nonisolated(unsafe) private var sleepWakeObservers: [NSObjectProtocol] = []
 
     public init(
         processProvider: any ProcessSnapshotProvider = SystemProcessSnapshotProvider(),
@@ -97,12 +99,26 @@ public final class PluginRuntimeCoordinator {
 
     private func observeSystemSleepWake() {
         let nc = NSWorkspace.shared.notificationCenter
-        nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in _ = self?.host.broadcastSystemEvent(name: "system:sleep") }
-        }
-        nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in _ = self?.host.broadcastSystemEvent(name: "system:wake") }
-        }
+        sleepWakeObservers.append(
+            nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { _ = self?.host.broadcastSystemEvent(name: "system:sleep") }
+            }
+        )
+        sleepWakeObservers.append(
+            nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { _ = self?.host.broadcastSystemEvent(name: "system:wake") }
+            }
+        )
+    }
+
+    deinit {
+        tickTimer?.invalidate()
+        processMonitorTask?.cancel()
+        usageMonitorTask?.cancel()
+        clipboardMonitorTask?.cancel()
+        devWatcher?.stop()
+        let nc = NSWorkspace.shared.notificationCenter
+        for token in sleepWakeObservers { nc.removeObserver(token) }
     }
 
     private func startProcessMonitorLoop() {
@@ -126,8 +142,10 @@ public final class PluginRuntimeCoordinator {
         usageMonitorTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { break }
-                await self.refreshUsageNow(force: false)
-                try? await Task.sleep(for: .seconds(30))
+                if self.host.manifests.contains(where: { $0.permissions.contains(.processes) }) {
+                    await self.refreshUsageNow(force: false)
+                }
+                try? await Task.sleep(for: .seconds(120))
             }
         }
     }
@@ -154,10 +172,19 @@ public final class PluginRuntimeCoordinator {
                            let data = try? JSONEncoder().encode(["kind": "text", "text": text]),
                            let json = String(data: data, encoding: .utf8) {
                             _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
-                        } else if let imgPath = self.savePasteboardImageIfPresent(pb),
-                                  let data = try? JSONEncoder().encode(["kind": "image", "path": imgPath, "name": "Screenshot"]),
-                                  let json = String(data: data, encoding: .utf8) {
-                            _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
+                        } else if self.host.manifests.contains(where: {
+                            self.host.permissionStore.isAllowed(pluginId: $0.id, permission: .clipboard)
+                        }),
+                                  let tiff = NSImage(pasteboard: pb)?.tiffRepresentation {
+                            let cacheDir = self.pluginsDirectory.deletingLastPathComponent().appendingPathComponent("ClipboardImages")
+                            let imgPath = await Task.detached(priority: .utility) {
+                                Self.writePNG(fromTIFF: tiff, to: cacheDir)
+                            }.value
+                            if let imgPath,
+                               let data = try? JSONEncoder().encode(["kind": "image", "path": imgPath, "name": "Screenshot"]),
+                               let json = String(data: data, encoding: .utf8) {
+                                _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
+                            }
                         }
                     }
                 }
@@ -166,14 +193,11 @@ public final class PluginRuntimeCoordinator {
         }
     }
 
-    private func savePasteboardImageIfPresent(_ pb: NSPasteboard) -> String? {
-        guard let image = NSImage(pasteboard: pb),
-              let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
+    private nonisolated static func writePNG(fromTIFF tiff: Data, to cacheDir: URL) -> String? {
+        guard let rep = NSBitmapImageRep(data: tiff),
               let png = rep.representation(using: .png, properties: [:]) else {
             return nil
         }
-        let cacheDir = pluginsDirectory.deletingLastPathComponent().appendingPathComponent("ClipboardImages")
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
         let url = cacheDir.appendingPathComponent("clip-\(Int(Date().timeIntervalSince1970 * 1000)).png")
         do {
@@ -310,16 +334,20 @@ public final class PluginRuntimeCoordinator {
 
     private func startTickLoop() {
         tickTimer?.invalidate()
+        tickCount = 0
         let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 guard let self else { return }
+                self.tickCount &+= 1
                 self.host.tickAll()
-                if self.host.collapsedMode == .autoCycle, self.host.manifests.count > 1 {
+                if self.host.collapsedMode == .autoCycle,
+                   self.host.manifests.count > 1,
+                   self.tickCount % 4 == 0 {
                     self.host.carouselIndex += 1
                 }
             }
         }
-        timer.tolerance = 0.2
+        timer.tolerance = 0.25
         tickTimer = timer
     }
 }

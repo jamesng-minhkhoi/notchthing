@@ -603,4 +603,16 @@ struct PluginRuntimeTests {
         host.carouselIndex = -3
         #expect(host.resolveCollapsedSlots() != nil)
     }
+
+    @Test("loadPlugin does not overwrite user-revoked permissions on subsequent launches")
+    func loadPluginPreservesRevokedPermissions() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("file-shelf")
+        let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+        #expect(host.permissionStore.isAllowed(pluginId: manifest.id, permission: .clipboard) == true)
+
+        host.permissionStore.setPermission(.clipboard, granted: false, for: manifest.id)
+        _ = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+        #expect(host.permissionStore.isAllowed(pluginId: manifest.id, permission: .clipboard) == false)
+    }
 }

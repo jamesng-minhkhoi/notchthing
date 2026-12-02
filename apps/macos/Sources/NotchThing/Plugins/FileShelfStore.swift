@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ImageIO
 import Observation
 
 public struct StashedShelfFile: Identifiable, Hashable, Sendable {
@@ -36,12 +37,40 @@ public final class FileShelfStore {
         files.removeAll()
     }
 
+    private static let thumbnailCache: NSCache<NSURL, NSImage> = {
+        let cache = NSCache<NSURL, NSImage>()
+        cache.countLimit = 64
+        return cache
+    }()
+
     public static func thumbnail(for url: URL) -> NSImage {
+        let key = url as NSURL
+        if let cached = thumbnailCache.object(forKey: key) {
+            return cached
+        }
         let ext = url.pathExtension.lowercased()
         let imageExts: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "gif", "tiff"]
-        if imageExts.contains(ext), let img = NSImage(contentsOf: url) {
-            return img
+        if imageExts.contains(ext) {
+            if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
+                let options: [CFString: Any] = [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceShouldCacheImmediately: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 256
+                ]
+                if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+                    let img = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+                    thumbnailCache.setObject(img, forKey: key)
+                    return img
+                }
+            }
+            if let img = NSImage(contentsOf: url) {
+                thumbnailCache.setObject(img, forKey: key)
+                return img
+            }
         }
-        return NSWorkspace.shared.icon(forFile: url.path)
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        thumbnailCache.setObject(icon, forKey: key)
+        return icon
     }
 }

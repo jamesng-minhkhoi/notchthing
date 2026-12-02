@@ -8,8 +8,8 @@ final class SpotlightPanel: NSPanel {
 
 final class SpotlightPanelController {
     private var panel: SpotlightPanel?
-    private var globalClickMonitor: Any?
-    private var localClickMonitor: Any?
+    nonisolated(unsafe) private var globalClickMonitor: Any?
+    nonisolated(unsafe) private var localClickMonitor: Any?
 
     func toggle<Content: View>(rootView: Content) {
         if let panel, panel.isVisible {
@@ -51,6 +51,17 @@ final class SpotlightPanelController {
 
     func close() {
         panel?.orderOut(nil)
+        panel?.contentView = nil
+        removeClickMonitors()
+    }
+
+    nonisolated private func removeClickMonitors() {
+        if let m = globalClickMonitor { NSEvent.removeMonitor(m); globalClickMonitor = nil }
+        if let m = localClickMonitor { NSEvent.removeMonitor(m); localClickMonitor = nil }
+    }
+
+    deinit {
+        removeClickMonitors()
     }
 
     private func installOutsideClickMonitorsIfNeeded() {

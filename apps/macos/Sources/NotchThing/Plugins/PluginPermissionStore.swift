@@ -35,6 +35,10 @@ public final class PluginPermissionStore {
         grants[pluginId] ?? []
     }
 
+    public func hasConfigured(pluginId: String) -> Bool {
+        grants[pluginId] != nil
+    }
+
     public func revokeAll(for pluginId: String) {
         grants.removeValue(forKey: pluginId)
         save()

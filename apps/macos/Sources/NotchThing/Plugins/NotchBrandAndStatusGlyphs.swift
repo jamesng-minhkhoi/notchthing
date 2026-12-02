@@ -112,9 +112,14 @@ struct NotchStatusGlyph: View {
     let token: String
     let tint: Color
 
+    @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
     @State private var angle: Double = 0
     @State private var sonarPhase = false
     @State private var dotStep = 0
+
+    private var animateContinuously: Bool {
+        !MagnetiteMotion.reduceMotion && statusSignalStyle == "alive"
+    }
 
     var body: some View {
         switch token {
@@ -128,7 +133,7 @@ struct NotchStatusGlyph: View {
             }
             .frame(width: 13, height: 13)
             .onAppear {
-                guard !MagnetiteMotion.reduceMotion else { return }
+                guard animateContinuously else { return }
                 withAnimation(.linear(duration: 1.05).repeatForever(autoreverses: false)) {
                     angle = 360
                 }
@@ -145,8 +150,8 @@ struct NotchStatusGlyph: View {
                 }
             }
             .frame(height: 13)
-            .task {
-                guard !MagnetiteMotion.reduceMotion else { return }
+            .task(id: statusSignalStyle) {
+                guard animateContinuously else { return }
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(320))
                     withAnimation(.easeInOut(duration: 0.24)) {
@@ -158,7 +163,7 @@ struct NotchStatusGlyph: View {
         case "status:sonar":
             let amber = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
             ZStack {
-                if !MagnetiteMotion.reduceMotion {
+                if animateContinuously {
                     Circle()
                         .stroke(amber, lineWidth: 1.2)
                         .frame(width: 13, height: 13)
@@ -171,7 +176,7 @@ struct NotchStatusGlyph: View {
             }
             .frame(width: 14, height: 14)
             .onAppear {
-                guard !MagnetiteMotion.reduceMotion else { return }
+                guard animateContinuously else { return }
                 withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) {
                     sonarPhase = true
                 }

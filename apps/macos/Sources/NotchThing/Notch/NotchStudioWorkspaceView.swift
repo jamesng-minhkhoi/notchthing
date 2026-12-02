@@ -139,10 +139,7 @@ struct NotchStudioWorkspaceView: View {
     }
 
     private var musicCardContent: some View {
-        let progress = playback.durationSeconds > 0
-            ? min(1, max(0, playback.elapsedSeconds / playback.durationSeconds))
-            : 0
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             Button {
                 onSelectPlugin(PluginRuntimeCoordinator.musicPluginId)
             } label: {
@@ -172,17 +169,7 @@ struct NotchStudioWorkspaceView: View {
                 }
             }
 
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
-                    Capsule()
-                        .fill(MagnetiteColor.equalizerGreen)
-                        .frame(width: max(4, geo.size.width * progress))
-                        .shadow(color: MagnetiteColor.equalizerGreen.opacity(0.45), radius: 5)
-                        .animation(.easeOut(duration: 0.25), value: progress)
-                }
-            }
-            .frame(height: 4)
+            StudioMusicProgressBar(playback: playback)
 
             Spacer(minLength: 2)
 
@@ -309,5 +296,26 @@ private struct StudioOLEDCard<Content: View>: View {
             )
             .animation(.spring(response: 0.24, dampingFraction: 0.8), value: isHovered)
             .onHover { hovering in isHovered = hovering }
+    }
+}
+
+private struct StudioMusicProgressBar: View {
+    let playback: PlaybackEngine
+
+    var body: some View {
+        let progress = playback.durationSeconds > 0
+            ? min(1, max(0, playback.elapsedSeconds / playback.durationSeconds))
+            : 0
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.12))
+                Capsule()
+                    .fill(MagnetiteColor.equalizerGreen)
+                    .frame(width: max(4, geo.size.width * progress))
+                    .shadow(color: MagnetiteColor.equalizerGreen.opacity(0.45), radius: 5)
+                    .animation(.easeOut(duration: 0.25), value: progress)
+            }
+        }
+        .frame(height: 4)
     }
 }

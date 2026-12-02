@@ -29,10 +29,8 @@ public enum ProcessMatcher {
         patterns: [String],
         excludingPID: Int32 = ProcessInfo.processInfo.processIdentifier
     ) -> [RunningProcessInfo] {
-        let normalized = patterns
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-            .filter { !$0.isEmpty }
-        guard !normalized.isEmpty else { return [] }
+        let regexes = compiledRegexes(for: patterns)
+        guard !regexes.isEmpty else { return [] }
 
         var seenPIDs: Set<Int32> = []
         var results: [RunningProcessInfo] = []
@@ -45,7 +43,7 @@ public enum ProcessMatcher {
                 || hayCmd.hasPrefix("/usr/libexec/")
                 || hayCmd.hasPrefix("/system/library/")
             if isSystemDaemon { continue }
-            if normalized.contains(where: { matchesBoundary(hayName, pattern: $0) || matchesBoundary(hayCmd, pattern: $0) }) {
+            if regexes.contains(where: { matchesBoundary(hayName, regex: $0) || matchesBoundary(hayCmd, regex: $0) }) {
                 seenPIDs.insert(item.pid)
                 results.append(item)
             }
@@ -53,10 +51,18 @@ public enum ProcessMatcher {
         return results
     }
 
-    private nonisolated static func matchesBoundary(_ text: String, pattern: String) -> Bool {
-        let escaped = NSRegularExpression.escapedPattern(for: pattern)
-        let regexPattern = "(?<![a-z0-9])\(escaped)(?![a-z0-9])"
-        return text.range(of: regexPattern, options: .regularExpression) != nil
+    private nonisolated static func compiledRegexes(for patterns: [String]) -> [NSRegularExpression] {
+        patterns.compactMap { raw in
+            let p = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !p.isEmpty else { return nil }
+            let escaped = NSRegularExpression.escapedPattern(for: p)
+            return try? NSRegularExpression(pattern: "(?<![a-z0-9])\(escaped)(?![a-z0-9])")
+        }
+    }
+
+    private nonisolated static func matchesBoundary(_ text: String, regex: NSRegularExpression) -> Bool {
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        return regex.firstMatch(in: text, range: range) != nil
     }
 }
 

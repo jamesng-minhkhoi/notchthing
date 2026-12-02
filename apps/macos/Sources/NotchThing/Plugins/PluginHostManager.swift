@@ -70,7 +70,7 @@ public final class PluginHostManager {
             throw PluginHostError.incompatibleHostVersion(required: manifest.minHostVersion, current: Self.currentHostVersion)
         }
 
-        if autoApprovePermissions {
+        if autoApprovePermissions, !permissionStore.hasConfigured(pluginId: manifest.id) {
             permissionStore.approve(pluginId: manifest.id, permissions: manifest.permissions)
         }
 
@@ -248,22 +248,35 @@ public final class PluginHostManager {
         return Array(all)
     }
 
+    private struct ProcessSignatureEntry: Encodable {
+        let pid: Int32
+        let name: String
+        let command: String
+        let cpuRounded: Int
+        let cwd: String?
+    }
+
     /// Event-driven dispatch: only wakes plugins whose matched process snapshot actually changed.
     @discardableResult
     public func dispatchProcessSnapshot(_ snapshot: [RunningProcessInfo]) -> Bool {
         var anyMutated = false
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
         for manifest in manifests {
             guard permissionStore.isAllowed(pluginId: manifest.id, permission: .processes),
                   let instance = instances[manifest.id] else { continue }
             let patterns = processPatterns(for: manifest)
             guard !patterns.isEmpty else { continue }
             let matched = ProcessMatcher.match(entries: snapshot, patterns: patterns, excludingPID: -1)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.sortedKeys]
-            guard let data = try? encoder.encode(matched),
-                  let json = String(data: data, encoding: .utf8) else { continue }
-            if lastProcessSignatures[manifest.id] == json { continue }
-            lastProcessSignatures[manifest.id] = json
+            let sigEntries = matched.map {
+                ProcessSignatureEntry(pid: $0.pid, name: $0.name, command: $0.command, cpuRounded: Int($0.cpu.rounded()), cwd: $0.cwd)
+            }
+            guard let sigData = try? encoder.encode(sigEntries),
+                  let sig = String(data: sigData, encoding: .utf8) else { continue }
+            if lastProcessSignatures[manifest.id] == sig { continue }
+            lastProcessSignatures[manifest.id] = sig
+            guard let payloadData = try? encoder.encode(matched),
+                  let json = String(data: payloadData, encoding: .utf8) else { continue }
             if instance.dispatchEvent(name: "processes", payloadJSON: json) {
                 anyMutated = true
             }

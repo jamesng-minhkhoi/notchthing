@@ -181,16 +181,25 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
     private nonisolated static func recentByteActivity(in dir: URL, ext: String, maxFiles: Int) -> Int {
         guard let enumerator = FileManager.default.enumerator(
             at: dir,
-            includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
+            includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey],
             options: [.skipsHiddenFiles]
         ) else { return 0 }
 
         let cutoff = Calendar.current.startOfDay(for: Date())
         var totalBytes = 0
         var scanned = 0
+        var visited = 0
         for case let fileURL as URL in enumerator {
-            guard fileURL.pathExtension == ext else { continue }
-            guard let vals = try? fileURL.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
+            visited += 1
+            if visited > 2000 { break }
+            guard let vals = try? fileURL.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey]) else { continue }
+            if vals.isDirectory == true {
+                if let mod = vals.contentModificationDate, mod < cutoff {
+                    enumerator.skipDescendants()
+                }
+                continue
+            }
+            guard fileURL.pathExtension == ext,
                   let mod = vals.contentModificationDate, mod >= cutoff else { continue }
             totalBytes += vals.fileSize ?? 0
             scanned += 1

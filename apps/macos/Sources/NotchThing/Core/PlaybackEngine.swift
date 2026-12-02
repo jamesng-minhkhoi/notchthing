@@ -22,6 +22,7 @@ final class PlaybackEngine: NSObject {
     private(set) var externalMirrorArtist: String?
 
     var avPlayer: AVPlayer?
+    var activeSecurityScopedURL: URL?
     var timeObserver: Any?
     var endObserver: Any?
     var didNotifyTrackEnd = false
@@ -269,6 +270,7 @@ extension PlaybackEngine {
     }
     func startWebProgressPolling() {
         webTimerTask?.cancel()
+        guard webView != nil else { return }
         webTimerTask = Task { [weak self] in
             while let self, !Task.isCancelled, self.status == .playing {
                 try? await Task.sleep(for: .milliseconds(500))
@@ -290,6 +292,8 @@ extension PlaybackEngine {
         }
         avPlayer?.pause()
         avPlayer = nil
+        activeSecurityScopedURL?.stopAccessingSecurityScopedResource()
+        activeSecurityScopedURL = nil
         webView?.loadHTMLString("", baseURL: nil)
     }
 }

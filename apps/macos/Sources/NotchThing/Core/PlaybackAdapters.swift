@@ -68,16 +68,18 @@ extension PlaybackEngine {
             markError(resolved.health == .tccDenied ? "Folder access needed" : "File moved")
             return
         }
-        _ = fileURL.startAccessingSecurityScopedResource()
+        if fileURL.startAccessingSecurityScopedResource() {
+            activeSecurityScopedURL = fileURL
+        }
         let item = AVPlayerItem(url: fileURL)
         let player = AVPlayer(playerItem: item)
         self.avPlayer = player
         let interval = CMTime(seconds: 0.2, preferredTimescale: 600)
-        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self, weak player] time in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let el = time.seconds.isFinite ? time.seconds : 0
-                let dur = player.currentItem?.duration.seconds ?? 0
+                let dur = player?.currentItem?.duration.seconds ?? 0
                 self.updateWebProgress(elapsed: el, duration: dur.isFinite ? dur : 0)
             }
         }

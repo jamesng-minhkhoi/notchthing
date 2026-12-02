@@ -129,6 +129,7 @@ struct NotchPrecisionRuler: View {
 /// Pulsing live status dot for active plugin badges.
 struct PulsingBadgeDot: View {
     let color: Color
+    @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
     @State private var pulsing = false
 
     var body: some View {
@@ -138,7 +139,7 @@ struct PulsingBadgeDot: View {
             .shadow(color: color.opacity(pulsing ? 0.85 : 0.25), radius: pulsing ? 5 : 1)
             .scaleEffect(pulsing ? 1.24 : 1.0)
             .onAppear {
-                guard !MagnetiteMotion.reduceMotion else { return }
+                guard !MagnetiteMotion.reduceMotion, statusSignalStyle == "alive" else { return }
                 withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
                     pulsing = true
                 }
