@@ -714,4 +714,31 @@ struct PluginRuntimeTests {
         #expect(refreshed != "// stale script")
         #expect(refreshed.contains("statusIsError"))
     }
+
+    @Test("NotchNode hover_row round-trips content, trailing, and hover actions")
+    func notchNodeHoverRowRoundTrips() throws {
+        let node = NotchNode.hoverRow(
+            spacing: 10,
+            content: [.text(value: "GOALS", size: .xs, weight: "medium", color: .primary, mono: nil, lines: 1)],
+            trailing: .text(value: "2m", size: .xs, weight: nil, color: .muted, mono: true, lines: 1),
+            actions: [
+                .button(
+                    label: "",
+                    icon: "doc.on.doc",
+                    style: "icon_halo",
+                    actionId: "copy_note",
+                    payloadJSON: nil,
+                    color: nil,
+                    size: nil,
+                    active: nil,
+                    disabled: nil,
+                    a11yLabel: "Copy note",
+                    a11yHint: nil
+                )
+            ]
+        )
+        let encoded = try JSONEncoder().encode(node)
+        let decoded = try JSONDecoder().decode(NotchNode.self, from: encoded)
+        #expect(decoded == node)
+    }
 }

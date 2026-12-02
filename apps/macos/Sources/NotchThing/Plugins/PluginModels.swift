@@ -245,4 +245,10 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         emptyTitle: String?,
         emptySubtitle: String?
     )
+    case hoverRow(
+        spacing: Double?,
+        content: [NotchNode],
+        trailing: NotchNode?,
+        actions: [NotchNode]
+    )
 }

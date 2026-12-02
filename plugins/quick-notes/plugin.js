@@ -109,8 +109,7 @@ definePlugin({
 
   renderExpanded: function (s, ctx) {
     var prefs = (ctx && ctx.preferences) || {};
-    var ph = prefs.placeholder || "New Apple Note...";
-    var folderLabel = prefs.folder ? "Apple Notes · " + prefs.folder : "Apple Notes · All Notes";
+    var ph = prefs.placeholder || "New note...";
     var items = (s.notes || []).slice(0, 4);
 
     var inputRow = ui.hstack({ align: "center", spacing: 8 }, [
@@ -125,27 +124,27 @@ definePlugin({
         style: "primary",
         disabled: !(s.draft || "").trim(),
         actionId: "add_note"
-      })
-    ]);
-
-    var subBar = ui.hstack({ align: "center", spacing: 6 }, [
-      ui.icon("note.text", { color: "amber", size: 11 }),
-      ui.text(s.statusText || folderLabel, {
-        size: "xs",
-        color: s.statusText ? (s.statusIsError ? "amber" : "green") : "muted",
-        lines: 1
       }),
-      ui.spacer(),
       ui.button({
         icon: "arrow.clockwise",
         style: "icon_halo",
         active: Boolean(s.syncing),
-        a11yLabel: "Sync with Apple Notes",
+        a11yLabel: "Sync notes",
         actionId: "refresh_notes"
       })
     ]);
 
-    var rows = [inputRow, subBar];
+    var rows = [inputRow];
+
+    if (s.statusText) {
+      rows.push(
+        ui.text(s.statusText, {
+          size: "xs",
+          color: s.statusIsError ? "amber" : "green",
+          lines: 1
+        })
+      );
+    }
 
     if (s.needsPermission) {
       rows.push(
@@ -163,49 +162,53 @@ definePlugin({
     }
 
     if (!items.length) {
-      rows.push(ui.text("No notes in Apple Notes yet · Type above to create one.", { size: "xs", color: "muted" }));
+      rows.push(ui.text("No notes yet · Type above to create one.", { size: "xs", color: "muted" }));
       return ui.vstack({ align: "leading", spacing: 10 }, rows);
     }
 
     for (var i = 0; i < items.length; i++) {
       var n = items[i];
       rows.push(
-        ui.hstack({ align: "center", spacing: 8 }, [
-          ui.icon("note.text", { color: "amber", size: 24, tiled: true }),
-          ui.vstack({ align: "leading", spacing: 1 }, [
-            ui.text(n.title || "Untitled", { size: "xs", weight: "medium", color: "primary", lines: 1 }),
-            n.snippet
-              ? ui.text(n.snippet, { size: "xs", color: "muted", lines: 1 })
-              : ui.text(n.folder || "Notes", { size: "xs", color: "muted", lines: 1 })
-          ]),
-          ui.spacer(),
-          n.timeLabel ? ui.text(n.timeLabel, { size: "xs", mono: true, color: "muted" }) : ui.spacer(0),
-          ui.button({
-            icon: "arrow.up.forward.app",
-            style: "icon_halo",
-            a11yLabel: "Open in Apple Notes",
-            actionId: "open_note",
-            payload: { id: n.id }
-          }),
-          ui.button({
-            icon: "doc.on.doc",
-            style: "icon_halo",
-            a11yLabel: "Copy note",
-            actionId: "copy_note",
-            payload: { index: i }
-          }),
-          ui.button({
-            icon: "xmark",
-            style: "icon_halo",
-            a11yLabel: "Delete note from Apple Notes",
-            actionId: "delete_note",
-            payload: { id: n.id }
-          })
-        ])
+        ui.hoverRow({
+          spacing: 10,
+          content: [
+            ui.icon("note.text", { color: "amber", size: 24, tiled: true }),
+            ui.vstack({ align: "leading", spacing: 1 }, [
+              ui.text(n.title || "Untitled", { size: "xs", weight: "medium", color: "primary", lines: 1 }),
+              n.snippet
+                ? ui.text(n.snippet, { size: "xs", color: "muted", lines: 1 })
+                : ui.text(n.folder || "Notes", { size: "xs", color: "muted", lines: 1 })
+            ])
+          ],
+          trailing: n.timeLabel ? ui.text(n.timeLabel, { size: "xs", mono: true, color: "muted" }) : null,
+          actions: [
+            ui.button({
+              icon: "arrow.up.forward.app",
+              style: "icon_halo",
+              a11yLabel: "Open in Apple Notes",
+              actionId: "open_note",
+              payload: { id: n.id }
+            }),
+            ui.button({
+              icon: "doc.on.doc",
+              style: "icon_halo",
+              a11yLabel: "Copy note",
+              actionId: "copy_note",
+              payload: { index: i }
+            }),
+            ui.button({
+              icon: "xmark",
+              style: "icon_halo",
+              a11yLabel: "Delete note from Apple Notes",
+              actionId: "delete_note",
+              payload: { id: n.id }
+            })
+          ]
+        })
       );
     }
 
-    return ui.vstack({ align: "leading", spacing: 8 }, rows);
+    return ui.vstack({ align: "leading", spacing: 4 }, rows);
   },
 
   onAction: function (id, p, ctx) {

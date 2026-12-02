@@ -259,4 +259,19 @@ export const ui = {
   ): NotchNode {
     return { type: "deck", items, activeIndex, ...opts };
   },
+
+  hoverRow(opts: {
+    spacing?: number;
+    content: NotchNode[];
+    trailing?: NotchNode;
+    actions?: NotchNode[];
+  }): NotchNode {
+    return {
+      type: "hover_row",
+      spacing: opts.spacing,
+      content: opts.content,
+      trailing: opts.trailing,
+      actions: opts.actions ?? [],
+    };
+  },
 };

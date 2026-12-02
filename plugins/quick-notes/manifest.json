@@ -23,7 +23,7 @@
       "key": "placeholder",
       "title": "Prompt Placeholder",
       "type": "text",
-      "defaultValue": "New Apple Note..."
+      "defaultValue": "New note..."
     }
   ],
   "commands": [

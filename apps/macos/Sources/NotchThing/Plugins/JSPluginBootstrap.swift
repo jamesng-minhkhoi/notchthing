@@ -83,7 +83,8 @@ enum JSPluginBootstrap {
       pager: function(cnt, idx, o) { return Object.assign({ type: "pager", count: cnt || 0, activeIndex: idx || 0 }, o || {}); },
       fileTiles: function(f, o) { return Object.assign({ type: "file_tiles", files: f || [] }, o || {}); },
       mosaic: function(it, o) { return Object.assign({ type: "mosaic", items: it || [] }, o || {}); },
-      deck: function(it, idx, o) { return Object.assign({ type: "deck", items: it || [], activeIndex: idx || 0 }, o || {}); }
+      deck: function(it, idx, o) { return Object.assign({ type: "deck", items: it || [], activeIndex: idx || 0 }, o || {}); },
+      hoverRow: function(o) { return Object.assign({ type: "hover_row", content: [], actions: [] }, o || {}); }
     };
     function __ntMakeCtx() {
       return {

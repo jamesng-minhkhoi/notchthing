@@ -146,3 +146,67 @@ struct PulsingBadgeDot: View {
             }
     }
 }
+
+/// Generic visionOS Fluid Float row with soft glass hover pill and 3px blur-dissolve action reveal.
+struct NotchHoverRowView: View {
+    let spacing: CGFloat
+    let content: [NotchNode]
+    let trailing: NotchNode?
+    let actions: [NotchNode]
+    let onAction: (String, String?) -> Void
+
+    @State private var isHovered = false
+
+    private var reduceMotion: Bool { MagnetiteMotion.reduceMotion }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: spacing) {
+            ForEach(Array(content.enumerated()), id: \.offset) { _, child in
+                NotchNodeRenderer(node: child, onAction: onAction)
+            }
+            Spacer(minLength: 6)
+            ZStack(alignment: .trailing) {
+                if let trailing {
+                    NotchNodeRenderer(node: trailing, onAction: onAction)
+                        .opacity(isHovered ? 0 : 1)
+                        .blur(radius: isHovered && !reduceMotion ? 2 : 0)
+                        .offset(x: isHovered && !reduceMotion ? -3 : 0)
+                        .allowsHitTesting(!isHovered)
+                        .animation(reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.0), value: isHovered)
+                }
+                if !actions.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(Array(actions.enumerated()), id: \.offset) { idx, actionNode in
+                            NotchNodeRenderer(node: actionNode, onAction: onAction)
+                                .opacity(isHovered ? 1 : 0)
+                                .blur(radius: isHovered || reduceMotion ? 0 : 3)
+                                .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
+                                .animation(
+                                    reduceMotion
+                                        ? .none
+                                        : .spring(duration: 0.48, bounce: 0.08).delay(isHovered ? Double(idx) * 0.045 : 0),
+                                    value: isHovered
+                                )
+                        }
+                    }
+                    .allowsHitTesting(isHovered)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Color.white.opacity(isHovered ? 0.065 : 0))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(Color.white.opacity(isHovered ? 0.06 : 0), lineWidth: 1)
+                )
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .animation(reduceMotion ? .none : .spring(duration: 0.52, bounce: 0.08), value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}

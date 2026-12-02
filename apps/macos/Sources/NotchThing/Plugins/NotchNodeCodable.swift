@@ -20,6 +20,7 @@ extension NotchNode {
         case files, removeActionId, clearActionId, emptyTitle, emptySubtitle
         case count, activeIndex, dotColors
         case items, compact, pinActionId, stepActionId
+        case content, trailing, actions
     }
 
     public init(from decoder: Decoder) throws {
@@ -181,6 +182,13 @@ extension NotchNode {
                 removeActionId: try c.decodeIfPresent(String.self, forKey: .removeActionId),
                 emptyTitle: try c.decodeIfPresent(String.self, forKey: .emptyTitle),
                 emptySubtitle: try c.decodeIfPresent(String.self, forKey: .emptySubtitle)
+            )
+        case "hover_row":
+            self = .hoverRow(
+                spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
+                content: try c.decodeIfPresent([NotchNode].self, forKey: .content) ?? [],
+                trailing: try c.decodeIfPresent(NotchNode.self, forKey: .trailing),
+                actions: try c.decodeIfPresent([NotchNode].self, forKey: .actions) ?? []
             )
         default:
             self = .text(value: "", size: .xs, weight: nil, color: .muted, mono: nil, lines: 1)
@@ -357,6 +365,12 @@ extension NotchNode {
             try c.encodeIfPresent(removeActionId, forKey: .removeActionId)
             try c.encodeIfPresent(emptyTitle, forKey: .emptyTitle)
             try c.encodeIfPresent(emptySubtitle, forKey: .emptySubtitle)
+        case let .hoverRow(spacing, content, trailing, actions):
+            try c.encode("hover_row", forKey: .type)
+            try c.encodeIfPresent(spacing, forKey: .spacing)
+            try c.encode(content, forKey: .content)
+            try c.encodeIfPresent(trailing, forKey: .trailing)
+            try c.encode(actions, forKey: .actions)
         }
     }
 }

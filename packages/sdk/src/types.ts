@@ -250,6 +250,13 @@ export type NotchNode =
       removeActionId?: string;
       emptyTitle?: string;
       emptySubtitle?: string;
+    }
+  | {
+      type: "hover_row";
+      spacing?: number;
+      content: NotchNode[];
+      trailing?: NotchNode;
+      actions: NotchNode[];
     };
 
 export interface VisualItem {

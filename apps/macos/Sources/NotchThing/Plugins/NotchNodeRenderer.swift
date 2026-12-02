@@ -315,6 +315,15 @@ public struct NotchNodeRenderer: View {
                 emptySubtitle: emptySubtitle ?? "Screenshots, PDFs, links & colors",
                 onAction: onAction
             )
+
+        case let .hoverRow(spacing, content, trailing, actions):
+            NotchHoverRowView(
+                spacing: CGFloat(spacing ?? 10),
+                content: content,
+                trailing: trailing,
+                actions: actions,
+                onAction: onAction
+            )
         }
     }
 
