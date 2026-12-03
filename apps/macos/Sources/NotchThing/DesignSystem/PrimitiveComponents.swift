@@ -25,8 +25,8 @@ struct IconHaloButton: View {
             Image(systemName: systemName)
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(isActive ? Color.white : tint)
-                .contentTransition(.symbolEffect(.replace.downUp))
-                .symbolEffect(.bounce, value: isActive)
+                .contentTransition(MagnetiteMotion.reduceMotion ? .identity : .symbolEffect(.replace.downUp))
+                .symbolEffect(.bounce, value: MagnetiteMotion.reduceMotion ? false : isActive)
                 .frame(width: 30, height: 30)
                 .background(
                     Circle()
@@ -102,7 +102,7 @@ struct PrecisionPillScrub: View {
                             .fill(Color.white)
                             .frame(width: 10, height: 10)
                             .offset(x: max(0, fillW - 5))
-                            .transition(.scale)
+                            .transition(MagnetiteMotion.reduceMotion ? .opacity : .scale)
                     }
                 }
                 .frame(maxHeight: .infinity)

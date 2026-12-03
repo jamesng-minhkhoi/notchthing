@@ -22,10 +22,7 @@ struct SpotlightTrackRow: View {
 
     var body: some View {
         let localStatus: TrackHealthStatus = track.source == .local
-            ? BookmarkStore.resolve(
-                bookmarkData: track.bookmarkData,
-                fallbackPath: URL(string: track.urlString)?.path ?? track.urlString
-            ).health
+            ? BookmarkStore.cachedHealth(for: track)
             : .ok
 
         HStack(spacing: MagnetiteSpace.s3) {
@@ -132,19 +129,19 @@ struct SpotlightTrackRow: View {
             } else {
                 ZStack {
                     NotchArtworkTile(size: 30, radius: MagnetiteRadius.sm, artworkURLString: track.artworkURLString)
-                    if isHovered {
-                        Button(action: onPlay) {
-                            RoundedRectangle(cornerRadius: MagnetiteRadius.sm, style: .continuous)
-                                .fill(Color.black.opacity(0.65))
-                                .overlay(
-                                    Image(systemName: isCurrent && isPlaying ? "pause.fill" : "play.fill")
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(MagnetiteColor.textPrimary)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .frame(width: 30, height: 30)
+                    Button(action: onPlay) {
+                        RoundedRectangle(cornerRadius: MagnetiteRadius.sm, style: .continuous)
+                            .fill(Color.black.opacity(0.65))
+                            .overlay(
+                                Image(systemName: isCurrent && isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(MagnetiteColor.textPrimary)
+                            )
                     }
+                    .buttonStyle(.plain)
+                    .frame(width: 30, height: 30)
+                    .opacity(isHovered ? 1 : 0)
+                    .accessibilityLabel(isCurrent && isPlaying ? "Pause \(track.title)" : "Play \(track.title)")
                 }
             }
         }

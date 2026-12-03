@@ -21,20 +21,28 @@ final class PlaybackEngine: NSObject {
     private(set) var externalMirrorTitle: String?
     private(set) var externalMirrorArtist: String?
 
-    var avPlayer: AVPlayer?
-    var activeSecurityScopedURL: URL?
-    var timeObserver: Any?
-    var endObserver: Any?
+    @ObservationIgnored nonisolated(unsafe) var avPlayer: AVPlayer?
+    @ObservationIgnored nonisolated(unsafe) var activeSecurityScopedURL: URL?
+    @ObservationIgnored nonisolated(unsafe) var timeObserver: Any?
+    @ObservationIgnored nonisolated(unsafe) var endObserver: Any?
+    @ObservationIgnored nonisolated(unsafe) var failedObserver: Any?
+    @ObservationIgnored nonisolated(unsafe) var itemStatusObserver: NSKeyValueObservation?
     var didNotifyTrackEnd = false
+    var isSpotifyDesktopActive = false
     private(set) var playbackGeneration: Int = 0
     var onTrackEnded: (() -> Void)?
     var onDurationLearned: ((UUID, Double) -> Void)?
-    private var webTimerTask: Task<Void, Never>?
-    private var idleTeardownTask: Task<Void, Never>?
-    private var sleepTimerTask: Task<Void, Never>?
-    var webHostPanel: NSPanel?
+    var onRemoteSkip: ((Bool) -> Void)?
+    var onPlaybackError: (() -> Void)?
+    @ObservationIgnored nonisolated(unsafe) private var webTimerTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var idleTeardownTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var sleepTimerTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var errorAdvanceTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) var webHostPanel: NSPanel?
+    @ObservationIgnored nonisolated(unsafe) var remoteCommandTokens: [(command: MPRemoteCommand, token: Any)] = []
     var webDelegate: WebPlaybackDelegate?
     private(set) var webView: WKWebView?
+    @ObservationIgnored nonisolated(unsafe) private weak var cleanupWebView: WKWebView?
     private var webViewWasReclaimedWhilePaused = false
     let enableSystemAdapters: Bool
 
@@ -53,6 +61,23 @@ final class PlaybackEngine: NSObject {
         }
     }
 
+    deinit {
+        webTimerTask?.cancel()
+        idleTeardownTask?.cancel()
+        sleepTimerTask?.cancel()
+        errorAdvanceTask?.cancel()
+        if let obs = timeObserver { avPlayer?.removeTimeObserver(obs) }
+        if let endObs = endObserver { NotificationCenter.default.removeObserver(endObs) }
+        if let failObs = failedObserver { NotificationCenter.default.removeObserver(failObs) }
+        itemStatusObserver?.invalidate()
+        avPlayer?.pause()
+        activeSecurityScopedURL?.stopAccessingSecurityScopedResource()
+        for entry in remoteCommandTokens {
+            entry.command.removeTarget(entry.token)
+        }
+        cleanupUIOnDeinit(webView: cleanupWebView, panel: webHostPanel)
+    }
+
     func prime(_ track: TrackRecord) {
         guard currentTrack == nil else { return }
         currentTrack = track
@@ -64,6 +89,8 @@ final class PlaybackEngine: NSObject {
     func play(_ track: TrackRecord) {
         idleTeardownTask?.cancel()
         idleTeardownTask = nil
+        errorAdvanceTask?.cancel()
+        errorAdvanceTask = nil
         webViewWasReclaimedWhilePaused = false
         stopCurrentAdapters()
         if track.source == .local {
@@ -102,54 +129,74 @@ final class PlaybackEngine: NSObject {
         }
         updateNowPlayingInfo()
     }
+}
 
+private struct DeinitCleanupBox: @unchecked Sendable {
+    let webView: WKWebView?
+    let panel: NSPanel?
+}
+
+extension PlaybackEngine {
     func togglePlayPause() {
         switch status {
-        case .playing:
-            pause()
-        case .paused:
-            resume()
+        case .playing: pause()
+        case .paused: resume()
         case .stopped:
             if let track = currentTrack { play(track) }
-        default:
-            break
+        default: break
         }
     }
 
     func pause() {
+        errorAdvanceTask?.cancel()
+        errorAdvanceTask = nil
         avPlayer?.pause()
         webTimerTask?.cancel()
         webTimerTask = nil
-        webView?.evaluateJavaScript("document.querySelector('video')?.pause();")
+        webView?.evaluateJavaScript("document.querySelector('video,audio')?.pause();")
+        if isSpotifyDesktopActive { pauseSpotifyDesktop() }
         status = .paused
         updateNowPlayingInfo()
         scheduleIdleWebViewTeardown()
     }
 
     func resume() {
+        if status == .stopped {
+            if let track = currentTrack { play(track) }
+            return
+        }
+        guard status == .paused else { return }
         idleTeardownTask?.cancel()
         idleTeardownTask = nil
-        if webViewWasReclaimedWhilePaused, let track = currentTrack, track.source == .youtube {
+        errorAdvanceTask?.cancel()
+        errorAdvanceTask = nil
+        if webViewWasReclaimedWhilePaused, let track = currentTrack {
             let resumeAt = elapsedSeconds
             webViewWasReclaimedWhilePaused = false
-            playYouTubeEmbed(track, startAt: resumeAt)
+            status = .loading
+            recreateReclaimedAdapter(for: track, resumeAt: resumeAt)
             updateNowPlayingInfo()
             return
         }
+        if isSpotifyDesktopActive { resumeSpotifyDesktop() }
         avPlayer?.play()
         avPlayer?.rate = Float(playbackSpeed)
-        webView?.evaluateJavaScript("document.querySelector('video')?.play();")
-        status = .playing
-        if avPlayer == nil, webView != nil {
-            startWebProgressPolling()
+        if let webView {
+            let rate = supportsSpeedControl ? playbackSpeed : 1.0
+            webView.evaluateJavaScript("var v=document.querySelector('video,audio');if(v){v.playbackRate=\(rate);v.play();}")
         }
+        status = .playing
+        if avPlayer == nil, webView != nil { startWebProgressPolling() }
         updateNowPlayingInfo()
     }
 
     func stop() {
         idleTeardownTask?.cancel()
         idleTeardownTask = nil
+        errorAdvanceTask?.cancel()
+        errorAdvanceTask = nil
         webViewWasReclaimedWhilePaused = false
+        stopAfterCurrentTrack = false
         stopCurrentAdapters()
         teardownWebView()
         playbackGeneration += 1
@@ -165,20 +212,20 @@ final class PlaybackEngine: NSObject {
     func seek(to seconds: Double) {
         let clamped = max(0, min(seconds, max(durationSeconds, 1)))
         elapsedSeconds = clamped
-        if let avPlayer {
-            avPlayer.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
-        }
-        webView?.evaluateJavaScript("var v=document.querySelector('video');if(v)v.currentTime=\(clamped);")
+        avPlayer?.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
+        webView?.evaluateJavaScript("var v=document.querySelector('video,audio');if(v)v.currentTime=\(clamped);")
         updateNowPlayingInfo()
     }
 
     func setSpeed(_ speed: Double) {
         guard supportsSpeedControl else { return }
         playbackSpeed = speed
-        if status == .playing {
-            avPlayer?.rate = Float(speed)
-        }
-        webView?.evaluateJavaScript("var v=document.querySelector('video');if(v)v.playbackRate=\(speed);")
+        if status == .playing { avPlayer?.rate = Float(speed) }
+        webView?.evaluateJavaScript("var v=document.querySelector('video,audio');if(v)v.playbackRate=\(speed);")
+    }
+
+    func setStopAfterCurrentTrack(_ enabled: Bool) {
+        stopAfterCurrentTrack = enabled
     }
 
     func setSubView(_ view: HUDSubView) {
@@ -243,6 +290,7 @@ final class PlaybackEngine: NSObject {
         wv.navigationDelegate = delegate
         self.webDelegate = delegate
         self.webView = wv
+        self.cleanupWebView = wv
         attachWebViewToHostPanelIfNeeded(wv)
         return wv
     }
@@ -257,6 +305,7 @@ final class PlaybackEngine: NSObject {
         wv.removeFromSuperview()
         webHostPanel?.orderOut(nil)
         webView = nil
+        cleanupWebView = nil
         webDelegate = nil
         TraceLog.write("WKWebView", "teardownWebView reclaimed WebKit process")
     }
@@ -279,11 +328,50 @@ final class PlaybackEngine: NSObject {
 
     func markError(_ message: String) {
         TraceLog.write("Playback", "error='\(message)'")
+        webTimerTask?.cancel()
+        webTimerTask = nil
+        errorAdvanceTask?.cancel()
         status = .error(message)
+        let expectedGen = playbackGeneration
+        errorAdvanceTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, !Task.isCancelled, self.playbackGeneration == expectedGen else { return }
+            if case .error = self.status { self.onPlaybackError?() }
+        }
     }
-}
 
-extension PlaybackEngine {
+    nonisolated private func cleanupUIOnDeinit(webView: WKWebView?, panel: NSPanel?) {
+        guard webView != nil || panel != nil else { return }
+        let box = DeinitCleanupBox(webView: webView, panel: panel)
+        let work: @MainActor () -> Void = {
+            if let wv = box.webView {
+                wv.stopLoading()
+                wv.navigationDelegate = nil
+                wv.configuration.userContentController.removeAllContentRuleLists()
+                wv.removeFromSuperview()
+            }
+            box.panel?.orderOut(nil)
+            box.panel?.close()
+        }
+        if Thread.isMainThread {
+            MainActor.assumeIsolated(work)
+        } else {
+            DispatchQueue.main.async { MainActor.assumeIsolated(work) }
+        }
+    }
+
+    private func recreateReclaimedAdapter(for track: TrackRecord, resumeAt: Double) {
+        switch track.source {
+        case .youtube:
+            playYouTubeEmbed(track, startAt: resumeAt)
+        case .soundcloud:
+            playSoundCloudEmbed(track)
+        case .spotify:
+            playSpotifyBridge(track)
+        case .local:
+            break
+        }
+    }
     func toggleLoop() { loopEnabled.toggle() }
     func toggleShuffle() { shuffleEnabled.toggle() }
 
@@ -301,7 +389,7 @@ extension PlaybackEngine {
 
     func updateWebProgress(elapsed: Double, duration: Double) {
         if elapsed.isFinite, elapsed >= 0 { elapsedSeconds = elapsed }
-        if duration.isFinite, duration > 0 {
+        if duration.isFinite, duration > 0, abs(durationSeconds - duration) > 0.5 {
             durationSeconds = duration
             if !isAdPlaying, let trackID = currentTrack?.id {
                 onDurationLearned?(trackID, duration)
@@ -309,7 +397,7 @@ extension PlaybackEngine {
         }
         if !isAdPlaying, duration.isFinite, duration > 2, elapsed >= duration - 0.8, !didNotifyTrackEnd {
             didNotifyTrackEnd = true
-            webView?.evaluateJavaScript("document.querySelector('video')?.pause();")
+            webView?.evaluateJavaScript("document.querySelector('video,audio')?.pause();")
             onTrackEnded?()
         }
     }
@@ -340,10 +428,20 @@ extension PlaybackEngine {
             NotificationCenter.default.removeObserver(endObs)
             endObserver = nil
         }
+        if let failObs = failedObserver {
+            NotificationCenter.default.removeObserver(failObs)
+            failedObserver = nil
+        }
+        itemStatusObserver?.invalidate()
+        itemStatusObserver = nil
         avPlayer?.pause()
         avPlayer = nil
         activeSecurityScopedURL?.stopAccessingSecurityScopedResource()
         activeSecurityScopedURL = nil
+        if isSpotifyDesktopActive {
+            isSpotifyDesktopActive = false
+            pauseSpotifyDesktop()
+        }
         webView?.loadHTMLString("", baseURL: nil)
     }
 }

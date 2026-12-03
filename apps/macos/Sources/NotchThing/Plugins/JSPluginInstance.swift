@@ -212,7 +212,9 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return }
         let escapedId = Self.jsStringLiteral(actionId)
         let payloadExpr = payloadJSON ?? "undefined"
+        let beforeErrors = consecutiveErrors
         _ = evaluateBudgeted("__ntDispatchAction(\(escapedId), \(payloadExpr))", label: "onAction")
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         invalidateRenderCache()
     }
 
@@ -220,7 +222,9 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return }
         guard let data = try? JSONEncoder().encode(payload),
               let json = String(data: data, encoding: .utf8) else { return }
-        _ = context.evaluateScript("__ntDispatchDrop(\(json))")
+        let beforeErrors = consecutiveErrors
+        _ = evaluateBudgeted("__ntDispatchDrop(\(json))", label: "onDrop")
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         invalidateRenderCache()
     }
 
@@ -232,7 +236,9 @@ public final class JSPluginInstance: NotchPlugin {
             return #"{"ok":false,"error":"Permission 'mcp' not granted for plugin."}"#
         }
         let escapedTool = Self.jsStringLiteral(toolName)
-        let result = context.evaluateScript("__ntDispatchMCP(\(escapedTool), \(argsJSON))")?.toString()
+        let beforeErrors = consecutiveErrors
+        let result = evaluateBudgeted("__ntDispatchMCP(\(escapedTool), \(argsJSON))", label: "onMCP")?.toString()
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         invalidateRenderCache()
         return result ?? #"{"ok":false,"error":"No response from plugin"}"#
     }
@@ -252,7 +258,9 @@ public final class JSPluginInstance: NotchPlugin {
     public func dispatchKey(_ key: String) -> Bool {
         guard !isFaulted else { return false }
         let escapedKey = Self.jsStringLiteral(key)
+        let beforeErrors = consecutiveErrors
         let handled = evaluateBudgeted("__ntDispatchKey(\(escapedKey))", label: "onKeyDown")?.toBool() ?? false
+        if consecutiveErrors == beforeErrors { consecutiveErrors = 0 }
         if handled { invalidateRenderCache() }
         return handled
     }

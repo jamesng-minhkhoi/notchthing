@@ -18,7 +18,7 @@ public struct RegistryEntry: Codable, Identifiable, Hashable, Sendable {
     public let sha256: String?
     public let originLabel: String?
 
-    public init(
+    nonisolated public init(
         id: String,
         name: String,
         shortName: String?,
@@ -54,15 +54,19 @@ public struct RegistryEntry: Codable, Identifiable, Hashable, Sendable {
         self.originLabel = originLabel
     }
 
-    public func withOriginLabel(_ label: String?) -> RegistryEntry {
+    nonisolated public func withFeedOverride(official: Bool?, originLabel: String?) -> RegistryEntry {
         RegistryEntry(
             id: id, name: name, shortName: shortName, author: author,
             official: official, builtIn: builtIn, description: description,
             repo: repo, path: path, latestVersion: latestVersion,
             minHostVersion: minHostVersion, permissions: permissions,
             dropTypes: dropTypes, downloadUrl: downloadUrl, sha256: sha256,
-            originLabel: label
+            originLabel: originLabel
         )
+    }
+
+    nonisolated public func withOriginLabel(_ label: String?) -> RegistryEntry {
+        withFeedOverride(official: official, originLabel: label)
     }
 }
 
@@ -109,20 +113,27 @@ public enum BuiltInPluginCatalog {
         }
         let decoded = try JSONDecoder().decode(RegistryResponse.self, from: data)
         let label = url.host ?? "Custom Registry"
-        return decoded.plugins.map { $0.withOriginLabel($0.official == true ? nil : label) }
+        let isOfficialFeed = (url.absoluteString == registryURL?.absoluteString)
+        return decoded.plugins.map { entry in
+            let trustedOfficial = isOfficialFeed && (entry.official == true)
+            return entry.withFeedOverride(
+                official: trustedOfficial,
+                originLabel: trustedOfficial ? nil : label
+            )
+        }
     }
 
     public static func fetchRegistry(extraLocal: [RegistryEntry] = []) async -> [RegistryEntry] {
         var merged = fallbackEntries
         if let url = registryURL, let official = try? await fetchRemoteFeed(at: url) {
-            merged = mergeRegistry(bundled: merged, remote: official)
+            merged = mergeRegistry(bundled: merged, remote: official, allowOfficialOverrides: true)
         }
         for customURL in savedCustomRegistryURLs() {
             if let feedEntries = try? await fetchRemoteFeed(at: customURL) {
-                merged = mergeRegistry(bundled: merged, remote: feedEntries)
+                merged = mergeRegistry(bundled: merged, remote: feedEntries, allowOfficialOverrides: false)
             }
         }
-        return mergeRegistry(bundled: merged, remote: extraLocal)
+        return mergeRegistry(bundled: merged, remote: extraLocal, allowOfficialOverrides: false)
     }
 
     public static func locallyInstalledEntries(in pluginsRoot: URL) -> [RegistryEntry] {
@@ -158,8 +169,13 @@ public enum BuiltInPluginCatalog {
     }
 
     /// Merges remote registry entries on top of bundled entries without ever dropping
-    /// or downgrading bundled first-party plugins when the remote registry lags behind.
-    public static func mergeRegistry(bundled: [RegistryEntry], remote: [RegistryEntry]) -> [RegistryEntry] {
+    /// or downgrading bundled first-party plugins when the remote registry lags behind,
+    /// and never letting custom or non-official entries overwrite official built-ins.
+    public static func mergeRegistry(
+        bundled: [RegistryEntry],
+        remote: [RegistryEntry],
+        allowOfficialOverrides: Bool = true
+    ) -> [RegistryEntry] {
         var result = bundled
         var indexById: [String: Int] = [:]
         for (idx, entry) in result.enumerated() {
@@ -167,7 +183,10 @@ public enum BuiltInPluginCatalog {
         }
         for entry in remote {
             if let existingIdx = indexById[entry.id] {
-                if PluginInstallerService.isNewerVersion(entry.latestVersion, than: result[existingIdx].latestVersion) {
+                let existing = result[existingIdx]
+                let isProtectedOfficial = existing.official == true && (!allowOfficialOverrides || entry.official != true)
+                if !isProtectedOfficial,
+                   PluginInstallerService.isNewerVersion(entry.latestVersion, than: existing.latestVersion) {
                     result[existingIdx] = entry
                 }
             } else {
@@ -176,6 +195,14 @@ public enum BuiltInPluginCatalog {
             }
         }
         return result
+    }
+
+    public static let officialBuiltInIDs: Set<String> = Set(
+        fallbackEntries.filter { $0.official == true }.map(\.id)
+    )
+
+    public static func isBundledOfficial(id: String) -> Bool {
+        officialBuiltInIDs.contains(id)
     }
 
     public static let fallbackEntries: [RegistryEntry] = [

@@ -76,6 +76,7 @@ enum NotchSettingsDefaults {
         defaults.set(hudGlowStyle, forKey: NotchSettingsKey.hudGlowStyle)
         defaults.set(hudLayoutMode, forKey: NotchSettingsKey.hudLayoutMode)
         defaults.set(statusSignalStyle, forKey: NotchSettingsKey.statusSignalStyle)
+        defaults.set(auraColorOverride, forKey: NotchSettingsKey.auraColorOverride)
         NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)
     }
 
@@ -88,13 +89,15 @@ enum NotchSettingsDefaults {
     }
 
     static func collapsedFill(for material: String, isPill: Bool) -> Color {
+        let opaque = MagnetiteMotion.reduceTransparency
         switch material {
         case "glass":
-            return Color(red: 12 / 255, green: 13 / 255, blue: 18 / 255).opacity(0.88)
+            return Color(red: 12 / 255, green: 13 / 255, blue: 18 / 255).opacity(opaque ? 1.0 : 0.88)
         case "frosted":
-            return Color(red: 30 / 255, green: 32 / 255, blue: 40 / 255).opacity(0.78)
+            return Color(red: 30 / 255, green: 32 / 255, blue: 40 / 255).opacity(opaque ? 1.0 : 0.78)
         default:
-            return isPill ? MagnetiteColor.pill : MagnetiteColor.notch
+            guard isPill else { return MagnetiteColor.notch }
+            return opaque ? MagnetiteColor.pillOpaque : MagnetiteColor.pill
         }
     }
 }

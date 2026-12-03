@@ -1,15 +1,19 @@
 import AppKit
 import Foundation
+import ImageIO
 import Observation
 
 @Observable
 public final class PluginRuntimeCoordinator {
     public static let musicPluginId = "com.notchthing.music"
+    private static let overviewTabId = "__notchthing_overview__"
 
     public let host: PluginHostManager
     public let mcpServer: LocalMCPServer
     public var musicEnabled: Bool
-    public var activeTabId: String = "__notchthing_overview__"
+    public var activeTabId: String = overviewTabId
+    public var pendingDeepLink: NotchDeepLinkRoute?
+    public var onRequestExpandHUD: (() -> Void)?
     public var mcpEnabled: Bool {
         didSet {
             UserDefaults.standard.set(mcpEnabled, forKey: "nt.mcpEnabled")
@@ -19,16 +23,19 @@ public final class PluginRuntimeCoordinator {
 
     public private(set) var registryEntries: [RegistryEntry] = BuiltInPluginCatalog.fallbackEntries
     public internal(set) var installError: String?
-    public private(set) var installingPluginId: String?
+    public private(set) var installingPluginIds: Set<String> = []
+    public var installingPluginId: String? { installingPluginIds.first }
     public let pluginsDirectory: URL
     public let devPluginsDirectory: URL
     @ObservationIgnored nonisolated(unsafe) private var devWatcher: PluginDevWatcher?
-    private var shortcutManager: GlobalShortcutManager?
+    @ObservationIgnored nonisolated(unsafe) private var shortcutManager: GlobalShortcutManager?
     @ObservationIgnored nonisolated(unsafe) private var processMonitorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var usageMonitorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var clipboardMonitorTask: Task<Void, Never>?
     private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
     private var lastUsageSignature: String = ""
+    private var registryGeneration: Int = 0
+    private var isRefreshingUsage: Bool = false
     private let processProvider: any ProcessSnapshotProvider
     private let usageProvider: any AccountUsageProvider
     @ObservationIgnored nonisolated(unsafe) private var tickTimer: Timer?
@@ -47,33 +54,30 @@ public final class PluginRuntimeCoordinator {
         self.pluginsDirectory = root.appendingPathComponent("Plugins")
         self.devPluginsDirectory = root.appendingPathComponent("DevPlugins")
 
-        let permStore = PluginPermissionStore(
-            storageURL: root.appendingPathComponent("plugin-permissions.json")
-        )
+        let permStore = PluginPermissionStore(storageURL: root.appendingPathComponent("plugin-permissions.json"))
         let storageStore = PluginStorageStore(baseDirectory: root)
-        let hostManager = PluginHostManager(
-            permissionStore: permStore,
-            storageStore: storageStore,
-            restorePreferences: true
-        )
+        let hostManager = PluginHostManager(permissionStore: permStore, storageStore: storageStore, restorePreferences: true)
         self.host = hostManager
 
-        let savedToken = UserDefaults.standard.string(forKey: "nt.mcpBearerToken")
-            ?? LocalMCPServer.generateToken()
+        let savedToken = UserDefaults.standard.string(forKey: "nt.mcpBearerToken") ?? LocalMCPServer.generateToken()
         UserDefaults.standard.set(savedToken, forKey: "nt.mcpBearerToken")
 
         self.mcpServer = LocalMCPServer(port: 41920, bearerToken: savedToken, hostManager: hostManager)
         self.mcpEnabled = UserDefaults.standard.object(forKey: "nt.mcpEnabled") as? Bool ?? true
         self.musicEnabled = UserDefaults.standard.object(forKey: "nt.musicEnabled") as? Bool ?? true
+
+        hostManager.onActionDispatched = { [weak self] pluginId, actionId in
+            guard let self, actionId == "refresh_usage",
+                  self.host.permissionStore.isAllowed(pluginId: pluginId, permission: .processes) else { return }
+            Task { await self.refreshUsageNow(force: true) }
+        }
     }
 
     public func start() {
         BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: pluginsDirectory)
         loadEnabledPlugins()
         reloadDevPlugins()
-        let watcher = PluginDevWatcher(devPluginsURL: devPluginsDirectory) { [weak self] in
-            self?.reloadDevPlugins()
-        }
+        let watcher = PluginDevWatcher(devPluginsURL: devPluginsDirectory) { [weak self] in self?.reloadDevPlugins() }
         watcher.start()
         devWatcher = watcher
         let shortcuts = GlobalShortcutManager(
@@ -82,33 +86,52 @@ public final class PluginRuntimeCoordinator {
                 guard let self else { return }
                 self.activeTabId = pluginId
                 self.host.dispatchAction(pluginId: pluginId, actionId: "command:\(commandId)")
+                self.onRequestExpandHUD?()
             }
         )
         shortcuts.start()
         shortcutManager = shortcuts
-        if mcpEnabled {
-            try? mcpServer.start()
-        }
-        startTickLoop()
-        startProcessMonitorLoop()
-        startUsageMonitorLoop()
-        startClipboardMonitorLoop()
+        if mcpEnabled { try? mcpServer.start() }
+        resumeBackgroundLoops()
         observeSystemSleepWake()
         Task { await refreshRegistry() }
     }
 
+    private func resumeBackgroundLoops() {
+        startTickLoop()
+        startProcessMonitorLoop()
+        startUsageMonitorLoop()
+        startClipboardMonitorLoop()
+    }
+
+    private func pauseBackgroundLoops() {
+        tickTimer?.invalidate()
+        tickTimer = nil
+        processMonitorTask?.cancel()
+        processMonitorTask = nil
+        usageMonitorTask?.cancel()
+        usageMonitorTask = nil
+        clipboardMonitorTask?.cancel()
+        clipboardMonitorTask = nil
+    }
+
     private func observeSystemSleepWake() {
         let nc = NSWorkspace.shared.notificationCenter
-        sleepWakeObservers.append(
-            nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { _ = self?.host.broadcastSystemEvent(name: "system:sleep") }
+        let onSleep = nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                _ = self.host.broadcastSystemEvent(name: "system:sleep")
+                self.pauseBackgroundLoops()
             }
-        )
-        sleepWakeObservers.append(
-            nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { _ = self?.host.broadcastSystemEvent(name: "system:wake") }
+        }
+        let onWake = nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.resumeBackgroundLoops()
+                _ = self.host.broadcastSystemEvent(name: "system:wake")
             }
-        )
+        }
+        sleepWakeObservers.append(contentsOf: [onSleep, onWake])
     }
 
     deinit {
@@ -117,6 +140,9 @@ public final class PluginRuntimeCoordinator {
         usageMonitorTask?.cancel()
         clipboardMonitorTask?.cancel()
         devWatcher?.stop()
+        shortcutManager?.stop()
+        let server = mcpServer
+        Task { @MainActor in server.stop() }
         let nc = NSWorkspace.shared.notificationCenter
         for token in sleepWakeObservers { nc.removeObserver(token) }
     }
@@ -137,12 +163,16 @@ public final class PluginRuntimeCoordinator {
         }
     }
 
+    private func hasAllowedPlugin(_ permission: PluginPermission) -> Bool {
+        host.manifests.contains { host.permissionStore.isAllowed(pluginId: $0.id, permission: permission) }
+    }
+
     private func startUsageMonitorLoop() {
         usageMonitorTask?.cancel()
         usageMonitorTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { break }
-                if self.host.manifests.contains(where: { $0.permissions.contains(.processes) }) {
+                if self.hasAllowedPlugin(.processes) {
                     await self.refreshUsageNow(force: false)
                 }
                 try? await Task.sleep(for: .seconds(120))
@@ -161,62 +191,66 @@ public final class PluginRuntimeCoordinator {
             ]
             while !Task.isCancelled {
                 guard let self else { break }
-                let pb = NSPasteboard.general
-                if pb.changeCount != self.lastPasteboardChangeCount {
-                    self.lastPasteboardChangeCount = pb.changeCount
-                    let types = Set((pb.types ?? []).map(\.rawValue))
-                    if types.isDisjoint(with: ignoredTypes) {
-                        if let text = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
-                           !text.isEmpty,
-                           text.count <= 4000,
-                           let data = try? JSONEncoder().encode(["kind": "text", "text": text]),
-                           let json = String(data: data, encoding: .utf8) {
-                            _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
-                        } else if self.host.manifests.contains(where: {
-                            self.host.permissionStore.isAllowed(pluginId: $0.id, permission: .clipboard)
-                        }),
-                                  let tiff = NSImage(pasteboard: pb)?.tiffRepresentation {
-                            let cacheDir = self.pluginsDirectory.deletingLastPathComponent().appendingPathComponent("ClipboardImages")
-                            let imgPath = await Task.detached(priority: .utility) {
-                                Self.writePNG(fromTIFF: tiff, to: cacheDir)
-                            }.value
-                            if let imgPath,
-                               let data = try? JSONEncoder().encode(["kind": "image", "path": imgPath, "name": "Screenshot"]),
-                               let json = String(data: data, encoding: .utf8) {
-                                _ = self.host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
-                            }
-                        }
-                    }
+                if self.hasAllowedPlugin(.clipboard) {
+                    await self.pollClipboardOnce(ignoredTypes: ignoredTypes)
                 }
                 try? await Task.sleep(for: .milliseconds(1200))
             }
         }
     }
 
-    private nonisolated static func writePNG(fromTIFF tiff: Data, to cacheDir: URL) -> String? {
-        guard let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else {
-            return nil
-        }
-        try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
-        let url = cacheDir.appendingPathComponent("clip-\(Int(Date().timeIntervalSince1970 * 1000)).png")
-        do {
-            try png.write(to: url, options: .atomic)
-            if let existing = try? FileManager.default.contentsOfDirectory(
-                at: cacheDir,
-                includingPropertiesForKeys: [.creationDateKey],
-                options: [.skipsHiddenFiles]
-            ), existing.count > 20 {
-                let sorted = existing.sorted { $0.lastPathComponent < $1.lastPathComponent }
-                for old in sorted.prefix(existing.count - 20) { try? FileManager.default.removeItem(at: old) }
+    private func pollClipboardOnce(ignoredTypes: Set<String>) async {
+        let pb = NSPasteboard.general
+        guard pb.changeCount != lastPasteboardChangeCount else { return }
+        lastPasteboardChangeCount = pb.changeCount
+        let types = Set((pb.types ?? []).map(\.rawValue))
+        guard types.isDisjoint(with: ignoredTypes) else { return }
+        if let text = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !text.isEmpty, text.count <= 4000,
+           let data = try? JSONEncoder().encode(["kind": "text", "text": text]),
+           let json = String(data: data, encoding: .utf8) {
+            _ = host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
+        } else if let rawData = pb.data(forType: .png) ?? pb.data(forType: .tiff) {
+            let cacheDir = pluginsDirectory.deletingLastPathComponent().appendingPathComponent("ClipboardImages")
+            let imgPath = await Task.detached(priority: .utility) { Self.writePNG(fromRawImageData: rawData, to: cacheDir) }.value
+            if let imgPath,
+               let data = try? JSONEncoder().encode(["kind": "image", "path": imgPath, "name": "Screenshot"]),
+               let json = String(data: data, encoding: .utf8) {
+                _ = host.broadcastSystemEvent(name: "clipboard:change", payloadJSON: json, requiring: .clipboard)
             }
-            return url.path
-        } catch {
-            return nil
         }
     }
 
+    private nonisolated static func writePNG(fromRawImageData rawData: Data, to cacheDir: URL) -> String? {
+        let thumbOpts = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1600
+        ] as CFDictionary
+        let pngData: Data? = if let src = CGImageSourceCreateWithData(rawData as CFData, nil),
+                                let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, thumbOpts) {
+            NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])
+        } else {
+            NSBitmapImageRep(data: rawData)?.representation(using: .png, properties: [:])
+        }
+        guard let png = pngData else { return nil }
+        try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        let url = cacheDir.appendingPathComponent("clip-\(Int(Date().timeIntervalSince1970 * 1000)).png")
+        guard (try? png.write(to: url, options: .atomic)) != nil else { return nil }
+        if let existing = try? FileManager.default.contentsOfDirectory(
+            at: cacheDir, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles]
+        ), existing.count > 20 {
+            for old in existing.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }).prefix(existing.count - 20) {
+                try? FileManager.default.removeItem(at: old)
+            }
+        }
+        return url.path
+    }
+
     public func refreshUsageNow(force: Bool = true) async {
+        guard !isRefreshingUsage, hasAllowedPlugin(.processes) else { return }
+        isRefreshingUsage = true
+        defer { isRefreshingUsage = false }
         let accounts = await usageProvider.scanLocalAccounts()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -224,7 +258,7 @@ public final class PluginRuntimeCoordinator {
               let json = String(data: data, encoding: .utf8) else { return }
         if !force && json == lastUsageSignature { return }
         lastUsageSignature = json
-        _ = host.broadcastSystemEvent(name: "usage", payloadJSON: json)
+        _ = host.broadcastSystemEvent(name: "usage", payloadJSON: json, requiring: .processes)
     }
 
     public func reloadDevPlugins() {
@@ -242,8 +276,16 @@ public final class PluginRuntimeCoordinator {
     }
 
     public func refreshRegistry() async {
+        registryGeneration &+= 1
+        let gen = registryGeneration
+        let fetched = await BuiltInPluginCatalog.fetchRegistry()
+        guard gen == registryGeneration else { return }
         let localEntries = BuiltInPluginCatalog.locallyInstalledEntries(in: pluginsDirectory)
-        registryEntries = await BuiltInPluginCatalog.fetchRegistry(extraLocal: localEntries)
+        registryEntries = BuiltInPluginCatalog.mergeRegistry(
+            bundled: fetched,
+            remote: localEntries,
+            allowOfficialOverrides: false
+        )
     }
 
     public func subscribeRegistryFeed(_ url: URL) async throws -> Int {
@@ -261,25 +303,15 @@ public final class PluginRuntimeCoordinator {
         try CommunityPluginImportService.prepareLocalInstall(url: url)
     }
 
-    public func commitStagedInstall(
-        _ staged: StagedPluginInstall,
-        approvedPermissions: [PluginPermission]
-    ) throws {
+    public func commitStagedInstall(_ staged: StagedPluginInstall, approvedPermissions: [PluginPermission]) throws {
         _ = try CommunityPluginImportService.commitStagedInstall(staged, into: pluginsDirectory)
         let declined = staged.entry.permissions.filter { !approvedPermissions.contains($0) }
         registryEntries = BuiltInPluginCatalog.mergeRegistry(bundled: registryEntries, remote: [staged.entry])
-        setPluginEnabled(
-            staged.entry.id,
-            enabled: true,
-            approvedPermissions: approvedPermissions,
-            declinedPermissions: declined
-        )
+        setPluginEnabled(staged.entry.id, enabled: true, approvedPermissions: approvedPermissions, declinedPermissions: declined)
     }
 
     public func scriptSource(for pluginId: String) -> String? {
-        let scriptURL = pluginsDirectory
-            .appendingPathComponent(pluginId)
-            .appendingPathComponent("plugin.js")
+        let scriptURL = pluginsDirectory.appendingPathComponent(pluginId).appendingPathComponent("plugin.js")
         return try? String(contentsOf: scriptURL, encoding: .utf8)
     }
 
@@ -300,8 +332,9 @@ public final class PluginRuntimeCoordinator {
         let needsRemote = (!localExists || hasUpdate(for: entry)) && entry.downloadUrl != nil
 
         if needsRemote {
-            installingPluginId = entry.id
-            defer { installingPluginId = nil }
+            guard !installingPluginIds.contains(entry.id) else { return }
+            installingPluginIds.insert(entry.id)
+            defer { installingPluginIds.remove(entry.id) }
             do {
                 _ = try await PluginInstallerService.downloadAndInstall(entry: entry, into: pluginsDirectory)
             } catch {
@@ -323,7 +356,7 @@ public final class PluginRuntimeCoordinator {
             musicEnabled = enabled
             UserDefaults.standard.set(enabled, forKey: "nt.musicEnabled")
             if !enabled && activeTabId == Self.musicPluginId {
-                activeTabId = host.manifests.first?.id ?? ""
+                activeTabId = Self.overviewTabId
             } else if enabled && activeTabId.isEmpty {
                 activeTabId = Self.musicPluginId
             }
@@ -334,12 +367,18 @@ public final class PluginRuntimeCoordinator {
             if let perms = approvedPermissions {
                 host.permissionStore.approve(pluginId: id, permissions: perms, declined: declinedPermissions)
             }
-            _ = try? host.loadPlugin(from: dir, autoApprovePermissions: approvedPermissions == nil)
-            if activeTabId.isEmpty { activeTabId = id }
+            let shouldAutoApprove = (approvedPermissions == nil) && BuiltInPluginCatalog.isBundledOfficial(id: id)
+            do {
+                _ = try host.loadPlugin(from: dir, autoApprovePermissions: shouldAutoApprove)
+                installError = nil
+                if activeTabId.isEmpty { activeTabId = id }
+            } catch {
+                installError = error.localizedDescription
+            }
         } else {
             host.unloadPlugin(id: id)
             if activeTabId == id {
-                activeTabId = musicEnabled ? Self.musicPluginId : (host.manifests.first?.id ?? "")
+                activeTabId = Self.overviewTabId
             }
         }
         persistEnabledPluginIDs()
@@ -348,16 +387,21 @@ public final class PluginRuntimeCoordinator {
     /// Routes non-music dropped files to enabled File Shelf / drop plugins.
     @discardableResult
     public func routeNonMusicFileDrop(url: URL) -> Bool {
+        routeNonMusicFileDropPluginName(url: url) != nil
+    }
+
+    /// Routes non-music dropped files and returns the matched plugin's display name.
+    public func routeNonMusicFileDropPluginName(url: URL) -> String? {
         let ext = url.pathExtension.lowercased()
         let imageExts: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "gif"]
         let kind: DropType = imageExts.contains(ext) ? .image : .file
         guard let targetId = host.routeDrop(
             PluginDropPayload(kind: kind, value: url.path, fileName: url.lastPathComponent)
         ) else {
-            return false
+            return nil
         }
         activeTabId = targetId
-        return true
+        return host.manifests.first(where: { $0.id == targetId })?.name
     }
 
     private func loadEnabledPlugins() {
@@ -366,7 +410,7 @@ public final class PluginRuntimeCoordinator {
         for id in defaults where id != Self.musicPluginId {
             let dir = pluginsDirectory.appendingPathComponent(id)
             if FileManager.default.fileExists(atPath: dir.appendingPathComponent("manifest.json").path) {
-                _ = try? host.loadPlugin(from: dir, autoApprovePermissions: true)
+                _ = try? host.loadPlugin(from: dir, autoApprovePermissions: BuiltInPluginCatalog.isBundledOfficial(id: id))
             }
         }
     }
@@ -385,7 +429,7 @@ public final class PluginRuntimeCoordinator {
                 self.tickCount &+= 1
                 self.host.tickAll()
                 if self.host.collapsedMode == .autoCycle,
-                   self.host.manifests.count > 1,
+                   self.host.activePluginsCount > 1,
                    self.tickCount % 4 == 0 {
                     self.host.carouselIndex += 1
                 }

@@ -16,7 +16,7 @@ final class LicenseManager {
             return false
         }
         // Cached entitlement permits 30-day offline grace; never locks out existing data
-        return Date.now.timeIntervalSince(validated) <= Self.offlineGraceDays * 12
+        return Date.now.timeIntervalSince(validated) <= Self.offlineGraceDays
     }
 
     init(defaults: UserDefaults = .standard) {

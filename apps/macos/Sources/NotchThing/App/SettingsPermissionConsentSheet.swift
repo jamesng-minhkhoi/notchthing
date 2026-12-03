@@ -5,6 +5,7 @@ struct PluginPermissionConsentSheet: View {
     let originLabel: String
     let isSandboxed: Bool
     let sourceCode: String?
+    var allowedDomains: [String] = []
     let onCancel: () -> Void
     let onEnable: ([PluginPermission]) -> Void
 
@@ -48,6 +49,10 @@ struct PluginPermissionConsentSheet: View {
                 Text(entry.name)
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(MagnetiteColor.textPrimary)
+                Text(entry.id)
+                    .font(.system(size: 10.5, design: .monospaced))
+                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .lineLimit(1)
                 HStack(spacing: 6) {
                     Text(originLabel)
                         .font(.system(size: 11))
@@ -69,7 +74,7 @@ struct PluginPermissionConsentSheet: View {
 
     private var permissionsBlock: some View {
         Group {
-            if entry.permissions.isEmpty {
+            if entry.permissions.isEmpty && allowedDomains.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.shield")
                         .font(.system(size: 12))
@@ -88,7 +93,7 @@ struct PluginPermissionConsentSheet: View {
                         SettingsRow(
                             title: perm.displayTitle,
                             subtitle: perm.rawValue,
-                            isLast: idx == entry.permissions.count - 1
+                            isLast: idx == entry.permissions.count - 1 && allowedDomains.isEmpty
                         ) {
                             Toggle("", isOn: Binding(
                                 get: { approved.contains(perm) },
@@ -99,6 +104,17 @@ struct PluginPermissionConsentSheet: View {
                             .labelsHidden()
                             .toggleStyle(.switch)
                             .focusEffectDisabled()
+                        }
+                    }
+                    if !allowedDomains.isEmpty {
+                        SettingsRow(
+                            title: "Allowed domains",
+                            subtitle: allowedDomains.joined(separator: ", "),
+                            isLast: true
+                        ) {
+                            Image(systemName: "network")
+                                .font(.system(size: 12))
+                                .foregroundStyle(MagnetiteColor.textSecondary)
                         }
                     }
                 }

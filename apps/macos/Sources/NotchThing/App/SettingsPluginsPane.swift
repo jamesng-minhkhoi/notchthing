@@ -8,10 +8,19 @@ struct SettingsPluginsPane: View {
     @State private var stagedInstall: StagedPluginInstall?
     @State private var showAddSheet = false
     @State private var initialAddInput: String?
+    @State private var initialAddSHA256: String?
+    @State private var pendingRegistryPrompt: PendingRegistryPrompt?
+    @State private var lastConsumedRoute: NotchDeepLinkRoute?
     @State private var statusBanner: String?
     @State private var configuringManifest: PluginManifest?
     @State private var hoveredEntry: RegistryEntry?
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+
+    private struct PendingRegistryPrompt: Identifiable {
+        let id = UUID()
+        let url: URL
+        let pluginId: String?
+    }
 
     private var displayedEntries: [RegistryEntry] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -45,11 +54,7 @@ struct SettingsPluginsPane: View {
                     ) {
                         SettingsSegmentedControl(
                             selection: Bindable(pluginRuntime.host).collapsedMode,
-                            options: [
-                                (CollapsedSlotMode.smartPriority, "Automatic"),
-                                (CollapsedSlotMode.autoCycle, "Rotate"),
-                                (CollapsedSlotMode.userPinned, "Pinned")
-                            ]
+                            options: [(CollapsedSlotMode.smartPriority, "Automatic"), (CollapsedSlotMode.autoCycle, "Rotate"), (CollapsedSlotMode.userPinned, "Pinned")]
                         )
                     }
                 }
@@ -108,19 +113,14 @@ struct SettingsPluginsPane: View {
                         options: [(false, "Active"), (true, "All Plugins")]
                     )
                     Button {
-                        statusBanner = nil
-                        initialAddInput = nil
-                        showAddSheet = true
+                        statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 10.5, weight: .bold))
-                            Text("Install")
-                                .font(.system(size: 11.5, weight: .semibold))
+                            Image(systemName: "plus").font(.system(size: 10.5, weight: .bold))
+                            Text("Install").font(.system(size: 11.5, weight: .semibold))
                         }
                         .foregroundStyle(.black)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5.5)
+                        .padding(.horizontal, 11).padding(.vertical, 5.5)
                         .background(Color.white, in: Capsule())
                     }
                     .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
@@ -158,20 +158,24 @@ struct SettingsPluginsPane: View {
             SettingsAddPluginSheet(
                 pluginRuntime: pluginRuntime,
                 initialInput: initialAddInput,
+                expectedSHA256: initialAddSHA256,
                 onStaged: { staged in
                     showAddSheet = false
                     initialAddInput = nil
+                    initialAddSHA256 = nil
                     stagedInstall = staged
                 },
                 onSubscribed: { message in
                     showAddSheet = false
                     initialAddInput = nil
+                    initialAddSHA256 = nil
                     showStore = true
                     statusBanner = message
                 },
                 onCancel: {
                     showAddSheet = false
                     initialAddInput = nil
+                    initialAddSHA256 = nil
                 }
             )
         }
@@ -181,7 +185,11 @@ struct SettingsPluginsPane: View {
                 originLabel: staged.originLabel,
                 isSandboxed: staged.isDirectSource,
                 sourceCode: staged.sourceCode,
-                onCancel: { stagedInstall = nil },
+                allowedDomains: allowedDomains(at: staged.stagingDir),
+                onCancel: {
+                    CommunityPluginImportService.cleanupStaging(staged)
+                    stagedInstall = nil
+                },
                 onEnable: { granted in
                     do {
                         try pluginRuntime.commitStagedInstall(staged, approvedPermissions: granted)
@@ -199,53 +207,49 @@ struct SettingsPluginsPane: View {
                 originLabel: entry.originLabel ?? (entry.official == false ? entry.repo : "Official"),
                 isSandboxed: entry.official == false,
                 sourceCode: pluginRuntime.scriptSource(for: entry.id),
+                allowedDomains: allowedDomains(forPluginId: entry.id),
                 onCancel: { pendingInstall = nil },
                 onEnable: { granted in
-                    Task {
-                        await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: granted)
-                    }
+                    Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: granted) }
                     pendingInstall = nil
                 }
             )
         }
         .sheet(item: $configuringManifest) { manifest in
-            PluginPreferencesSheet(
-                manifest: manifest,
-                storageStore: pluginRuntime.host.storageStore,
-                permissionStore: pluginRuntime.host.permissionStore
-            ) {
+            PluginPreferencesSheet(manifest: manifest, storageStore: pluginRuntime.host.storageStore, permissionStore: pluginRuntime.host.permissionStore) {
                 pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: "preferences_changed")
             }
         }
+        .alert("Add Community Registry?", isPresented: Binding(get: { pendingRegistryPrompt != nil }, set: { if !$0 { pendingRegistryPrompt = nil } }), presenting: pendingRegistryPrompt) { prompt in
+            Button("Add Registry") { Task { await subscribeRegistry(feedURL: prompt.url, targetId: prompt.pluginId) } }
+            Button("Cancel", role: .cancel) { pendingRegistryPrompt = nil }
+        } message: { prompt in
+            Text("Allow NotchThing to fetch plugins from \(prompt.url.absoluteString)?")
+        }
+        .onAppear { consumePendingDeepLink() }
+        .onChange(of: pluginRuntime.pendingDeepLink) { _, _ in consumePendingDeepLink() }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestPluginInstall"))) { note in
+            if pluginRuntime.pendingDeepLink != nil { consumePendingDeepLink(); return }
             guard let id = note.userInfo?["pluginId"] as? String else { return }
-            if let entry = pluginRuntime.registryEntries.first(where: { $0.id == id }) {
-                pendingInstall = entry
-            }
+            let route = NotchDeepLinkRoute.installId(id)
+            if lastConsumedRoute != route { handleDeepLinkRoute(route) }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestDirectInstall"))) { note in
-            guard let source = note.userInfo?["source"] as? String else { return }
-            statusBanner = nil
-            initialAddInput = source
-            showAddSheet = true
+            if pluginRuntime.pendingDeepLink != nil { consumePendingDeepLink(); return }
+            guard let input = (note.userInfo?["input"] as? String) ?? (note.userInfo?["source"] as? String) else { return }
+            let sha = note.userInfo?["sha256"] as? String
+            let url = URL(string: input)
+            let isZip = url?.scheme?.lowercased() == "https" && url?.path.lowercased().hasSuffix(".zip") == true
+            let route: NotchDeepLinkRoute = isZip ? (url.map { .installZip($0, sha256: sha) } ?? .installRepo(input)) : .installRepo(input)
+            if lastConsumedRoute != route { handleDeepLinkRoute(route) }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestRegistryInstall"))) { note in
-            guard let urlString = note.userInfo?["url"] as? String,
+            if pluginRuntime.pendingDeepLink != nil { consumePendingDeepLink(); return }
+            guard let urlString = (note.userInfo?["registryURL"] as? String) ?? (note.userInfo?["url"] as? String),
                   let feedURL = URL(string: urlString) else { return }
-            let targetId = note.userInfo?["pluginId"] as? String
-            Task { @MainActor in
-                do {
-                    let count = try await pluginRuntime.subscribeRegistryFeed(feedURL)
-                    showStore = true
-                    statusBanner = "Added \(count) plugin\(count == 1 ? "" : "s") from \(feedURL.host ?? "registry")"
-                    if let targetId,
-                       let match = pluginRuntime.registryEntries.first(where: { $0.id == targetId }) {
-                        pendingInstall = match
-                    }
-                } catch {
-                    pluginRuntime.installError = error.localizedDescription
-                }
-            }
+            let targetId = (note.userInfo?["pluginId"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let route: NotchDeepLinkRoute = targetId != nil ? .installFromRegistry(url: feedURL, pluginId: targetId) : .addRegistry(feedURL)
+            if lastConsumedRoute != route { handleDeepLinkRoute(route) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             axTrusted = GlobalShortcutManager.isAccessibilityTrusted
@@ -267,15 +271,8 @@ struct SettingsPluginsPane: View {
             HStack(alignment: .center, spacing: 12) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(LinearGradient(colors: badgeMeta.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay(
-                        Image(systemName: installedManifest?.icon ?? badgeMeta.symbol)
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(.white)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
-                    )
+                    .overlay(Image(systemName: installedManifest?.icon ?? badgeMeta.symbol).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
                     .frame(width: 32, height: 32)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -306,7 +303,14 @@ struct SettingsPluginsPane: View {
                     HStack(spacing: 10) {
                         if enabled && hasUpdate {
                             PrimaryPillButton(title: "Update") {
-                                Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions) }
+                                let hasNewPermissions = entry.permissions.contains {
+                                    !pluginRuntime.host.permissionStore.isAllowed(pluginId: entry.id, permission: $0)
+                                }
+                                if hasNewPermissions {
+                                    pendingInstall = entry
+                                } else {
+                                    Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions) }
+                                }
                             }
                             .focusEffectDisabled()
                         }
@@ -357,12 +361,58 @@ struct SettingsPluginsPane: View {
             }
 
             if !isLast {
-                Rectangle()
-                    .fill(SettingsPalette.divider)
-                    .frame(height: 0.75)
-                    .padding(.leading, 58)
+                Rectangle().fill(SettingsPalette.divider).frame(height: 0.75).padding(.leading, 58)
             }
         }
+    }
+
+    private func consumePendingDeepLink() {
+        guard let route = pluginRuntime.pendingDeepLink else { return }
+        pluginRuntime.pendingDeepLink = nil
+        lastConsumedRoute = route
+        handleDeepLinkRoute(route)
+        Task { @MainActor in lastConsumedRoute = nil }
+    }
+
+    private func handleDeepLinkRoute(_ route: NotchDeepLinkRoute) {
+        switch route {
+        case .installId(let id):
+            if let entry = pluginRuntime.registryEntries.first(where: { $0.id == id }) { pendingInstall = entry }
+        case .installRepo(let repo):
+            statusBanner = nil; initialAddInput = repo; initialAddSHA256 = nil; showAddSheet = true
+        case .installZip(let zipURL, let sha256):
+            statusBanner = nil; initialAddInput = zipURL.absoluteString; initialAddSHA256 = sha256; showAddSheet = true
+        case .installFromRegistry(let regURL, let pluginId):
+            pendingRegistryPrompt = PendingRegistryPrompt(url: regURL, pluginId: pluginId)
+        case .addRegistry(let regURL):
+            pendingRegistryPrompt = PendingRegistryPrompt(url: regURL, pluginId: nil)
+        }
+    }
+
+    private func subscribeRegistry(feedURL: URL, targetId: String?) async {
+        do {
+            let count = try await pluginRuntime.subscribeRegistryFeed(feedURL)
+            showStore = true
+            statusBanner = "Added \(count) plugin\(count == 1 ? "" : "s") from \(feedURL.host ?? "registry")"
+            if let targetId, let match = pluginRuntime.registryEntries.first(where: { $0.id == targetId }) {
+                pendingInstall = match
+            }
+        } catch {
+            pluginRuntime.installError = error.localizedDescription
+        }
+    }
+
+    private func allowedDomains(at dir: URL) -> [String] {
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent("manifest.json")),
+              let manifest = try? JSONDecoder().decode(PluginManifest.self, from: data) else { return [] }
+        return manifest.allowedDomains ?? []
+    }
+
+    private func allowedDomains(forPluginId id: String) -> [String] {
+        if let active = pluginRuntime.host.manifests.first(where: { $0.id == id }) {
+            return active.allowedDomains ?? []
+        }
+        return allowedDomains(at: pluginRuntime.pluginsDirectory.appendingPathComponent(id))
     }
 
     static func iconStyle(for id: String) -> (symbol: String, colors: [Color]) {

@@ -26,13 +26,13 @@ enum DropParser {
             return .unsupported(reason: "Unsupported URL scheme")
         }
 
-        if host.contains("youtube.com") || host == "youtu.be" {
+        if host == "youtube.com" || host.hasSuffix(".youtube.com") || host == "youtu.be" {
             return classifyYouTube(url: url, host: host)
         }
-        if host.contains("open.spotify.com") {
+        if host == "open.spotify.com" {
             return classifySpotifyWeb(url: url)
         }
-        if host.contains("soundcloud.com") {
+        if host == "soundcloud.com" || host.hasSuffix(".soundcloud.com") || host == "on.soundcloud.com" {
             return classifySoundCloud(url: url)
         }
         return .unsupported(reason: "Only YouTube, Spotify, SoundCloud links or local audio files are supported")
@@ -60,27 +60,54 @@ enum DropParser {
             }
             return "sp:\(url.absoluteString)"
         case .soundcloud:
-            var comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            comps?.query = nil
-            comps?.fragment = nil
-            return "sc:\(comps?.string ?? url.absoluteString)"
+            return canonicalSoundCloudKey(for: url)
         case .local:
             return "file:\(url.standardizedFileURL.path)"
         }
     }
 
+    private static func canonicalSoundCloudKey(for url: URL) -> String {
+        var comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        comps?.scheme = "https"
+        if var host = comps?.host?.lowercased() {
+            if host.hasPrefix("www.") {
+                host.removeFirst(4)
+            } else if host.hasPrefix("m.") {
+                host.removeFirst(2)
+            }
+            comps?.host = host
+        }
+        if let path = comps?.path {
+            var trimmed = path
+            while trimmed.count > 1 && trimmed.hasSuffix("/") {
+                trimmed.removeLast()
+            }
+            comps?.path = trimmed
+        }
+        comps?.query = nil
+        comps?.fragment = nil
+        return "sc:\(comps?.string ?? url.absoluteString)"
+    }
+
     static func youtubeVideoID(from url: URL) -> String? {
         let host = url.host?.lowercased() ?? ""
+        let candidate: String?
         if host == "youtu.be" {
-            let id = url.pathComponents.dropFirst().first
-            return (id?.isEmpty == false) ? id : nil
+            candidate = url.pathComponents.dropFirst().first
+        } else {
+            let pathParts = url.pathComponents.filter { $0 != "/" }
+            if pathParts.first == "shorts", pathParts.count >= 2 {
+                candidate = pathParts[1]
+            } else {
+                let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                candidate = items.first(where: { $0.name == "v" })?.value
+            }
         }
-        let pathParts = url.pathComponents.filter { $0 != "/" }
-        if pathParts.first == "shorts", pathParts.count >= 2 {
-            return pathParts[1]
+        guard let id = candidate,
+              id.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil else {
+            return nil
         }
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        return items.first(where: { $0.name == "v" })?.value
+        return id
     }
 
     private static func classifyYouTube(url: URL, host: String) -> ParsedDrop {
@@ -98,9 +125,6 @@ enum DropParser {
         if let videoID = youtubeVideoID(from: url),
            let clean = URL(string: "https://www.youtube.com/watch?v=\(videoID)") {
             return .track(source: .youtube, canonicalURL: clean)
-        }
-        if host == "youtu.be" && !url.lastPathComponent.isEmpty {
-            return .track(source: .youtube, canonicalURL: url)
         }
         return .unsupported(reason: "Unrecognized YouTube URL")
     }
@@ -130,15 +154,30 @@ enum DropParser {
         }
     }
 
-    private static func spotifyParts(from url: URL) -> (kind: String?, id: String?) {
+    static func spotifyParts(from url: URL) -> (kind: String?, id: String?) {
         if url.scheme?.lowercased() == "spotify" {
-            let comps = url.absoluteString.replacingOccurrences(of: "spotify:", with: "").split(separator: ":")
-            guard comps.count >= 2 else { return (nil, nil) }
-            return (String(comps[0]).lowercased(), String(comps[1]))
+            let raw = url.absoluteString
+            let body = raw.lowercased().hasPrefix("spotify:") ? String(raw.dropFirst("spotify:".count)) : raw
+            let comps = body.split(separator: ":")
+            guard comps.count == 2 else { return (nil, nil) }
+            let kind = String(comps[0]).lowercased()
+            let itemID = String(comps[1])
+            guard itemID.range(of: "^[A-Za-z0-9]+$", options: .regularExpression) != nil else {
+                return (nil, nil)
+            }
+            return (kind, itemID)
         }
-        let segments = url.pathComponents.filter { $0 != "/" }
+        var segments = url.pathComponents.filter { $0 != "/" }
+        if let first = segments.first, first.lowercased().hasPrefix("intl-") {
+            segments.removeFirst()
+        }
         guard segments.count >= 2 else { return (nil, nil) }
-        return (segments[0].lowercased(), segments[1])
+        let kind = segments[0].lowercased()
+        let itemID = segments[1]
+        guard itemID.range(of: "^[A-Za-z0-9]+$", options: .regularExpression) != nil else {
+            return (nil, nil)
+        }
+        return (kind, itemID)
     }
 
     private static func classifySoundCloud(url: URL) -> ParsedDrop {

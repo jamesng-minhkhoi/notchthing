@@ -314,7 +314,11 @@ struct SettingsAppearancePane: View {
                 Button {
                     withAnimation(MagnetiteMotion.snap) {
                         auraColorOverride = item.id
-                        if hudGlowStyle == "stealth" { hudGlowStyle = "halo" }
+                        if item.id != "auto", hudGlowStyle == "stealth" || hudGlowStyle == "obsidian" {
+                            hudGlowStyle = "halo"
+                        } else if hudGlowStyle == "stealth" {
+                            hudGlowStyle = "halo"
+                        }
                     }
                 } label: {
                     Group {

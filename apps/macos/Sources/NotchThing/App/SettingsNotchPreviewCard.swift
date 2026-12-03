@@ -23,26 +23,15 @@ struct SettingsNotchPreviewCard: View {
     }
 
     private var activePlugins: [SlotApp] {
-        var list: [SlotApp] = []
-        if pluginRuntime.musicEnabled {
-            list.append(SlotApp(
-                id: PluginRuntimeCoordinator.musicPluginId,
-                name: "Music",
-                fullName: "Music Stash",
-                icon: "music.note",
-                color: Self.accentColor(for: PluginRuntimeCoordinator.musicPluginId)
-            ))
-        }
-        for manifest in pluginRuntime.host.manifests {
-            list.append(SlotApp(
+        pluginRuntime.host.manifests.map { manifest in
+            SlotApp(
                 id: manifest.id,
                 name: manifest.shortName,
                 fullName: manifest.name,
                 icon: manifest.icon,
-                color: Self.accentColor(for: manifest.id)
-            ))
+                color: Self.accentColor(for: manifest.id, token: pluginRuntime.host.activeAccentColor(for: manifest.id))
+            )
         }
-        return list
     }
 
     private func resolvedPlugin(for side: NotchPreviewSide) -> SlotApp? {
@@ -248,16 +237,17 @@ struct SettingsNotchPreviewCard: View {
         }
     }
 
-    static func accentColor(for id: String) -> Color {
-        switch id {
-        case "com.notchthing.music": return Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-        case "com.notchthing.focus-timer": return Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-        case "com.notchthing.agent-monitor": return Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        case "com.notchthing.file-shelf": return Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255)
-        case "com.notchthing.quick-notes": return Color(red: 255 / 255, green: 214 / 255, blue: 10 / 255)
-        case "com.notchthing.world-clock": return Color(red: 100 / 255, green: 210 / 255, blue: 255 / 255)
-        case "com.notchthing.habit-tracker": return Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-        default: return Color(red: 129 / 255, green: 140 / 255, blue: 248 / 255)
-        }
+    static func accentColor(for id: String, token: NotchColorToken? = nil) -> Color {
+        if let token { return NotchAuraStyle.color(for: token) }
+        let palette: [Color] = [
+            Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255),
+            Color(red: 1.0, green: 159 / 255, blue: 10 / 255),
+            Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255),
+            Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255),
+            Color(red: 255 / 255, green: 214 / 255, blue: 10 / 255),
+            Color(red: 129 / 255, green: 140 / 255, blue: 248 / 255)
+        ]
+        let sum = id.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
+        return palette[abs(sum) % palette.count]
     }
 }

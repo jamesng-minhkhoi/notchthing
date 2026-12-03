@@ -18,6 +18,7 @@ struct NotchOutputSubView: View {
             outputRow
             speedRow
             sleepRow
+            stopAfterTrackRow
         }
         .focusEffectDisabled()
         .onAppear { devices = AudioOutputSwitcher.availableOutputDevices() }
@@ -44,9 +45,10 @@ struct NotchOutputSubView: View {
                     .font(MagnetiteFont.rowTitle)
                     .foregroundStyle(MagnetiteColor.textPrimary)
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
             .menuStyle(.borderlessButton)
-            .fixedSize()
+            .frame(maxWidth: 210, alignment: .trailing)
         }
     }
 
@@ -117,10 +119,29 @@ struct NotchOutputSubView: View {
         }
     }
 
+    private var stopAfterTrackRow: some View {
+        HStack {
+            Text("Stop after current track")
+                .font(MagnetiteFont.rowSub)
+                .foregroundStyle(MagnetiteColor.textSecondary)
+            Spacer()
+            Toggle(
+                "Stop after current track",
+                isOn: Binding(
+                    get: { playback.stopAfterCurrentTrack },
+                    set: { playback.setStopAfterCurrentTrack($0) }
+                )
+            )
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+        }
+    }
+
     private var customSleepTrack: some View {
         HStack(spacing: 4) {
             HStack(spacing: 4) {
-                trackMiniButton("minus") { stepCustomMinutes(by: -5) }
+                trackMiniButton("minus", label: "Decrease sleep timer by 5 minutes") { stepCustomMinutes(by: -5) }
                 HStack(spacing: 1) {
                     TextField("45", text: $customMinutes)
                         .textFieldStyle(.plain)
@@ -137,13 +158,13 @@ struct NotchOutputSubView: View {
                         .font(MagnetiteFont.caption)
                         .foregroundStyle(MagnetiteColor.textSecondary)
                 }
-                trackMiniButton("plus") { stepCustomMinutes(by: 5) }
+                trackMiniButton("plus", label: "Increase sleep timer by 5 minutes") { stepCustomMinutes(by: 5) }
             }
             Spacer(minLength: 4)
             Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 14)
             HStack(spacing: 4) {
-                trackMiniButton("checkmark", emphasized: true) { applyCustomTimer() }
-                trackMiniButton("xmark") {
+                trackMiniButton("checkmark", label: "Apply custom sleep timer", emphasized: true) { applyCustomTimer() }
+                trackMiniButton("xmark", label: "Cancel custom sleep timer") {
                     withAnimation(MagnetiteMotion.primitive) { isEditingCustom = false }
                 }
             }
@@ -175,7 +196,12 @@ struct NotchOutputSubView: View {
         .buttonStyle(.plain)
     }
 
-    private func trackMiniButton(_ symbol: String, emphasized: Bool = false, action: @escaping () -> Void) -> some View {
+    private func trackMiniButton(
+        _ symbol: String,
+        label: String,
+        emphasized: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: emphasized ? .bold : .semibold))
@@ -184,6 +210,7 @@ struct NotchOutputSubView: View {
                 .background(Circle().fill(Color.white.opacity(emphasized ? 0.20 : 0.08)))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func stepCustomMinutes(by delta: Int) {

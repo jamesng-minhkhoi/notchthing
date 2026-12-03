@@ -32,7 +32,7 @@ function pushItem(ctx, item) {
   });
   items.unshift(item);
   var pinned = items.filter(function (x) { return x.pinned; });
-  var unpinned = items.filter(function (x) { return !x.pinned; }).slice(0, Math.max(0, 20 - pinned.length));
+  var unpinned = items.filter(function (x) { return !x.pinned; }).slice(0, 20);
   var next = pinned.concat(unpinned);
   ctx.storage.set("items", next);
   ctx.setState({ items: next, deckIndex: 0, previewId: "", copiedId: "" });

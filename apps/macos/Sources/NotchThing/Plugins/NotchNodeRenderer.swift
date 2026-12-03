@@ -102,7 +102,7 @@ public struct NotchNodeRenderer: View {
 
         case let .image(src, size, radius):
             let dim = CGFloat(size ?? 36)
-            AsyncImage(url: URL(string: src)) { img in
+            AsyncImage(url: NotchImageURLValidator.safeURL(from: src)) { img in
                 img.resizable().scaledToFill()
             } placeholder: {
                 Color.white.opacity(0.1)
@@ -372,6 +372,36 @@ public struct NotchNodeRenderer: View {
         case .blue: return Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
         case .purple: return Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
         case .red: return Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
+        }
+    }
+}
+
+private enum NotchImageURLValidator {
+    static func safeURL(from src: String) -> URL? {
+        let trimmed = src.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let url = URL(string: trimmed), let scheme = url.scheme?.lowercased() {
+            if scheme == "https" { return url }
+            guard scheme == "file" else { return nil }
+            return isAllowedLocalImagePath(url.standardizedFileURL.path) ? url : nil
+        }
+        guard trimmed.hasPrefix("/") else { return nil }
+        let fileURL = URL(fileURLWithPath: trimmed).standardizedFileURL
+        return isAllowedLocalImagePath(fileURL.path) ? fileURL : nil
+    }
+
+    private static func isAllowedLocalImagePath(_ path: String) -> Bool {
+        let fm = FileManager.default
+        var allowedRoots: [String] = [
+            URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path,
+            fm.temporaryDirectory.standardizedFileURL.path,
+            Bundle.main.bundleURL.standardizedFileURL.path
+        ]
+        if let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            allowedRoots.append(appSupport.appendingPathComponent("NotchThing").standardizedFileURL.path)
+        }
+        return allowedRoots.contains { root in
+            path == root || path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
         }
     }
 }

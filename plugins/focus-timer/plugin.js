@@ -17,6 +17,7 @@ definePlugin({
     remainingSec: 1500,
     totalSec: 1500,
     running: false,
+    endsAt: 0,
     label: "Deep Work",
   },
 
@@ -58,11 +59,12 @@ definePlugin({
         ui.spacer(),
         ui.hstack({ align: "center", spacing: 8 }, [
           ui.button({ label: "+5", style: "orb", actionId: "add_5m" }),
-          ui.button({ label: "", icon: "arrow.counterclockwise", style: "orb", actionId: "reset" }),
+          ui.button({ label: "", icon: "arrow.counterclockwise", style: "orb", a11yLabel: "Reset timer", actionId: "reset" }),
           ui.button({
             label: "",
             icon: state.running ? "pause.fill" : "play.fill",
             style: state.running ? "orb_amber_solid" : "orb_amber",
+            a11yLabel: state.running ? "Pause timer" : "Start timer",
             actionId: "toggle",
           }),
         ]),
@@ -84,33 +86,47 @@ definePlugin({
 
   onTick(ctx) {
     if (!ctx.state.running) return;
-    if (ctx.state.remainingSec <= 1) {
-      ctx.setState({ remainingSec: 0, running: false });
+    const wallRemaining = ctx.state.endsAt
+      ? Math.ceil((ctx.state.endsAt - Date.now()) / 1000)
+      : ctx.state.remainingSec - 1;
+    const next = Math.min(ctx.state.remainingSec - 1, wallRemaining);
+    if (next <= 0) {
+      ctx.setState({ remainingSec: 0, running: false, endsAt: 0 });
       ctx.notify("Focus Complete", ctx.state.label + " finished.");
     } else {
-      ctx.setState({ remainingSec: ctx.state.remainingSec - 1 });
+      ctx.setState({ remainingSec: next });
     }
   },
 
   onEvent(name, _payload, ctx) {
     if (name === "system:sleep" && ctx.state.running) {
-      ctx.setState({ running: false });
+      ctx.setState({ running: false, endsAt: 0 });
     }
   },
 
   onAction(actionId, _payload, ctx) {
-    if (actionId === "toggle") ctx.setState({ running: !ctx.state.running });
+    if (actionId === "toggle") {
+      const nextRunning = !ctx.state.running;
+      ctx.setState({
+        running: nextRunning,
+        endsAt: nextRunning ? Date.now() + ctx.state.remainingSec * 1000 : 0,
+      });
+    }
     if (actionId === "add_5m") {
       const next = ctx.state.remainingSec + 300;
-      ctx.setState({ remainingSec: next, totalSec: Math.max(ctx.state.totalSec || 1500, next) });
+      ctx.setState({
+        remainingSec: next,
+        totalSec: Math.max(ctx.state.totalSec || 1500, next),
+        endsAt: ctx.state.running ? Date.now() + next * 1000 : 0,
+      });
     }
     if (actionId === "reset") {
-      ctx.setState({ remainingSec: ctx.state.totalSec || 1500, running: false });
+      ctx.setState({ remainingSec: ctx.state.totalSec || 1500, running: false, endsAt: 0 });
     }
-    if (actionId === "preset_15") ctx.setState({ remainingSec: 900, totalSec: 900, running: false, label: "Quick Sprint" });
-    if (actionId === "preset_25") ctx.setState({ remainingSec: 1500, totalSec: 1500, running: false, label: "Deep Work" });
-    if (actionId === "preset_45") ctx.setState({ remainingSec: 2700, totalSec: 2700, running: false, label: "Flow State" });
-    if (actionId === "preset_60") ctx.setState({ remainingSec: 3600, totalSec: 3600, running: false, label: "Hour Block" });
+    if (actionId === "preset_15") ctx.setState({ remainingSec: 900, totalSec: 900, running: false, endsAt: 0, label: "Quick Sprint" });
+    if (actionId === "preset_25") ctx.setState({ remainingSec: 1500, totalSec: 1500, running: false, endsAt: 0, label: "Deep Work" });
+    if (actionId === "preset_45") ctx.setState({ remainingSec: 2700, totalSec: 2700, running: false, endsAt: 0, label: "Flow State" });
+    if (actionId === "preset_60") ctx.setState({ remainingSec: 3600, totalSec: 3600, running: false, endsAt: 0, label: "Hour Block" });
   },
 
   onMCP(toolName, args, ctx) {
@@ -122,6 +138,7 @@ definePlugin({
         totalSec: sec,
         label: args.label ? String(args.label) : "Focus",
         running: true,
+        endsAt: Date.now() + sec * 1000,
       });
       return { ok: true, remainingSec: sec };
     }

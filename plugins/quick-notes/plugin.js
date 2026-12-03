@@ -48,6 +48,13 @@ function createAppleNote(rawText, ctx) {
   });
 }
 
+function focusNotes(ctx) {
+  ctx.setState({ error: "", saveState: "idle", savedUntil: 0 });
+  if (!(ctx.state && ctx.state.notes && ctx.state.notes.length)) {
+    syncNotes(ctx, false);
+  }
+}
+
 definePlugin({
   initialState: {
     draft: "",
@@ -90,6 +97,10 @@ definePlugin({
   },
 
   onEvent: function (name, _payload, ctx) {
+    if (name === "command:focus_notes") {
+      focusNotes(ctx);
+      return;
+    }
     if (name === "hud:open" && Date.now() - (ctx.state.lastSyncAt || 0) > 10000) {
       syncNotes(ctx, false);
     }
@@ -270,6 +281,10 @@ definePlugin({
   },
 
   onAction: function (id, p, ctx) {
+    if (id === "command:focus_notes") {
+      focusNotes(ctx);
+      return;
+    }
     if (id === "draft_change" && p && typeof p.value === "string") {
       ctx.setState({ draft: p.value, error: "" });
       return;

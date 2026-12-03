@@ -55,12 +55,13 @@ enum LibraryBackup {
         var imported = 0
         for dto in payload.tracks {
             guard let url = URL(string: dto.urlString),
-                  let source = TrackSource(rawValue: dto.source) else { continue }
+                  let source = TrackSource(rawValue: dto.source),
+                  let validatedURL = validatedImportURL(url, for: source) else { continue }
             if case .added(let track) = store.addTrack(
                 title: dto.title,
                 artist: dto.artist,
                 source: source,
-                url: url,
+                url: validatedURL,
                 durationSeconds: dto.durationSeconds,
                 artworkURLString: dto.artworkURLString,
                 folderName: dto.folderName
@@ -71,6 +72,20 @@ enum LibraryBackup {
             }
         }
         return imported
+    }
+
+    private static func validatedImportURL(_ url: URL, for source: TrackSource) -> URL? {
+        if source == .local {
+            return url.isFileURL ? url : nil
+        }
+        switch DropParser.parse(url: url) {
+        case .track(let parsedSource, let canonicalURL) where parsedSource == source:
+            return canonicalURL
+        case .playlist(let parsedSource, let canonicalURL, _) where parsedSource == source:
+            return canonicalURL
+        default:
+            return nil
+        }
     }
 
     static func exportM3U(tracks: [TrackRecord]) -> String {

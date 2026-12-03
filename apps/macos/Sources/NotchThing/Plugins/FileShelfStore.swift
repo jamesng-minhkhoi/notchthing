@@ -43,34 +43,56 @@ public final class FileShelfStore {
         return cache
     }()
 
+    private struct UncheckedImageBox: @unchecked Sendable {
+        let image: NSImage
+    }
+
+    public static func cachedThumbnail(for url: URL) -> NSImage? {
+        thumbnailCache.object(forKey: url as NSURL)
+    }
+
+    public static func loadThumbnail(for url: URL) async -> NSImage? {
+        let key = url as NSURL
+        if let cached = thumbnailCache.object(forKey: key) {
+            return cached
+        }
+        let box = await Task.detached(priority: .utility) {
+            Self.buildThumbnail(for: url).map(UncheckedImageBox.init)
+        }.value
+        if let image = box?.image {
+            thumbnailCache.setObject(image, forKey: key)
+            return image
+        }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        thumbnailCache.setObject(icon, forKey: key)
+        return icon
+    }
+
     public static func thumbnail(for url: URL) -> NSImage {
         let key = url as NSURL
         if let cached = thumbnailCache.object(forKey: key) {
             return cached
         }
+        let image = buildThumbnail(for: url) ?? NSWorkspace.shared.icon(forFile: url.path)
+        thumbnailCache.setObject(image, forKey: key)
+        return image
+    }
+
+    nonisolated private static func buildThumbnail(for url: URL) -> NSImage? {
         let ext = url.pathExtension.lowercased()
         let imageExts: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "gif", "tiff"]
-        if imageExts.contains(ext) {
-            if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
-                let options: [CFString: Any] = [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceShouldCacheImmediately: true,
-                    kCGImageSourceThumbnailMaxPixelSize: 256
-                ]
-                if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
-                    let img = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
-                    thumbnailCache.setObject(img, forKey: key)
-                    return img
-                }
-            }
-            if let img = NSImage(contentsOf: url) {
-                thumbnailCache.setObject(img, forKey: key)
-                return img
+        guard imageExts.contains(ext) else { return nil }
+        if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: 256
+            ]
+            if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+                return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
             }
         }
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
-        thumbnailCache.setObject(icon, forKey: key)
-        return icon
+        return NSImage(contentsOf: url)
     }
 }

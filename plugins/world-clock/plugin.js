@@ -27,9 +27,30 @@ function cityLabel(tz) {
   return (parts[parts.length - 1] || tz).replace(/_/g, " ");
 }
 
+function syncClocks(ctx, minuteKey) {
+  const prefs = ctx.preferences || {};
+  const z1 = prefs.primaryZone || "America/New_York";
+  const z2 = prefs.secondaryZone || "Asia/Tokyo";
+  const use24 = Boolean(prefs.use24h);
+  const patch = {
+    primaryZone: z1,
+    secondaryZone: z2,
+    primaryLabel: cityLabel(z1),
+    primaryTime: formatZone(z1, use24),
+    secondaryLabel: cityLabel(z2),
+    secondaryTime: formatZone(z2, use24),
+  };
+  if (minuteKey !== undefined) {
+    patch.minuteKey = minuteKey;
+  }
+  ctx.setState(patch);
+}
+
 definePlugin({
   initialState: {
     minuteKey: "",
+    primaryZone: "America/New_York",
+    secondaryZone: "Asia/Tokyo",
     primaryLabel: "New York",
     primaryTime: "--:--",
     secondaryLabel: "Tokyo",
@@ -37,47 +58,18 @@ definePlugin({
   },
 
   onMount(ctx) {
-    const prefs = ctx.preferences || {};
-    const z1 = prefs.primaryZone || "America/New_York";
-    const z2 = prefs.secondaryZone || "Asia/Tokyo";
-    const use24 = Boolean(prefs.use24h);
-    ctx.setState({
-      minuteKey: String(Math.floor(Date.now() / 60000)),
-      primaryLabel: cityLabel(z1),
-      primaryTime: formatZone(z1, use24),
-      secondaryLabel: cityLabel(z2),
-      secondaryTime: formatZone(z2, use24),
-    });
+    syncClocks(ctx, String(Math.floor(Date.now() / 60000)));
   },
 
   onTick(ctx) {
     const key = String(Math.floor(Date.now() / 60000));
     if (key === ctx.state.minuteKey) return;
-    const prefs = ctx.preferences || {};
-    const z1 = prefs.primaryZone || "America/New_York";
-    const z2 = prefs.secondaryZone || "Asia/Tokyo";
-    const use24 = Boolean(prefs.use24h);
-    ctx.setState({
-      minuteKey: key,
-      primaryLabel: cityLabel(z1),
-      primaryTime: formatZone(z1, use24),
-      secondaryLabel: cityLabel(z2),
-      secondaryTime: formatZone(z2, use24),
-    });
+    syncClocks(ctx, key);
   },
 
   onAction(actionId, _payload, ctx) {
     if (actionId === "preferences_changed") {
-      const prefs = ctx.preferences || {};
-      const z1 = prefs.primaryZone || "America/New_York";
-      const z2 = prefs.secondaryZone || "Asia/Tokyo";
-      const use24 = Boolean(prefs.use24h);
-      ctx.setState({
-        primaryLabel: cityLabel(z1),
-        primaryTime: formatZone(z1, use24),
-        secondaryLabel: cityLabel(z2),
-        secondaryTime: formatZone(z2, use24),
-      });
+      syncClocks(ctx, String(Math.floor(Date.now() / 60000)));
     }
   },
 

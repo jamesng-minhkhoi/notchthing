@@ -37,11 +37,12 @@ public enum AppleNotesBridge {
                     set nTitle to name of n
                     set nPlain to plaintext of n
                     set nDate to modification date of n
+                    set ageSec to round ((current date) - nDate)
                     set cName to ""
                     try
                         set cName to name of container of n
                     end try
-                    set outText to outText & nId & fSep & nTitle & fSep & nPlain & fSep & cName & fSep & (nDate as string) & rSep
+                    set outText to outText & nId & fSep & nTitle & fSep & nPlain & fSep & cName & fSep & (ageSec as string) & rSep
                 end repeat
                 return outText
             end tell
@@ -139,14 +140,24 @@ public enum AppleNotesBridge {
         }
     }
 
+    private final class PipeDataBox: @unchecked Sendable {
+        nonisolated(unsafe) var data = Data()
+    }
+
     private nonisolated static func shortTime(from raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let numeric = Double(trimmed) {
+            return formatRelativeAge(max(0, Int(numeric)))
+        }
         let df = DateFormatter()
         df.locale = Locale(identifier: "en_US_POSIX")
         df.dateStyle = .full
         df.timeStyle = .medium
-        let parsed = df.date(from: raw)
-        guard let date = parsed else { return "" }
-        let secs = max(0, Int(Date().timeIntervalSince(date)))
+        guard let date = df.date(from: raw) else { return "" }
+        return formatRelativeAge(max(0, Int(Date().timeIntervalSince(date))))
+    }
+
+    private nonisolated static func formatRelativeAge(_ secs: Int) -> String {
         if secs < 60 { return "now" }
         if secs < 3600 { return "\(secs / 60)m" }
         if secs < 86400 { return "\(secs / 3600)h" }
@@ -170,9 +181,20 @@ public enum AppleNotesBridge {
                 inPipe.fileHandleForWriting.write(data)
             }
             inPipe.fileHandleForWriting.closeFile()
+
+            let errBox = PipeDataBox()
+            let group = DispatchGroup()
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                errBox.data = errPipe.fileHandleForReading.readDataToEndOfFile()
+                group.leave()
+            }
+            let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+            group.wait()
             proc.waitUntilExit()
-            let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+
+            let out = String(data: outData, encoding: .utf8) ?? ""
+            let err = String(data: errBox.data, encoding: .utf8) ?? ""
             if proc.terminationStatus == 0 {
                 return (true, out, "", false)
             }

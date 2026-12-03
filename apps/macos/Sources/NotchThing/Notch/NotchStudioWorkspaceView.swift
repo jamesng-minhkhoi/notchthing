@@ -90,7 +90,7 @@ struct NotchStudioWorkspaceView: View {
 
             if totalPages > 1 {
                 HStack(spacing: 10) {
-                    pagerArrow(systemName: "chevron.left", disabled: safePage == 0) {
+                    pagerArrow(systemName: "chevron.left", label: "Previous page", disabled: safePage == 0) {
                         withAnimation(MagnetiteMotion.morph) { currentPage = max(0, safePage - 1) }
                     }
                     HStack(spacing: 6) {
@@ -98,12 +98,14 @@ struct NotchStudioWorkspaceView: View {
                             Capsule(style: .continuous)
                                 .fill(Color.white.opacity(idx == safePage ? 0.92 : 0.24))
                                 .frame(width: idx == safePage ? 16 : 5, height: 5)
+                                .accessibilityLabel("Page \(idx + 1) of \(totalPages)")
+                                .accessibilityAddTraits(idx == safePage ? [.isButton, .isSelected] : .isButton)
                                 .onTapGesture {
                                     withAnimation(MagnetiteMotion.morph) { currentPage = idx }
                                 }
                         }
                     }
-                    pagerArrow(systemName: "chevron.right", disabled: safePage >= totalPages - 1) {
+                    pagerArrow(systemName: "chevron.right", label: "Next page", disabled: safePage >= totalPages - 1) {
                         withAnimation(MagnetiteMotion.morph) { currentPage = min(totalPages - 1, safePage + 1) }
                     }
                 }
@@ -125,7 +127,7 @@ struct NotchStudioWorkspaceView: View {
         }
     }
 
-    private func pagerArrow(systemName: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+    private func pagerArrow(systemName: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 9, weight: .bold))
@@ -135,6 +137,7 @@ struct NotchStudioWorkspaceView: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
+        .accessibilityLabel(label)
         .focusEffectDisabled()
     }
 
@@ -186,6 +189,7 @@ struct NotchStudioWorkspaceView: View {
                         .background(Color.white, in: Circle())
                 }
                 .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.92))
+                .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
                 .focusEffectDisabled()
                 IconHaloButton(systemName: "forward.fill", label: "Next", size: 12) { onSwipeSkip(true) }
                 Spacer()
@@ -294,7 +298,12 @@ private struct StudioOLEDCard<Content: View>: View {
                     : .spring(response: 0.36, dampingFraction: 0.82).delay(Double(staggerIndex) * 0.04),
                 value: appeared
             )
-            .animation(.spring(response: 0.24, dampingFraction: 0.8), value: isHovered)
+            .animation(
+                MagnetiteMotion.reduceMotion
+                    ? .easeOut(duration: 0.1)
+                    : .spring(response: 0.24, dampingFraction: 0.8),
+                value: isHovered
+            )
             .onHover { hovering in isHovered = hovering }
     }
 }

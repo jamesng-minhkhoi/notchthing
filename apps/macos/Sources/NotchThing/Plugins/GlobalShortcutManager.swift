@@ -37,8 +37,8 @@ public struct ParsedShortcut: Equatable, Sendable {
 
 /// Dispatches global & local keyboard shortcuts declared in `manifest.commands[]`.
 public final class GlobalShortcutManager {
-    private var globalMonitor: Any?
-    private var localMonitor: Any?
+    nonisolated(unsafe) private var globalMonitor: Any?
+    nonisolated(unsafe) private var localMonitor: Any?
     private let manifestsProvider: () -> [PluginManifest]
     private let onTrigger: (String, String) -> Void
 
@@ -79,7 +79,11 @@ public final class GlobalShortcutManager {
         }
     }
 
-    public func stop() {
+    deinit {
+        stop()
+    }
+
+    nonisolated public func stop() {
         if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         globalMonitor = nil

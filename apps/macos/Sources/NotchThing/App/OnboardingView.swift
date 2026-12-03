@@ -402,17 +402,21 @@ struct OnboardingView: View {
         case 1: return notchStyle == "pill"
             ? "Floats gently below your menu bar — snaps up smoothly when expanded."
             : "Anchored cleanly to your top bezel — morphs smoothly when hovered or via ⌥N."
-        default: return "Customize left & right notch slots anytime in Settings → Notch Apps."
+        default: return "Customize left & right notch slots anytime in Settings → Plugins."
         }
     }
 }
 
-final class OnboardingWindowController {
+final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let seenKey = "nt.onboardingV3Seen"
 
     var shouldShowOnLaunch: Bool {
         !UserDefaults.standard.bool(forKey: seenKey)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        UserDefaults.standard.set(true, forKey: seenKey)
     }
 
     func show(pluginRuntime: PluginRuntimeCoordinator, onTrySample: @escaping (URL) -> Void, onFinish: @escaping () -> Void) {
@@ -429,6 +433,7 @@ final class OnboardingWindowController {
             win.appearance = NSAppearance(named: .darkAqua)
             win.backgroundColor = NSColor(red: 14 / 255, green: 14 / 255, blue: 19 / 255, alpha: 1)
             win.isReleasedWhenClosed = false
+            win.delegate = self
             win.level = .floating
             let hosting = NSHostingView(rootView: root)
             hosting.safeAreaRegions = []

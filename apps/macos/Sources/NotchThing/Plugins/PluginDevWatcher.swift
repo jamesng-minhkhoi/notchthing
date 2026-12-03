@@ -4,8 +4,10 @@ import Foundation
 /// Watches the root directory, immediate plugin subfolders, and their `plugin.js`/`manifest.json`.
 public final class PluginDevWatcher {
     public let devPluginsURL: URL
+    private let lock = NSLock()
     nonisolated(unsafe) private var sources: [DispatchSourceFileSystemObject] = []
     nonisolated(unsafe) private var pendingReload: DispatchWorkItem?
+    nonisolated(unsafe) private var isStopped = false
     private let onReload: @MainActor () -> Void
 
     public init(devPluginsURL: URL, onReload: @escaping @MainActor () -> Void) {
@@ -19,6 +21,10 @@ public final class PluginDevWatcher {
 
     public func start() {
         stop()
+        lock.lock()
+        isStopped = false
+        lock.unlock()
+
         try? FileManager.default.createDirectory(at: devPluginsURL, withIntermediateDirectories: true)
         watchURL(devPluginsURL)
 
@@ -44,35 +50,65 @@ public final class PluginDevWatcher {
             eventMask: [.write, .rename, .extend, .delete],
             queue: DispatchQueue.global(qos: .utility)
         )
-        let callback = onReload
         dispatchSource.setEventHandler { [weak self] in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.pendingReload?.cancel()
-                let work = DispatchWorkItem { [weak self] in
-                    guard let self else { return }
-                    Task { @MainActor in
-                        callback()
-                        self.start()
-                    }
-                }
-                self.pendingReload = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
-            }
+            self?.scheduleReload()
         }
         dispatchSource.setCancelHandler {
             close(fd)
         }
-        dispatchSource.resume()
-        sources.append(dispatchSource)
+
+        lock.lock()
+        let stopped = isStopped
+        if !stopped {
+            sources.append(dispatchSource)
+        }
+        lock.unlock()
+
+        if stopped {
+            dispatchSource.cancel()
+        } else {
+            dispatchSource.resume()
+        }
+    }
+
+    nonisolated private func scheduleReload() {
+        lock.lock()
+        guard !isStopped else {
+            lock.unlock()
+            return
+        }
+        pendingReload?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            Task { @MainActor in
+                guard !self.isWatcherStopped() else { return }
+                self.onReload()
+                guard !self.isWatcherStopped() else { return }
+                self.start()
+            }
+        }
+        pendingReload = work
+        lock.unlock()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+    }
+
+    nonisolated private func isWatcherStopped() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isStopped
     }
 
     nonisolated public func stop() {
+        lock.lock()
+        isStopped = true
         pendingReload?.cancel()
         pendingReload = nil
-        for source in sources {
+        let activeSources = sources
+        sources.removeAll()
+        lock.unlock()
+
+        for source in activeSources {
             source.cancel()
         }
-        sources.removeAll()
     }
 }

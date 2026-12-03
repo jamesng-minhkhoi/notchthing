@@ -116,7 +116,7 @@ struct NotchNodeButtonView: View {
             Image(systemName: icon ?? "circle")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(fgColor)
-                .contentTransition(.symbolEffect(.replace))
+                .contentTransition(MagnetiteMotion.reduceMotion ? .identity : .symbolEffect(.replace))
                 .rotationEffect(.degrees(isSpinning ? spinAngle : 0))
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(bgColor))
@@ -166,7 +166,7 @@ struct NotchNodeButtonView: View {
             if let icon {
                 Image(systemName: icon)
                     .font(.system(size: 11, weight: .semibold))
-                    .contentTransition(.symbolEffect(.replace))
+                    .contentTransition(MagnetiteMotion.reduceMotion ? .identity : .symbolEffect(.replace))
             }
             Text(label)
                 .font(.system(size: 11.5, weight: .semibold))

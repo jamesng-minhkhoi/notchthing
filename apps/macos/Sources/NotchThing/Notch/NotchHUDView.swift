@@ -80,10 +80,10 @@ struct NotchHUDView: View {
             }
         }
         .onChange(of: playback.activeSubView) { _, subView in
-            windowState.isInSubView = (subView != .player || pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId)
+            windowState.isInSubView = (subView != .player && pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId)
         }
         .onChange(of: pluginRuntime.activeTabId) { _, tabId in
-            windowState.isInSubView = (playback.activeSubView != .player || tabId != PluginRuntimeCoordinator.musicPluginId)
+            windowState.isInSubView = (playback.activeSubView != .player && tabId == PluginRuntimeCoordinator.musicPluginId)
         }
         .onChange(of: windowState.toastID) { _, _ in
             guard windowState.toastKind == .error, !MagnetiteMotion.reduceMotion else { return }
@@ -203,47 +203,35 @@ struct NotchHUDView: View {
                 isExpandedStrip: $isTabStripExpanded,
                 onOpenPluginStore: onOpenPluginStore
             )
-            if overview {
-                NotchStudioWorkspaceView(
-                    pluginRuntime: pluginRuntime,
-                    playback: playback,
-                    liveTrack: liveTrack,
-                    onSwipeSkip: onSwipeSkip,
-                    onSelectPlugin: { id in
-                        withAnimation(MagnetiteMotion.morph) {
-                            pluginRuntime.activeTabId = id
+            ZStack {
+                if overview {
+                    NotchStudioWorkspaceView(
+                        pluginRuntime: pluginRuntime,
+                        playback: playback,
+                        liveTrack: liveTrack,
+                        onSwipeSkip: onSwipeSkip,
+                        onSelectPlugin: { id in
+                            withAnimation(MagnetiteMotion.morph) { pluginRuntime.activeTabId = id }
                         }
+                    )
+                    .transition(subviewTransition)
+                } else {
+                    VStack(spacing: MagnetiteSpace.s2) {
+                        if pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId {
+                            NotchMicroBar(playback: playback, windowState: windowState, onCollapse: onCollapse)
+                        }
+                        dedicatedSubViewStage
                     }
-                )
-                .transition(subviewTransition)
-            } else {
-                if pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId {
-                    NotchMicroBar(playback: playback, windowState: windowState, onCollapse: onCollapse)
+                    .animation(MagnetiteMotion.subviewSlide, value: playback.activeSubView)
+                    .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
                 }
-                ZStack {
-                    if let toastTitle = windowState.toastMessage {
-                        NotchToastBanner(title: toastTitle, subtitle: windowState.toastSubtitle, track: windowState.toastTrack, kind: windowState.toastKind, showPlayAction: windowState.toastShowPlayAction, onPlay: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track) }, onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }).transition(subviewTransition)
-                    } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
-                        NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: pluginRuntime.activeTabId).transition(subviewTransition)
-                    } else if playback.activeSubView == .lyrics {
-                        NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
-                    } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
-                        NotchVideoSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
-                    } else if playback.activeSubView == .output {
-                        NotchOutputSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
-                    } else {
-                        playerStage.transition(subviewTransition)
-                    }
+            }
+            .opacity(windowState.isDraggingOver ? 0.25 : 1.0)
+            .overlay {
+                if windowState.isDraggingOver {
+                    NotchDropOverlay(folders: library.folders) { providers, folder in handleDrop(providers: providers, folder: folder) }
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
-                .opacity(windowState.isDraggingOver ? 0.25 : 1.0)
-                .overlay {
-                    if windowState.isDraggingOver {
-                        NotchDropOverlay(folders: library.folders) { providers, folder in handleDrop(providers: providers, folder: folder) }
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                    }
-                }
-                .animation(MagnetiteMotion.subviewSlide, value: playback.activeSubView)
-                .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
             }
         }
         .padding(.top, topPad)
@@ -258,7 +246,7 @@ struct NotchHUDView: View {
                 NotchArtworkTile(size: 64, radius: MagnetiteRadius.art, artworkURLString: liveTrack?.artworkURLString)
                     .matchedGeometryEffect(id: "art", in: morphNS)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "Drop a link or audio file")
+                    Text(resolvedTitle(fallback: "Drop a link or audio file"))
                         .font(MagnetiteFont.trackTitle)
                         .foregroundStyle(MagnetiteColor.textPrimary)
                         .lineLimit(1)
@@ -299,35 +287,13 @@ struct NotchHUDView: View {
                     IconHaloButton(systemName: "forward.fill", label: "Next Track") { onSwipeSkip(true) }
                 }
                 Spacer()
-                HStack(spacing: MagnetiteSpace.s1) {
-                    if let track = liveTrack {
-                        IconHaloButton(
-                            systemName: track.isFavorite ? "heart.fill" : "heart",
-                            label: "Favorite",
-                            isActive: track.isFavorite,
-                            tint: track.isFavorite ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary
-                        ) { library.toggleFavorite(track) }
-                    }
-                    if liveTrack?.source == .youtube {
-                        IconHaloButton(systemName: "play.rectangle", label: "Toggle Mini Video", tint: MagnetiteColor.textSecondary) {
-                            withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.video) }
-                        }
-                    }
-                    IconHaloButton(systemName: "quote.bubble", label: "Synced Lyrics", tint: MagnetiteColor.textSecondary) {
-                        withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.lyrics) }
-                    }
-                    IconHaloButton(systemName: "headphones", label: "Audio Output & Tools", tint: MagnetiteColor.textSecondary) {
-                        withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.output) }
-                    }
-                    if library.isPro {
-                        IconHaloButton(systemName: "pip.enter", label: "Detach Mini Player", tint: MagnetiteColor.textSecondary) {
-                            onDetachMiniPlayer()
-                        }
-                    }
-                    IconHaloButton(systemName: "list.bullet", label: "Open Spotlight Library", tint: MagnetiteColor.textSecondary) {
-                        onOpenSpotlight()
-                    }
-                }
+                NotchPlayerAuxControls(
+                    playback: playback,
+                    library: library,
+                    liveTrack: liveTrack,
+                    onDetachMiniPlayer: onDetachMiniPlayer,
+                    onOpenSpotlight: onOpenSpotlight
+                )
             }
         }
         .gesture(
@@ -375,17 +341,17 @@ private extension NotchHUDView {
             }
 
             if !isPill && windowState.hasHardwareNotch {
-                Spacer().frame(width: 112)
+                Spacer().frame(width: 166)
             } else {
                 if playback.isAdPlaying { NotchAdChip() }
-                Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "NotchThing")
+                Text(resolvedTitle(fallback: "NotchThing"))
                     .font(MagnetiteFont.rowSub)
                     .foregroundStyle(MagnetiteColor.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: isPill ? nil : max(80, collapsedWidth - 82))
             }
 
-            if let rightNode = pluginSlot?.right {
+            if let rightNode = pluginSlot?.right, !playback.isPlaying {
                 NotchNodeRenderer(node: rightNode) { _, _ in }
             } else if playback.isPlaying || (pluginRuntime.musicEnabled && eqStyle != "off") || (isPill && eqStyle != "off") {
                 FourBarEqualizer(
@@ -422,9 +388,34 @@ private extension NotchHUDView {
         return playback.isAdPlaying ? MagnetiteColor.warning.opacity(0.55) : NotchSettingsDefaults.rimColor(for: rimStyle)
     }
 
+    func resolvedTitle(fallback: String) -> String {
+        if playback.status == .mirroringExternal, let ext = playback.externalMirrorTitle, !ext.isEmpty { return ext }
+        return liveTrack?.title ?? playback.externalMirrorTitle ?? fallback
+    }
+
+    @ViewBuilder
+    var dedicatedSubViewStage: some View {
+        ZStack {
+            if let toastTitle = windowState.toastMessage {
+                NotchToastBanner(title: toastTitle, subtitle: windowState.toastSubtitle, track: windowState.toastTrack, kind: windowState.toastKind, showPlayAction: windowState.toastShowPlayAction, onPlay: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track) }, onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }).transition(subviewTransition)
+            } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
+                NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: pluginRuntime.activeTabId).transition(subviewTransition)
+            } else if playback.activeSubView == .lyrics {
+                NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+            } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
+                NotchVideoSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+            } else if playback.activeSubView == .output {
+                NotchOutputSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+            } else {
+                playerStage.transition(subviewTransition)
+            }
+        }
+    }
+
     var subtitleText: String {
         if case .error(let msg) = playback.status { return "Error · \(msg)" }
         if playback.isAdPlaying { return "Ad playing · resumes track next" }
+        if playback.status == .mirroringExternal, let ext = playback.externalMirrorArtist { return "\(ext) · System Now Playing" }
         if let track = liveTrack {
             if playback.isPlaying && playback.durationSeconds == 0 && track.source == .youtube {
                 return "Buffering stream · \(track.artist)"

@@ -8,12 +8,13 @@ struct SettingsUpdatesSection: View {
             SettingsSection(
                 title: "Software Update",
                 trailingText: updateManager.lastCheckedLabel,
-                footnote: "Signed with Apple Developer ID, notarized, and verified with EdDSA signatures. Background checks never interrupt playback."
+                footnote: "Signed with Apple Developer ID, notarized, and verified with EdDSA "
+                    + "signatures. Background checks never interrupt playback."
             ) {
                 SettingsGroupBox {
                     heroRow
-                    if case .available(let version, let notes, let sizeLabel) = updateManager.status {
-                        availablePanel(version: version, notes: notes, sizeLabel: sizeLabel)
+                    if case .available(let version, let notes, let sizeLabel, let canSparkle, _) = updateManager.status {
+                        availablePanel(version: version, notes: notes, sizeLabel: sizeLabel, canSparkleInstall: canSparkle)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
@@ -84,7 +85,7 @@ struct SettingsUpdatesSection: View {
         case .idle: return "NotchThing \(updateManager.currentVersionLabel)"
         case .checking: return "Checking for updates…"
         case .upToDate: return "NotchThing is up to date"
-        case .available(let version, _, _): return "NotchThing \(version) is available"
+        case .available(let version, _, _, _, _): return "NotchThing \(version) is available"
         case .error: return "Update check failed"
         }
     }
@@ -125,40 +126,23 @@ struct SettingsUpdatesSection: View {
         }
     }
 
-    private func availablePanel(version: String, notes: [String], sizeLabel: String?) -> some View {
+    private func availablePanel(
+        version: String,
+        notes: [String],
+        sizeLabel: String?,
+        canSparkleInstall: Bool
+    ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text("Version \(version)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text(sizeLabel.map { "EdDSA Verified · \($0)" } ?? "EdDSA Verified")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2.5)
-                    .background(SettingsPalette.activeBlue.opacity(0.18), in: Capsule())
-                    .overlay(Capsule().strokeBorder(SettingsPalette.activeBlue.opacity(0.34), lineWidth: 0.75))
-                Spacer()
-            }
+            availablePanelHeader(version: version, sizeLabel: sizeLabel)
 
             if !notes.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(notes.prefix(5), id: \.self) { note in
-                        HStack(alignment: .top, spacing: 8) {
-                            Text("•")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
-                            Text(note)
-                                .font(.system(size: 12))
-                                .foregroundStyle(Color.white.opacity(0.8))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.black.opacity(0.34), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 0.75))
+                releaseNotesCard(notes)
+            }
+
+            if updateManager.isBundledApp && !canSparkleInstall {
+                Text("Direct download required: build \(updateManager.currentBundleVersion) cannot auto-upgrade via Sparkle.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
             }
 
             HStack {
@@ -168,9 +152,9 @@ struct SettingsUpdatesSection: View {
                 .focusEffectDisabled()
                 Spacer()
                 Button {
-                    updateManager.checkForUpdates()
+                    updateManager.installAvailableUpdate()
                 } label: {
-                    Text(updateManager.isBundledApp ? "Download & Install" : "Open Release Page")
+                    Text(canSparkleInstall ? "Download & Install" : "Open Release Page")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
@@ -185,5 +169,41 @@ struct SettingsUpdatesSection: View {
         .padding(.vertical, 14)
         .background(SettingsPalette.activeBlue.opacity(0.055))
         .overlay(alignment: .top) { Rectangle().fill(SettingsPalette.divider).frame(height: 0.75) }
+    }
+
+    private func availablePanelHeader(version: String, sizeLabel: String?) -> some View {
+        HStack(spacing: 8) {
+            Text("Version \(version)")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+            Text(sizeLabel.map { "EdDSA Verified · \($0)" } ?? "EdDSA Verified")
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2.5)
+                .background(SettingsPalette.activeBlue.opacity(0.18), in: Capsule())
+                .overlay(Capsule().strokeBorder(SettingsPalette.activeBlue.opacity(0.34), lineWidth: 0.75))
+            Spacer()
+        }
+    }
+
+    private func releaseNotesCard(_ notes: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(notes.prefix(5), id: \.self) { note in
+                HStack(alignment: .top, spacing: 8) {
+                    Text("•")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
+                    Text(note)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.white.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.black.opacity(0.34), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 0.75))
     }
 }

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct SettingsAddPluginSheet: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let initialInput: String?
+    var expectedSHA256: String? = nil
     let onStaged: (StagedPluginInstall) -> Void
     let onSubscribed: (String) -> Void
     let onCancel: () -> Void
@@ -38,9 +39,6 @@ struct SettingsAddPluginSheet: View {
         .onAppear {
             if let initialInput, !initialInput.isEmpty, sourceInput.isEmpty {
                 sourceInput = initialInput
-                if PluginSourceInputKind.classify(initialInput) != nil {
-                    submitInput()
-                }
             }
         }
     }
@@ -60,6 +58,7 @@ struct SettingsAddPluginSheet: View {
             }
             .buttonStyle(.plain)
             .focusEffectDisabled()
+            .accessibilityLabel("Close")
         }
     }
 
@@ -85,6 +84,7 @@ struct SettingsAddPluginSheet: View {
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
+                .accessibilityLabel("Clear input")
             }
         }
         .padding(.horizontal, 12)
@@ -218,7 +218,12 @@ private extension SettingsAddPluginSheet {
                     let label = feedURL.host ?? "registry"
                     onSubscribed("Added \(count) plugin\(count == 1 ? "" : "s") from \(label)")
                 } else {
-                    let staged = try await pluginRuntime.prepareDirectInstall(input: sourceInput)
+                    let trimmed = sourceInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let matchedSHA = trimmed == initialInput?.trimmingCharacters(in: .whitespacesAndNewlines) ? expectedSHA256 : nil
+                    let staged = try await CommunityPluginImportService.prepareDirectInstall(
+                        input: sourceInput,
+                        expectedSHA256: matchedSHA
+                    )
                     onStaged(staged)
                 }
             } catch {

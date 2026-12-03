@@ -170,6 +170,8 @@ struct TouchBarDraggableTabPill: View {
             guard !isDragging else { return }
             onSelect()
         }
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .help(title)
     }
 }

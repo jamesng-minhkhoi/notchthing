@@ -10,6 +10,10 @@ struct NotchFileTilesView: View {
     let emptySubtitle: String
     let onAction: (String, String?) -> Void
 
+    private static let unsafeExtensions: Set<String> = [
+        "app", "command", "sh", "scpt", "pkg", "dmg", "terminal"
+    ]
+
     @State private var hoveredIndex: Int?
 
     var body: some View {
@@ -22,13 +26,13 @@ struct NotchFileTilesView: View {
                 Text(emptyTitle)
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(MagnetiteColor.textPrimary)
+                    .lineLimit(1)
                 Text(emptySubtitle)
                     .font(.system(size: 10.5))
                     .foregroundStyle(MagnetiteColor.textMuted)
             }
             .accessibilityElement(children: .combine)
             .multilineTextAlignment(.center)
-            .lineLimit(1)
             .minimumScaleFactor(0.85)
             .padding(.horizontal, 8)
             .padding(.vertical, 16)
@@ -88,22 +92,26 @@ struct NotchFileTilesView: View {
         .onHover { hovering in
             hoveredIndex = hovering ? index : (hoveredIndex == index ? nil : hoveredIndex)
         }
-        .onTapGesture { NSWorkspace.shared.open(url) }
+        .onTapGesture {
+            if Self.unsafeExtensions.contains(url.pathExtension.lowercased()) {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            } else {
+                NSWorkspace.shared.open(url)
+            }
+        }
         .onDrag { NSItemProvider(object: url as NSURL) }
     }
 
     private func tileThumbnail(url: URL, index: Int, isHovered: Bool) -> some View {
         ZStack(alignment: .topTrailing) {
-            Image(nsImage: FileShelfStore.thumbnail(for: url))
-                .resizable()
-                .scaledToFill()
+            NotchAsyncFileThumbnail(url: url)
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.75)
                 )
-            if isHovered, let removeActionId {
+            if let removeActionId {
                 Button {
                     onAction(removeActionId, #"{"index":\#(index)}"#)
                 } label: {
@@ -115,8 +123,32 @@ struct NotchFileTilesView: View {
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
+                .accessibilityLabel("Remove \(url.lastPathComponent)")
+                .opacity(isHovered ? 1 : 0)
                 .offset(x: 3, y: -3)
             }
         }
+    }
+}
+
+/// Renders a cached or fallback icon immediately and loads high-res thumbnails asynchronously off the main thread.
+struct NotchAsyncFileThumbnail: View {
+    let url: URL
+    @State private var loadedImage: NSImage?
+
+    var body: some View {
+        let displayImage = loadedImage
+            ?? FileShelfStore.cachedThumbnail(for: url)
+            ?? NSWorkspace.shared.icon(forFile: url.path)
+        Image(nsImage: displayImage)
+            .resizable()
+            .scaledToFill()
+            .task(id: url) {
+                if let cached = FileShelfStore.cachedThumbnail(for: url) {
+                    loadedImage = cached
+                    return
+                }
+                loadedImage = await FileShelfStore.loadThumbnail(for: url)
+            }
     }
 }

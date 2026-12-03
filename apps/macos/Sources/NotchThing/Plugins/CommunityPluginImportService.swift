@@ -120,7 +120,7 @@ public enum CommunityImportError: Error, LocalizedError {
 
 /// Downloads/stages direct GitHub repos, HTTPS .zip archives, or local folders before user consent.
 public enum CommunityPluginImportService {
-    private struct StageOrigin {
+    private struct StageOrigin: Sendable {
         let label: String
         let downloadUrl: String?
         let repoOverride: String?
@@ -137,16 +137,16 @@ public enum CommunityPluginImportService {
         let assets: [GitHubReleaseAsset]
     }
 
-    public static func prepareDirectInstall(input: String) async throws -> StagedPluginInstall {
+    public static func prepareDirectInstall(input: String, expectedSHA256: String? = nil) async throws -> StagedPluginInstall {
         guard let kind = PluginSourceInputKind.classify(input) else {
             throw CommunityImportError.unrecognizedInput
         }
         switch kind {
         case .zipBundle(let url):
             let origin = StageOrigin(label: url.host ?? "Direct .zip", downloadUrl: url.absoluteString, repoOverride: nil, isDirect: true)
-            return try await stageZipURL(url, origin: origin)
+            return try await stageZipURL(url, origin: origin, expectedSHA256: expectedSHA256)
         case .githubRepo(let owner, let repo):
-            return try await stageGitHubRepo(owner: owner, repo: repo)
+            return try await stageGitHubRepo(owner: owner, repo: repo, expectedSHA256: expectedSHA256)
         case .registryFeed:
             throw CommunityImportError.unrecognizedInput
         }
@@ -160,35 +160,70 @@ public enum CommunityPluginImportService {
         }
 
         if !isDir.boolValue && url.pathExtension.lowercased() == "zip" {
+            if let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+               fileSize > PluginInstallerService.maxDownloadBytes {
+                throw PluginInstallError.downloadTooLarge
+            }
             let data = try Data(contentsOf: url)
             let origin = StageOrigin(label: url.lastPathComponent, downloadUrl: nil, repoOverride: nil, isDirect: true)
             return try unpackZipData(data, origin: origin)
         }
-        guard isDir.boolValue, let sourceRoot = locateManifestRoot(in: url) else {
+        guard isDir.boolValue, let sourceRoot = PluginInstallerService.locateManifestDirectory(in: url) else {
             throw CommunityImportError.invalidManifest
+        }
+        do {
+            try PluginInstallerService.validateDirectoryContents(at: sourceRoot)
+        } catch {
+            throw CommunityImportError.unsafeArchiveOrPath
         }
         let stageRoot = fm.temporaryDirectory.appendingPathComponent("nt-stage-\(UUID().uuidString)")
         try fm.createDirectory(at: stageRoot, withIntermediateDirectories: true)
         let dest = stageRoot.appendingPathComponent("plugin")
-        try fm.copyItem(at: sourceRoot, to: dest)
-        let origin = StageOrigin(label: "Local folder", downloadUrl: nil, repoOverride: nil, isDirect: true)
-        return try buildStagedResult(pluginDir: dest, sha256: "local-folder", origin: origin)
+        do {
+            try fm.copyItem(at: sourceRoot, to: dest)
+            let origin = StageOrigin(label: "Local folder", downloadUrl: nil, repoOverride: nil, isDirect: true)
+            return try buildStagedResult(pluginDir: dest, sha256: "local-folder", origin: origin)
+        } catch {
+            try? fm.removeItem(at: stageRoot)
+            throw error
+        }
     }
 
     @discardableResult
     public static func commitStagedInstall(_ staged: StagedPluginInstall, into pluginsDirectory: URL) throws -> URL {
-        let fm = FileManager.default
-        let destDir = pluginsDirectory.appendingPathComponent(staged.entry.id)
-        try fm.createDirectory(at: pluginsDirectory, withIntermediateDirectories: true)
-        if fm.fileExists(atPath: destDir.path) {
-            try fm.removeItem(at: destDir)
+        defer { cleanupStaging(staged) }
+        guard PluginInstallerService.isValidPluginId(staged.entry.id) else {
+            throw CommunityImportError.unsafeArchiveOrPath
         }
-        try fm.copyItem(at: staged.stagingDir, to: destDir)
-        try? fm.removeItem(at: staged.stagingDir.deletingLastPathComponent())
-        return destDir
+        do {
+            try PluginInstallerService.validateDirectoryContents(at: staged.stagingDir)
+            return try PluginInstallerService.installValidatedDirectory(
+                staged.stagingDir,
+                pluginId: staged.entry.id,
+                into: pluginsDirectory
+            )
+        } catch PluginInstallError.invalidPluginId, PluginInstallError.unsafeArchive {
+            throw CommunityImportError.unsafeArchiveOrPath
+        }
     }
 
-    private static func stageGitHubRepo(owner: String, repo: String) async throws -> StagedPluginInstall {
+    public static func cleanupStaging(_ staged: StagedPluginInstall) {
+        let fm = FileManager.default
+        let tempPath = fm.temporaryDirectory.standardizedFileURL.path
+        let prefix = tempPath.hasSuffix("/") ? tempPath : tempPath + "/"
+        var candidate = staged.stagingDir.standardizedFileURL
+        for _ in 0..<5 {
+            if candidate.lastPathComponent.hasPrefix("nt-stage-") && candidate.path.hasPrefix(prefix) {
+                try? fm.removeItem(at: candidate)
+                return
+            }
+            let parent = candidate.deletingLastPathComponent().standardizedFileURL
+            if parent.path == candidate.path { break }
+            candidate = parent
+        }
+    }
+
+    private static func stageGitHubRepo(owner: String, repo: String, expectedSHA256: String?) async throws -> StagedPluginInstall {
         let slug = "\(owner)/\(repo)"
         if let apiURL = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest") {
             var req = URLRequest(url: apiURL)
@@ -201,7 +236,7 @@ public enum CommunityPluginImportService {
                let assetURL = URL(string: asset.browser_download_url),
                assetURL.scheme?.lowercased() == "https" {
                 let origin = StageOrigin(label: slug, downloadUrl: assetURL.absoluteString, repoOverride: slug, isDirect: true)
-                return try await stageZipURL(assetURL, origin: origin)
+                return try await stageZipURL(assetURL, origin: origin, expectedSHA256: expectedSHA256)
             }
         }
 
@@ -215,49 +250,90 @@ public enum CommunityPluginImportService {
             guard (mResp as? HTTPURLResponse)?.statusCode == 200 else { continue }
             let (sData, sResp) = try await URLSession.shared.data(from: sURL)
             guard (sResp as? HTTPURLResponse)?.statusCode == 200 else { continue }
+            guard mData.count + sData.count <= PluginInstallerService.maxDownloadBytes else {
+                throw PluginInstallError.downloadTooLarge
+            }
 
-            let fm = FileManager.default
-            let stageDir = fm.temporaryDirectory
-                .appendingPathComponent("nt-stage-\(UUID().uuidString)")
-                .appendingPathComponent("plugin")
-            try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
-            try mData.write(to: stageDir.appendingPathComponent("manifest.json"), options: .atomic)
-            try sData.write(to: stageDir.appendingPathComponent("plugin.js"), options: .atomic)
-            let digest = PluginInstallerService.sha256Hex(of: mData + sData)
             let origin = StageOrigin(label: slug, downloadUrl: nil, repoOverride: slug, isDirect: true)
-            return try buildStagedResult(pluginDir: stageDir, sha256: digest, origin: origin)
+            let stagedRaw = try await Task.detached(priority: .userInitiated) { () -> (stageRoot: URL, stageDir: URL, digest: String) in
+                let fm = FileManager.default
+                let stageRoot = fm.temporaryDirectory.appendingPathComponent("nt-stage-\(UUID().uuidString)")
+                let stageDir = stageRoot.appendingPathComponent("plugin")
+                try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+                do {
+                    try mData.write(to: stageDir.appendingPathComponent("manifest.json"), options: .atomic)
+                    try sData.write(to: stageDir.appendingPathComponent("plugin.js"), options: .atomic)
+                    let digest = PluginInstallerService.sha256Hex(of: mData + sData)
+                    return (stageRoot, stageDir, digest)
+                } catch {
+                    try? fm.removeItem(at: stageRoot)
+                    throw error
+                }
+            }.value
+            do {
+                return try buildStagedResult(pluginDir: stagedRaw.stageDir, sha256: stagedRaw.digest, origin: origin)
+            } catch {
+                try? FileManager.default.removeItem(at: stagedRaw.stageRoot)
+                throw error
+            }
         }
 
         throw CommunityImportError.releaseDownloadNotFound(slug)
     }
 
-    private static func stageZipURL(_ url: URL, origin: StageOrigin) async throws -> StagedPluginInstall {
+    private static func stageZipURL(_ url: URL, origin: StageOrigin, expectedSHA256: String?) async throws -> StagedPluginInstall {
         let (data, resp) = try await URLSession.shared.data(from: url)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard (200...299).contains(code) else {
             throw PluginInstallError.downloadFailed(code)
         }
-        return try unpackZipData(data, origin: origin)
+        if resp.expectedContentLength > Int64(PluginInstallerService.maxDownloadBytes)
+            || data.count > PluginInstallerService.maxDownloadBytes {
+            throw PluginInstallError.downloadTooLarge
+        }
+        let unpacked = try await Task.detached(priority: .userInitiated) { () -> (stageRoot: URL, validSource: URL, digest: String) in
+            if let expected = expectedSHA256?.trimmingCharacters(in: .whitespacesAndNewlines), !expected.isEmpty {
+                try PluginInstallerService.verifySHA256(data: data, expectedHex: expected)
+            }
+            return try unpackZipToDisk(data)
+        }.value
+        do {
+            return try buildStagedResult(pluginDir: unpacked.validSource, sha256: unpacked.digest, origin: origin)
+        } catch {
+            try? FileManager.default.removeItem(at: unpacked.stageRoot)
+            throw error
+        }
     }
 
     private static func unpackZipData(_ data: Data, origin: StageOrigin) throws -> StagedPluginInstall {
+        let unpacked = try unpackZipToDisk(data)
+        do {
+            return try buildStagedResult(pluginDir: unpacked.validSource, sha256: unpacked.digest, origin: origin)
+        } catch {
+            try? FileManager.default.removeItem(at: unpacked.stageRoot)
+            throw error
+        }
+    }
+
+    private nonisolated static func unpackZipToDisk(_ data: Data) throws -> (stageRoot: URL, validSource: URL, digest: String) {
+        guard data.count <= PluginInstallerService.maxDownloadBytes else {
+            throw PluginInstallError.downloadTooLarge
+        }
         let fm = FileManager.default
         let stageRoot = fm.temporaryDirectory.appendingPathComponent("nt-stage-\(UUID().uuidString)")
         let zipURL = stageRoot.appendingPathComponent("bundle.zip")
         let unpackDir = stageRoot.appendingPathComponent("unpacked")
         try fm.createDirectory(at: unpackDir, withIntermediateDirectories: true)
-        try data.write(to: zipURL, options: .atomic)
-
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        proc.arguments = ["-xk", zipURL.path, unpackDir.path]
-        try proc.run()
-        proc.waitUntilExit()
-        guard proc.terminationStatus == 0, let validSource = locateManifestRoot(in: unpackDir) else {
+        do {
+            let validSource = try PluginInstallerService.unpackAndValidateZip(data, zipURL: zipURL, unpackDir: unpackDir)
+            let digest = PluginInstallerService.sha256Hex(of: data)
+            return (stageRoot, validSource, digest)
+        } catch {
             try? fm.removeItem(at: stageRoot)
+            if case PluginInstallError.downloadTooLarge = error { throw error }
+            if error is CommunityImportError { throw error }
             throw CommunityImportError.unsafeArchiveOrPath
         }
-        return try buildStagedResult(pluginDir: validSource, sha256: PluginInstallerService.sha256Hex(of: data), origin: origin)
     }
 
     private static func buildStagedResult(pluginDir: URL, sha256: String, origin: StageOrigin) throws -> StagedPluginInstall {
@@ -266,6 +342,9 @@ public enum CommunityPluginImportService {
         guard let manifestData = try? Data(contentsOf: manifestURL),
               let manifest = try? JSONDecoder().decode(PluginManifest.self, from: manifestData) else {
             throw CommunityImportError.invalidManifest
+        }
+        guard PluginInstallerService.isValidPluginId(manifest.id) else {
+            throw CommunityImportError.unsafeArchiveOrPath
         }
         guard let scriptText = try? String(contentsOf: scriptURL, encoding: .utf8), !scriptText.isEmpty else {
             throw CommunityImportError.missingPluginScript
@@ -297,18 +376,5 @@ public enum CommunityPluginImportService {
             originLabel: origin.label,
             isDirectSource: origin.isDirect
         )
-    }
-
-    private static func locateManifestRoot(in root: URL) -> URL? {
-        let fm = FileManager.default
-        if fm.fileExists(atPath: root.appendingPathComponent("manifest.json").path) {
-            return root
-        }
-        guard let children = try? fm.contentsOfDirectory(
-            at: root,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        ) else { return nil }
-        return children.first(where: { fm.fileExists(atPath: $0.appendingPathComponent("manifest.json").path) })
     }
 }

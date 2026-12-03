@@ -2,7 +2,6 @@ import ServiceManagement
 import SwiftUI
 
 struct SettingsBehaviorPane: View {
-    @AppStorage("nmp.telemetryOptIn") private var telemetryOptIn = false
     @AppStorage("nmp.mirrorExternal") private var mirrorExternal = true
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
     @AppStorage("nmp.hoverToExpand") private var hoverToExpand = true
@@ -68,11 +67,8 @@ struct SettingsBehaviorPane: View {
                     SettingsRow(title: "Close quick search on outside click", subtitle: "Dismisses the quick search palette when clicking another window") {
                         Toggle("", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
-                    SettingsRow(title: "Mirror system Now Playing", subtitle: "Show audio playing from Apple Music, Spotify, or browsers") {
+                    SettingsRow(title: "Mirror system Now Playing", subtitle: "Show audio playing from Apple Music, Spotify, or browsers", isLast: true) {
                         Toggle("", isOn: $mirrorExternal).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                    }
-                    SettingsRow(title: "Anonymous diagnostics", subtitle: "Share crash reports to help improve stability", isLast: true) {
-                        Toggle("", isOn: $telemetryOptIn).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
                 }
             }

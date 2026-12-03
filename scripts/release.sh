@@ -10,8 +10,14 @@ BIN_NAME="NotchThing"
 DISPLAY_NAME="NotchThing"
 BUNDLE_ID="${BUNDLE_ID:-com.notchthing.app}"
 VERSION="${VERSION:-1.0.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-1}"
+BUILD_NUMBER="${BUILD_NUMBER:-$VERSION}"
 ARCH="${ARCH:-arm64}"
+
+if [[ "$BUILD_NUMBER" != "$VERSION" && "${ALLOW_MISMATCHED_BUILD_NUMBER:-0}" != "1" ]]; then
+  echo "FAIL: BUILD_NUMBER ($BUILD_NUMBER) must match VERSION ($VERSION) for Sparkle appcast comparison."
+  echo "      Pass ALLOW_MISMATCHED_BUILD_NUMBER=1 only if you intentionally override CFBundleVersion."
+  exit 1
+fi
 
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"

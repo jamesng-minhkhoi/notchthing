@@ -9,16 +9,13 @@ enum NotchAuraStyle {
         auraColorOverride: String
     ) -> Color {
         guard statusSignalStyle != "mono", hudGlowStyle != "stealth" else { return .clear }
-        if hudGlowStyle == "obsidian" { return Color.white.opacity(0.14) }
-        let token: NotchColorToken?
-        if auraColorOverride != "auto" {
-            token = NotchColorToken(rawValue: auraColorOverride)
-        } else {
-            token = pluginRuntime.host.activeAccentColor(for: pluginRuntime.activeTabId)
-                ?? pluginRuntime.host.resolveCollapsedSlots()?.accentColor
+        if auraColorOverride != "auto", let manualToken = NotchColorToken(rawValue: auraColorOverride) {
+            return color(for: manualToken).opacity(hudGlowStyle == "halo" ? 0.52 : 0.24)
         }
-        let base = color(for: token)
-        return base.opacity(hudGlowStyle == "halo" ? 0.52 : 0.24)
+        if hudGlowStyle == "obsidian" { return Color.white.opacity(0.14) }
+        let token = pluginRuntime.host.activeAccentColor(for: pluginRuntime.activeTabId)
+            ?? pluginRuntime.host.resolveCollapsedSlots()?.accentColor
+        return color(for: token).opacity(hudGlowStyle == "halo" ? 0.52 : 0.24)
     }
 
     static func color(for token: NotchColorToken?) -> Color {
@@ -54,6 +51,11 @@ struct NotchPluginTabBar: View {
     @Binding var isExpandedStrip: Bool
     let onOpenPluginStore: () -> Void
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
+    @AppStorage(NotchSettingsKey.expandedWidth) private var expandedWidth = NotchSettingsDefaults.expandedWidth
+
+    private var compactStripWidth: CGFloat {
+        isWideOverview ? 184 : min(184, max(96, CGFloat(expandedWidth) - 220))
+    }
 
     private struct TabItem: Identifiable {
         let id: String
@@ -101,7 +103,7 @@ struct NotchPluginTabBar: View {
                         TouchBarDraggableStrip { isDragging in
                             compactTabPills(isDragging: isDragging)
                         }
-                        .frame(width: 184)
+                        .frame(width: compactStripWidth)
                     } else {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 2) { compactTabPills(isDragging: false) }
@@ -233,11 +235,10 @@ struct NotchActivePluginStage: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let pluginId: String
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
-    @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
 
     private var showOverview: Bool {
-        hudLayoutMode == "bento" || (hudLayoutMode == "adaptive" && pluginId == NotchPluginTabBar.overviewTabId)
+        pluginId == NotchPluginTabBar.overviewTabId
     }
 
     var body: some View {
@@ -367,9 +368,6 @@ struct NotchActivePluginStage: View {
                     actionId: actionId,
                     payloadJSON: payloadJSON
                 )
-                if actionId == "refresh_usage" {
-                    Task { await pluginRuntime.refreshUsageNow(force: true) }
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)

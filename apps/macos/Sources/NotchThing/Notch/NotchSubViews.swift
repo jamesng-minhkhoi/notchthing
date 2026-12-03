@@ -121,11 +121,51 @@ struct DetachedMiniPlayerView: View {
         }
         .padding(.horizontal, 12)
         .frame(width: 260, height: 68)
-        .background(MagnetiteColor.spotlight)
+        .background(MagnetiteMotion.reduceTransparency ? MagnetiteColor.spotlightOpaque : MagnetiteColor.spotlight)
         .clipShape(RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: MagnetiteRadius.overlay, style: .continuous)
                 .strokeBorder(MagnetiteColor.borderRim, lineWidth: 1)
         )
+    }
+}
+
+struct NotchPlayerAuxControls: View {
+    let playback: PlaybackEngine
+    let library: LibraryStore
+    let liveTrack: TrackRecord?
+    let onDetachMiniPlayer: () -> Void
+    let onOpenSpotlight: () -> Void
+
+    var body: some View {
+        HStack(spacing: MagnetiteSpace.s1) {
+            if let track = liveTrack {
+                IconHaloButton(
+                    systemName: track.isFavorite ? "heart.fill" : "heart",
+                    label: "Favorite",
+                    isActive: track.isFavorite,
+                    tint: track.isFavorite ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary
+                ) { library.toggleFavorite(track) }
+            }
+            if liveTrack?.source == .youtube {
+                IconHaloButton(systemName: "play.rectangle", label: "Toggle Mini Video", tint: MagnetiteColor.textSecondary) {
+                    withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.video) }
+                }
+            }
+            IconHaloButton(systemName: "quote.bubble", label: "Synced Lyrics", tint: MagnetiteColor.textSecondary) {
+                withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.lyrics) }
+            }
+            IconHaloButton(systemName: "headphones", label: "Audio Output & Tools", tint: MagnetiteColor.textSecondary) {
+                withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.output) }
+            }
+            if library.isPro {
+                IconHaloButton(systemName: "pip.enter", label: "Detach Mini Player", tint: MagnetiteColor.textSecondary) {
+                    onDetachMiniPlayer()
+                }
+            }
+            IconHaloButton(systemName: "list.bullet", label: "Open Spotlight Library", tint: MagnetiteColor.textSecondary) {
+                onOpenSpotlight()
+            }
+        }
     }
 }

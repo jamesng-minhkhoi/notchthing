@@ -22,6 +22,8 @@ final class LibraryStore {
     private(set) var folders: [FolderRecord] = []
     private(set) var isPro: Bool = false
     private(set) var recentlyDeleted: TrackRecord?
+    private(set) var hasCorruptBackup: Bool = false
+    private var preventOverwriteDueToUnbackedCorruptFile: Bool = false
 
     init(storageURL: URL? = LibraryStore.defaultStorageURL(), isPro: Bool = false) {
         self.storageURL = storageURL
@@ -91,7 +93,9 @@ final class LibraryStore {
 
     func undoLastDelete() {
         guard let deleted = recentlyDeleted else { return }
+        if !isPro && tracks.count >= Self.freeTrackLimit { return }
         recentlyDeleted = nil
+        if tracks.contains(where: { $0.canonicalID == deleted.canonicalID }) { return }
         tracks.insert(deleted, at: 0)
         save()
     }
@@ -145,6 +149,34 @@ final class LibraryStore {
         tracks[idx].tags.append(tag)
         save()
     }
+
+    private func load() {
+        guard let url = storageURL, let data = try? Data(contentsOf: url), !data.isEmpty else { return }
+        do {
+            let snap = try JSONDecoder().decode(LibrarySnapshot.self, from: data)
+            tracks = snap.tracks
+            folders = snap.folders
+        } catch {
+            let backupName = "library.corrupt.\(Int(Date().timeIntervalSince1970)).json"
+            let backupURL = url.deletingLastPathComponent().appendingPathComponent(backupName)
+            do {
+                try FileManager.default.copyItem(at: url, to: backupURL)
+                hasCorruptBackup = true
+            } catch {
+                preventOverwriteDueToUnbackedCorruptFile = true
+            }
+        }
+    }
+
+    private func save() {
+        guard !preventOverwriteDueToUnbackedCorruptFile,
+              let url = storageURL,
+              let data = try? JSONEncoder().encode(LibrarySnapshot(tracks: tracks, folders: folders)) else { return }
+        try? data.write(to: url, options: [.atomic])
+    }
+}
+
+extension LibraryStore {
 
     func filteredTracks(query: String, folder: String?, tag: String?, favoritesOnly: Bool = false) -> [TrackRecord] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -226,18 +258,5 @@ final class LibraryStore {
             tracks.insert(moved, at: toIdx)
         }
         save()
-    }
-
-    private func load() {
-        guard let url = storageURL, let data = try? Data(contentsOf: url),
-              let snap = try? JSONDecoder().decode(LibrarySnapshot.self, from: data) else { return }
-        tracks = snap.tracks
-        folders = snap.folders
-    }
-
-    private func save() {
-        guard let url = storageURL,
-              let data = try? JSONEncoder().encode(LibrarySnapshot(tracks: tracks, folders: folders)) else { return }
-        try? data.write(to: url, options: [.atomic])
     }
 }

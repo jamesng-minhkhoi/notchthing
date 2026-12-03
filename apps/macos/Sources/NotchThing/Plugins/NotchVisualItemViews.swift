@@ -48,12 +48,12 @@ struct VisualItemTileBody: View {
 
     @ViewBuilder
     private var content: some View {
-        if item.kind == "color", let hexColor = Color(hex: item.title) {
-            hexColor
+        if item.kind == "color", let swatch = Color.hexSwatch(item.title) {
+            swatch.color
                 .overlay {
                     Text(item.title.uppercased())
                         .font(.system(size: compact ? 9.5 : 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255))
+                        .foregroundStyle(swatch.isLight ? Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255) : Color.white)
                 }
         } else if let path = item.path, !path.isEmpty,
                   item.kind == "image" || item.kind == "pdf" || item.kind == "file" {
@@ -61,9 +61,7 @@ struct VisualItemTileBody: View {
             ZStack(alignment: .bottomLeading) {
                 Color.clear
                     .overlay {
-                        Image(nsImage: FileShelfStore.thumbnail(for: url))
-                            .resizable()
-                            .scaledToFill()
+                        NotchAsyncFileThumbnail(url: url)
                     }
                     .clipped()
                 LinearGradient(
@@ -184,11 +182,12 @@ struct NotchVisualMosaicView: View {
                     if let pinActionId {
                         miniCircleBtn(
                             icon: item.pinned == true ? "pin.fill" : "pin",
+                            label: item.pinned == true ? "Unpin \(item.title)" : "Pin \(item.title)",
                             tint: item.pinned == true ? MagnetiteColor.warning : .white
                         ) { onAction(pinActionId, #"{"index":\#(index)}"#) }
                     }
                     if let removeActionId {
-                        miniCircleBtn(icon: "xmark", tint: .white) {
+                        miniCircleBtn(icon: "xmark", label: "Remove \(item.title)", tint: .white) {
                             onAction(removeActionId, #"{"index":\#(index)}"#)
                         }
                     }
@@ -203,7 +202,6 @@ struct NotchVisualMosaicView: View {
                 .opacity(isHovered ? 1 : 0)
                 .blur(radius: isHovered || reduceMotion ? 0 : 3)
                 .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
-                .allowsHitTesting(isHovered)
                 .animation(reduceMotion ? .none : .spring(duration: 0.40, bounce: 0.08), value: isHovered)
             }
         }
@@ -224,7 +222,7 @@ struct NotchVisualMosaicView: View {
         }
     }
 
-    private func miniCircleBtn(icon: String, tint: Color, tap: @escaping () -> Void) -> some View {
+    private func miniCircleBtn(icon: String, label: String, tint: Color, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Image(systemName: icon)
                 .font(.system(size: 8.5, weight: .bold))
@@ -233,6 +231,7 @@ struct NotchVisualMosaicView: View {
                 .background(Color.black.opacity(0.72), in: Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
         .focusEffectDisabled()
     }
 }
@@ -310,11 +309,12 @@ struct NotchVisualDeckView: View {
                     if let pinActionId {
                         deckBtn(
                             icon: item.pinned == true ? "pin.fill" : "pin",
+                            label: item.pinned == true ? "Unpin \(item.title)" : "Pin \(item.title)",
                             tint: item.pinned == true ? MagnetiteColor.warning : .white
                         ) { onAction(pinActionId, #"{"index":\#(index)}"#) }
                     }
                     if let removeActionId {
-                        deckBtn(icon: "xmark", tint: .white) {
+                        deckBtn(icon: "xmark", label: "Remove \(item.title)", tint: .white) {
                             onAction(removeActionId, #"{"index":\#(index)}"#)
                         }
                     }
@@ -329,7 +329,6 @@ struct NotchVisualDeckView: View {
                 .opacity(isHovered ? 1 : 0)
                 .blur(radius: isHovered || reduceMotion ? 0 : 3)
                 .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
-                .allowsHitTesting(isHovered)
                 .animation(reduceMotion ? .none : .spring(duration: 0.40, bounce: 0.08), value: isHovered)
             }
         }
@@ -358,10 +357,11 @@ struct NotchVisualDeckView: View {
                 .background(Color.white.opacity(0.06), in: Circle())
         }
         .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.86))
+        .accessibilityLabel(delta < 0 ? "Previous item" : "Next item")
         .focusEffectDisabled()
     }
 
-    private func deckBtn(icon: String, tint: Color, tap: @escaping () -> Void) -> some View {
+    private func deckBtn(icon: String, label: String, tint: Color, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Image(systemName: icon)
                 .font(.system(size: 9, weight: .bold))
@@ -370,6 +370,7 @@ struct NotchVisualDeckView: View {
                 .background(Color.black.opacity(0.72), in: Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
         .focusEffectDisabled()
     }
 }
@@ -406,13 +407,13 @@ private struct VisualEmptyWell: View {
 }
 
 private extension Color {
-    init?(hex: String) {
+    static func hexSwatch(_ hex: String) -> (color: Color, isLight: Bool)? {
         let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "")
         guard cleaned.count == 6, let val = UInt64(cleaned, radix: 16) else { return nil }
-        self.init(
-            red: Double((val >> 16) & 0xFF) / 255.0,
-            green: Double((val >> 8) & 0xFF) / 255.0,
-            blue: Double(val & 0xFF) / 255.0
-        )
+        let r = Double((val >> 16) & 0xFF) / 255.0
+        let g = Double((val >> 8) & 0xFF) / 255.0
+        let b = Double(val & 0xFF) / 255.0
+        let luminance = 0.299 * r + 0.587 * g + 0.114 * b
+        return (Color(red: r, green: g, blue: b), luminance > 0.55)
     }
 }

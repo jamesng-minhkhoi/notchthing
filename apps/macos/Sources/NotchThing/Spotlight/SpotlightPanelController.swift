@@ -40,8 +40,10 @@ final class SpotlightPanelController {
         hosting.layer?.masksToBounds = true
         panel?.contentView = hosting
         if let screen = NSScreen.main ?? NSScreen.screens.first {
-            let x = screen.visibleFrame.midX - 280
-            let y = screen.visibleFrame.midY - 220 + 40
+            let vf = screen.visibleFrame
+            let size = panel?.frame.size ?? NSSize(width: 560, height: 440)
+            let x = min(max(vf.midX - size.width / 2, vf.minX + 8), max(vf.minX + 8, vf.maxX - size.width - 8))
+            let y = min(max(vf.midY - size.height / 2 + 40, vf.minY + 8), max(vf.minY + 8, vf.maxY - size.height - 8))
             panel?.setFrameOrigin(NSPoint(x: x, y: y))
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -80,7 +82,7 @@ final class SpotlightPanelController {
 
     @MainActor
     private func handleClickOutsideIfNeeded() {
-        guard let panel, panel.isVisible else { return }
+        guard let panel, panel.isVisible, NSApp.modalWindow == nil else { return }
         let shouldClose = UserDefaults.standard.object(forKey: "nmp.closeSpotlightOnOutsideClick") as? Bool ?? true
         guard shouldClose else { return }
         let loc = NSEvent.mouseLocation

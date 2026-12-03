@@ -20,6 +20,8 @@ struct AnimatedSearchField: View {
                 .animation(MagnetiteMotion.primitive, value: isClearing)
 
             ZStack(alignment: .leading) {
+                let useAnimatedGlyphs = text.count <= 38
+
                 if text.isEmpty && !isClearing {
                     Text(placeholder)
                         .font(MagnetiteFont.spotlightInput)
@@ -32,23 +34,25 @@ struct AnimatedSearchField: View {
                 TextField("", text: $text)
                     .textFieldStyle(.plain)
                     .font(MagnetiteFont.spotlightInput)
-                    .foregroundStyle(.clear)
+                    .foregroundStyle(useAnimatedGlyphs || isClearing ? .clear : MagnetiteColor.textPrimary)
                     .tint(MagnetiteColor.textPrimary)
                     .focused(isFocused)
 
-                HStack(spacing: 0) {
-                    ForEach(Array(text.enumerated()), id: \.offset) { idx, ch in
-                        PopInGlyph(
-                            character: ch,
-                            shouldPop: idx == lastTypedIndex,
-                            popTrigger: popID
-                        )
+                if useAnimatedGlyphs {
+                    HStack(spacing: 0) {
+                        ForEach(Array(text.enumerated()), id: \.offset) { idx, ch in
+                            PopInGlyph(
+                                character: ch,
+                                shouldPop: idx == lastTypedIndex,
+                                popTrigger: popID
+                            )
+                        }
                     }
+                    .allowsHitTesting(false)
+                    .opacity(isClearing ? 0 : 1)
+                    .offset(y: isClearing ? 12 : 0)
+                    .blur(radius: isClearing ? 2.5 : 0)
                 }
-                .allowsHitTesting(false)
-                .opacity(isClearing ? 0 : 1)
-                .offset(y: isClearing ? 12 : 0)
-                .blur(radius: isClearing ? 2.5 : 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()

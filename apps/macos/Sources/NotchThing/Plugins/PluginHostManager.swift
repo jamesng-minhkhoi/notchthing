@@ -3,11 +3,17 @@ import Observation
 
 public enum PluginHostError: Error, LocalizedError {
     case incompatibleHostVersion(required: String, current: String)
+    case invalidPluginId(String)
+    case unsafeEntryPath(String)
 
     public var errorDescription: String? {
         switch self {
         case let .incompatibleHostVersion(required, current):
             return "Plugin requires NotchThing \(required) or newer (current: \(current))."
+        case let .invalidPluginId(id):
+            return "Invalid plugin identifier '\(id)'."
+        case let .unsafeEntryPath(entry):
+            return "Plugin entry path '\(entry)' escapes the plugin directory."
         }
     }
 }
@@ -19,6 +25,7 @@ public final class PluginHostManager {
     public private(set) var recentNotifications: [PluginNotificationEvent] = []
     public private(set) var devLogs: [PluginLogEntry] = []
     public var onNotification: ((PluginNotificationEvent) -> Void)?
+    public var onActionDispatched: ((String, String) -> Void)?
 
     public var collapsedMode: CollapsedSlotMode = .smartPriority {
         didSet { UserDefaults.standard.set(collapsedMode.rawValue, forKey: "nt.collapsedMode") }
@@ -34,6 +41,7 @@ public final class PluginHostManager {
     public let permissionStore: PluginPermissionStore
     public let storageStore: PluginStorageStore
     private var instances: [String: any NotchPlugin] = [:]
+    private var pluginDirectories: [String: URL] = [:]
     private var lastProcessSignatures: [String: String] = [:]
 
     public init(
@@ -66,15 +74,42 @@ public final class PluginHostManager {
         let manifestData = try Data(contentsOf: manifestURL)
         let manifest = try JSONDecoder().decode(PluginManifest.self, from: manifestData)
 
+        let trimmedId = manifest.id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedId.isEmpty,
+              trimmedId == manifest.id,
+              trimmedId != ".",
+              !manifest.id.contains(".."),
+              !manifest.id.contains("/"),
+              !manifest.id.contains("\\") else {
+            throw PluginHostError.invalidPluginId(manifest.id)
+        }
+
         if PluginInstallerService.isNewerVersion(manifest.minHostVersion, than: Self.currentHostVersion) {
             throw PluginHostError.incompatibleHostVersion(required: manifest.minHostVersion, current: Self.currentHostVersion)
+        }
+
+        let baseDir = directoryURL.standardizedFileURL
+        let entryURL = baseDir.appendingPathComponent(manifest.entry).standardizedFileURL
+        let basePrefix = baseDir.path.hasSuffix("/") ? baseDir.path : baseDir.path + "/"
+        guard entryURL.path.hasPrefix(basePrefix) else {
+            throw PluginHostError.unsafeEntryPath(manifest.entry)
+        }
+        let entryResourceValues = try? entryURL.resourceValues(forKeys: [.isSymbolicLinkKey])
+        let entryAttrs = try? FileManager.default.attributesOfItem(atPath: entryURL.path)
+        if entryResourceValues?.isSymbolicLink == true
+            || (entryAttrs?[.type] as? FileAttributeType) == .typeSymbolicLink {
+            throw PluginHostError.unsafeEntryPath(manifest.entry)
+        }
+        let resolvedBase = baseDir.resolvingSymlinksInPath().path
+        let resolvedPrefix = resolvedBase.hasSuffix("/") ? resolvedBase : resolvedBase + "/"
+        guard entryURL.resolvingSymlinksInPath().path.hasPrefix(resolvedPrefix) else {
+            throw PluginHostError.unsafeEntryPath(manifest.entry)
         }
 
         if autoApprovePermissions {
             permissionStore.approveMissing(pluginId: manifest.id, permissions: manifest.permissions)
         }
 
-        let entryURL = directoryURL.appendingPathComponent(manifest.entry)
         let source = try String(contentsOf: entryURL, encoding: .utf8)
         instances[manifest.id]?.teardown()
         let instance = try JSPluginInstance(
@@ -103,6 +138,7 @@ public final class PluginHostManager {
         }
 
         instances[manifest.id] = instance
+        pluginDirectories[manifest.id] = directoryURL
         if let existingIndex = manifests.firstIndex(where: { $0.id == manifest.id }) {
             manifests[existingIndex] = manifest
         } else {
@@ -118,6 +154,10 @@ public final class PluginHostManager {
     }
 
     public func resetFault(pluginId: String) {
+        if let dir = pluginDirectories[pluginId],
+           (try? loadPlugin(from: dir, autoApprovePermissions: false)) != nil {
+            return
+        }
         instances[pluginId]?.resetFault()
         renderRevision += 1
     }
@@ -125,7 +165,11 @@ public final class PluginHostManager {
     public func unloadPlugin(id: String) {
         instances[id]?.teardown()
         instances.removeValue(forKey: id)
+        lastProcessSignatures.removeValue(forKey: id)
+        pluginDirectories.removeValue(forKey: id)
         manifests.removeAll { $0.id == id }
+        if pinnedLeftPluginId == id { pinnedLeftPluginId = nil }
+        if pinnedRightPluginId == id { pinnedRightPluginId = nil }
         renderRevision += 1
     }
 
@@ -138,8 +182,10 @@ public final class PluginHostManager {
     }
 
     public func dispatchAction(pluginId: String, actionId: String, payloadJSON: String? = nil) {
-        instances[pluginId]?.dispatchAction(actionId: actionId, payloadJSON: payloadJSON)
+        guard let instance = instances[pluginId], !instance.isFaulted else { return }
+        instance.dispatchAction(actionId: actionId, payloadJSON: payloadJSON)
         renderRevision += 1
+        onActionDispatched?(pluginId, actionId)
     }
 
     public func tickAll() {
@@ -157,7 +203,10 @@ public final class PluginHostManager {
     /// Smart Drop Router: routes dropped payload to the first enabled plugin claiming that DropType.
     @discardableResult
     public func routeDrop(_ payload: PluginDropPayload) -> String? {
-        guard let target = manifests.first(where: { ($0.dropTypes ?? []).contains(payload.kind) }),
+        guard let target = manifests.first(where: {
+            ($0.dropTypes ?? []).contains(payload.kind)
+                && instances[$0.id]?.isFaulted == false
+        }),
               let instance = instances[target.id] else {
             return nil
         }
@@ -173,15 +222,29 @@ public final class PluginHostManager {
             targetId = explicit
         } else {
             targetId = manifests.first { manifest in
+                permissionStore.isAllowed(pluginId: manifest.id, permission: .mcp)
+                    && (manifest.mcpTools?.contains(where: { $0.name == toolName }) ?? false)
+            }?.id ?? manifests.first { manifest in
                 manifest.mcpTools?.contains(where: { $0.name == toolName }) ?? false
             }?.id
         }
-        guard let id = targetId, let instance = instances[id] else {
+        guard let id = targetId,
+              let instance = instances[id],
+              instance.manifest.mcpTools?.contains(where: { $0.name == toolName }) == true else {
             return #"{"ok":false,"error":"No enabled plugin handles tool."}"#
         }
+        let wasFaulted = instance.isFaulted
         let result = instance.dispatchMCP(toolName: toolName, argsJSON: argsJSON)
-        renderRevision += 1
+        if !wasFaulted && permissionStore.isAllowed(pluginId: id, permission: .mcp) {
+            renderRevision += 1
+        }
         return result
+    }
+
+    public var activePluginsCount: Int {
+        manifests.reduce(0) { count, manifest in
+            instances[manifest.id]?.renderCollapsed() != nil ? count + 1 : count
+        }
     }
 
     /// Resolves collapsed notch left/right ear nodes with manifest gating, per-side pin isolation, and deterministic tie-breaking.
@@ -209,7 +272,7 @@ public final class PluginHostManager {
         let cycled = collapsedMode == .autoCycle ? active[abs(carouselIndex) % active.count] : nil
 
         let leftNode: NotchNode?
-        if let pinnedLeft = pinnedLeftPluginId {
+        if let pinnedLeft = pinnedLeftPluginId, !pinnedLeft.isEmpty {
             leftNode = active.first(where: { $0.id == pinnedLeft && supportsLeft($0) })?.render.left
         } else if let cycled, supportsLeft(cycled) {
             leftNode = cycled.render.left
@@ -218,7 +281,7 @@ public final class PluginHostManager {
         }
 
         let rightNode: NotchNode?
-        if let pinnedRight = pinnedRightPluginId {
+        if let pinnedRight = pinnedRightPluginId, !pinnedRight.isEmpty {
             rightNode = active.first(where: { $0.id == pinnedRight && supportsRight($0) })?.render.right
         } else if let cycled, supportsRight(cycled) {
             rightNode = cycled.render.right
@@ -323,7 +386,10 @@ public final class PluginHostManager {
 
     public func allMCPTools() -> [(pluginId: String, tool: PluginMCPToolSpec)] {
         manifests.flatMap { manifest in
-            (manifest.mcpTools ?? []).map { (manifest.id, $0) }
+            guard permissionStore.isAllowed(pluginId: manifest.id, permission: .mcp) else {
+                return [(pluginId: String, tool: PluginMCPToolSpec)]()
+            }
+            return (manifest.mcpTools ?? []).map { (manifest.id, $0) }
         }
     }
 }

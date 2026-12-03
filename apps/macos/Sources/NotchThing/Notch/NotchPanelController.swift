@@ -8,7 +8,13 @@ final class NotchPanel: NSPanel {
 
 @Observable
 final class NotchWindowState {
-    var isExpanded: Bool = false
+    var isExpanded: Bool = false {
+        didSet {
+            if !oldValue, isExpanded {
+                onDidExpand?()
+            }
+        }
+    }
     var isDraggingOver: Bool = false
     var showFolderHold: Bool = false
     var toastMessage: String?
@@ -23,54 +29,99 @@ final class NotchWindowState {
     var isInteractionLocked: Bool = false
     var isPinnedOpen: Bool = false
     var isInSubView: Bool = false
+    @ObservationIgnored var onDidExpand: (() -> Void)?
 }
 
 final class NotchPanelController: NSObject {
     var onExpand: (() -> Void)?
-    private var panel: NotchPanel?
+    private(set) var panel: NotchPanel?
     private var miniPanel: NotchPanel?
     private let windowState: NotchWindowState
-    private var hoverTimer: Task<Void, Never>?
-    private var collapseTimer: Task<Void, Never>?
-    private var folderHoldTimer: Task<Void, Never>?
-    private var toastTask: Task<Void, Never>?
-    private var cursorFollowTimer: Task<Void, Never>?
+    nonisolated(unsafe) private var hoverTimer: Task<Void, Never>?
+    nonisolated(unsafe) private var collapseTimer: Task<Void, Never>?
+    nonisolated(unsafe) private var folderHoldTimer: Task<Void, Never>?
+    nonisolated(unsafe) private var toastTask: Task<Void, Never>?
+    nonisolated(unsafe) private var cursorFollowTimer: Task<Void, Never>?
     private var lastCursorScreenID: CGDirectDisplayID?
-    private var outsideClickMonitor: Any?
-    private var localClickMonitor: Any?
+    private var isPointerInside = false
+    nonisolated(unsafe) private var outsideClickMonitor: Any?
+    nonisolated(unsafe) private var localClickMonitor: Any?
+    nonisolated(unsafe) private var defaultObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var workspaceObservers: [NSObjectProtocol] = []
 
     init(windowState: NotchWindowState) {
         self.windowState = windowState
         super.init()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(repositionPanels),
-            name: NSApplication.didChangeScreenParametersNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(repositionPanels),
-            name: .notchLayoutSettingsChanged,
-            object: nil
-        )
-        NSWorkspace.shared.notificationCenter.addObserver(
-            self,
-            selector: #selector(repositionPanels),
-            name: NSWorkspace.activeSpaceDidChangeNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(toggleNotchExpansion),
-            name: Notification.Name("nt.toggleNotchHUD"),
-            object: nil
-        )
+        windowState.onDidExpand = { [weak self] in
+            self?.handleExpandedTransition()
+        }
+        registerObservers()
+    }
+
+    deinit {
+        hoverTimer?.cancel()
+        collapseTimer?.cancel()
+        folderHoldTimer?.cancel()
+        toastTask?.cancel()
+        cursorFollowTimer?.cancel()
+        if let m = outsideClickMonitor { NSEvent.removeMonitor(m); outsideClickMonitor = nil }
+        if let m = localClickMonitor { NSEvent.removeMonitor(m); localClickMonitor = nil }
+        for token in defaultObservers { NotificationCenter.default.removeObserver(token) }
+        let wsCenter = NSWorkspace.shared.notificationCenter
+        for token in workspaceObservers { wsCenter.removeObserver(token) }
+    }
+
+    private func registerObservers() {
+        let nc = NotificationCenter.default
+        defaultObservers = [
+            nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.repositionPanels() }
+            },
+            nc.addObserver(forName: .notchLayoutSettingsChanged, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.repositionPanels() }
+            },
+            nc.addObserver(forName: Notification.Name("nt.toggleNotchHUD"), object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.toggleNotchExpansion() }
+            }
+        ]
+        let ws = NSWorkspace.shared.notificationCenter
+        workspaceObservers = [
+            ws.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.repositionPanels() }
+            },
+            ws.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    self?.cursorFollowTimer?.cancel()
+                    self?.cursorFollowTimer = nil
+                }
+            },
+            ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.updateCursorFollowMonitoring() }
+            }
+        ]
+    }
+
+    private func handleExpandedTransition() {
+        onExpand?()
+        if !windowState.isDraggingOver {
+            panel?.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func expandAndFocus() {
+        hoverTimer?.cancel()
+        collapseTimer?.cancel()
+        withAnimation(MagnetiteMotion.expand) {
+            windowState.isExpanded = true
+        }
+        panel?.makeKeyAndOrderFront(nil)
     }
 
     @objc private func toggleNotchExpansion() {
-        withAnimation(windowState.isExpanded ? MagnetiteMotion.collapse : MagnetiteMotion.expand) {
-            windowState.isExpanded.toggle()
+        if windowState.isExpanded {
+            collapseNotch()
+        } else {
+            expandAndFocus()
         }
     }
 
@@ -132,11 +183,11 @@ final class NotchPanelController: NSObject {
     }
 
     func handleHoverChanged(_ hovering: Bool) {
+        isPointerInside = hovering
         hoverTimer?.cancel()
         collapseTimer?.cancel()
         let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
         let hoverDelay = Int(NotchSettingsDefaults.double(forKey: NotchSettingsKey.hoverDelayMs, fallback: NotchSettingsDefaults.hoverDelayMs))
-        let collapseDelay = Int(NotchSettingsDefaults.double(forKey: NotchSettingsKey.collapseDelayMs, fallback: NotchSettingsDefaults.collapseDelayMs))
         if hovering {
             guard hoverEnabled else { return }
             hoverTimer = Task {
@@ -145,19 +196,26 @@ final class NotchPanelController: NSObject {
                 withAnimation(MagnetiteMotion.expand) {
                     windowState.isExpanded = true
                 }
-                onExpand?()
             }
-        } else if !windowState.isDraggingOver
-            && !windowState.isInteractionLocked
-            && !windowState.isPinnedOpen
-            && !windowState.isInSubView
-            && hoverEnabled {
-            collapseTimer = Task {
-                try? await Task.sleep(for: .milliseconds(collapseDelay))
-                guard !Task.isCancelled, !windowState.isInSubView, !windowState.isPinnedOpen else { return }
-                withAnimation(MagnetiteMotion.collapse) {
-                    windowState.isExpanded = false
-                }
+        } else {
+            scheduleCollapse()
+        }
+    }
+
+    private func scheduleCollapse(forceHover: Bool = false) {
+        collapseTimer?.cancel()
+        let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
+        guard forceHover || hoverEnabled,
+              !windowState.isDraggingOver,
+              !windowState.isInteractionLocked,
+              !windowState.isPinnedOpen,
+              !windowState.isInSubView else { return }
+        let collapseDelay = Int(NotchSettingsDefaults.double(forKey: NotchSettingsKey.collapseDelayMs, fallback: NotchSettingsDefaults.collapseDelayMs))
+        collapseTimer = Task {
+            try? await Task.sleep(for: .milliseconds(collapseDelay))
+            guard !Task.isCancelled, !windowState.isInSubView, !windowState.isPinnedOpen, !windowState.isDraggingOver else { return }
+            withAnimation(MagnetiteMotion.collapse) {
+                windowState.isExpanded = false
             }
         }
     }
@@ -165,17 +223,29 @@ final class NotchPanelController: NSObject {
     func handleDragEntered() {
         hoverTimer?.cancel()
         collapseTimer?.cancel()
+        folderHoldTimer?.cancel()
         withAnimation(MagnetiteMotion.expand) {
             windowState.isDraggingOver = true
             windowState.isExpanded = true
+        }
+        folderHoldTimer = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, windowState.isDraggingOver else { return }
+            withAnimation(MagnetiteMotion.primitive) {
+                windowState.showFolderHold = true
+            }
         }
     }
 
     func handleDragExited() {
         folderHoldTimer?.cancel()
+        folderHoldTimer = nil
         withAnimation(MagnetiteMotion.collapse) {
             windowState.isDraggingOver = false
             windowState.showFolderHold = false
+        }
+        if !isPointerInside && !windowState.isPinnedOpen {
+            scheduleCollapse(forceHover: true)
         }
     }
 
@@ -293,7 +363,9 @@ final class NotchPanelController: NSObject {
         } else {
             x = screen.frame.midX - width / 2
         }
-        let y = screen.frame.maxY - height
+        let hasMenuBar = (screen.frame.maxY - screen.visibleFrame.maxY) > 0
+        let topAnchorY = (isPill && hasMenuBar) ? screen.visibleFrame.maxY : screen.frame.maxY
+        let y = topAnchorY - height
         panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
         lastCursorScreenID = screenDisplayID(screen)
         clampMiniPlayerToVisibleBounds()
@@ -326,7 +398,10 @@ final class NotchPanelController: NSObject {
     }
 
     private func screenDisplayID(_ screen: NSScreen) -> CGDirectDisplayID? {
-        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDirectDisplayID($0.uint32Value) }
+        if let direct = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID {
+            return direct
+        }
+        return (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDirectDisplayID($0.uint32Value) }
     }
 
     private func clampMiniPlayerToVisibleBounds() {
@@ -350,13 +425,16 @@ final class NotchPanelController: NSObject {
                 return hit
             }
         case "builtin":
-            if let builtin = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) {
+            if let builtin = NSScreen.screens.first(where: {
+                guard let id = screenDisplayID($0) else { return false }
+                return CGDisplayIsBuiltin(id) != 0
+            }) {
                 return builtin
             }
             return NSScreen.screens.first
         default:
             break
         }
-        return NSScreen.main ?? NSScreen.screens.first
+        return NSScreen.screens.first ?? NSScreen.main
     }
 }

@@ -4,10 +4,19 @@ enum JSPluginBootstrap {
     globalThis.__notchthingPlugin = null;
     globalThis.__ntState = {};
     globalThis.__ntDirty = false;
+    globalThis.__ntAsyncDirty = false;
+    globalThis.__ntSyncDepth = 0;
+    globalThis.__ntInUserGesture = false;
     globalThis.__ntFetchCallbacks = {};
     globalThis.__ntFetchSeq = 1;
     globalThis.__ntNotesCallbacks = {};
     globalThis.__ntNotesSeq = 1;
+    function __ntFlushAsyncMutation() {
+      if (globalThis.__ntAsyncDirty && typeof __ntNotifyAsyncMutation === "function") {
+        globalThis.__ntAsyncDirty = false;
+        __ntNotifyAsyncMutation();
+      }
+    }
     function __ntResolveAsync(map, reqId, jsonStr, fallback) {
       var cb = map[reqId];
       delete map[reqId];
@@ -15,12 +24,7 @@ enum JSPluginBootstrap {
         var parsed = fallback;
         try { parsed = JSON.parse(jsonStr); } catch (e) {}
         cb(parsed);
-        Promise.resolve().then(function() {
-          if (globalThis.__ntDirty && typeof __ntNotifyAsyncMutation === "function") {
-            globalThis.__ntDirty = false;
-            __ntNotifyAsyncMutation();
-          }
-        });
+        Promise.resolve().then(__ntFlushAsyncMutation);
       }
     }
     function __ntResolveFetch(reqId, jsonStr) {
@@ -103,6 +107,10 @@ enum JSPluginBootstrap {
         setState: function(patch) {
           globalThis.__ntState = Object.assign({}, globalThis.__ntState, patch || {});
           globalThis.__ntDirty = true;
+          if (globalThis.__ntSyncDepth === 0) {
+            globalThis.__ntAsyncDirty = true;
+            Promise.resolve().then(__ntFlushAsyncMutation);
+          }
         },
         notify: function(t, b) { __ntHostNotify(String(t || ""), String(b || "")); },
         openURL: function(u) { return typeof __ntOpenURL === "function" ? Boolean(__ntOpenURL(String(u))) : false; },
@@ -172,38 +180,68 @@ enum JSPluginBootstrap {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.onTick !== "function") return false;
       globalThis.__ntDirty = false;
-      p.onTick(__ntMakeCtx());
+      globalThis.__ntSyncDepth++;
+      try { p.onTick(__ntMakeCtx()); }
+      finally { globalThis.__ntSyncDepth--; }
       return Boolean(globalThis.__ntDirty);
     }
     function __ntDispatchAction(id, payload) {
       var p = globalThis.__notchthingPlugin;
-      if (p && typeof p.onAction === "function") p.onAction(id, payload, __ntMakeCtx());
+      if (!p || typeof p.onAction !== "function") return;
+      var prevGesture = globalThis.__ntInUserGesture;
+      globalThis.__ntInUserGesture = true;
+      globalThis.__ntSyncDepth++;
+      try { p.onAction(id, payload, __ntMakeCtx()); }
+      finally {
+        globalThis.__ntSyncDepth--;
+        globalThis.__ntInUserGesture = prevGesture;
+      }
     }
     function __ntDispatchDrop(payload) {
       var p = globalThis.__notchthingPlugin;
-      if (p && typeof p.onDrop === "function") p.onDrop(payload, __ntMakeCtx());
+      if (!p || typeof p.onDrop !== "function") return;
+      globalThis.__ntSyncDepth++;
+      try { p.onDrop(payload, __ntMakeCtx()); }
+      finally { globalThis.__ntSyncDepth--; }
     }
     function __ntDispatchKey(key) {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.onKeyDown !== "function") return false;
-      return Boolean(p.onKeyDown(key, __ntMakeCtx()));
+      var prevGesture = globalThis.__ntInUserGesture;
+      globalThis.__ntInUserGesture = true;
+      globalThis.__ntSyncDepth++;
+      try { return Boolean(p.onKeyDown(key, __ntMakeCtx())); }
+      finally {
+        globalThis.__ntSyncDepth--;
+        globalThis.__ntInUserGesture = prevGesture;
+      }
     }
     function __ntDispatchMCP(toolName, args) {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.onMCP !== "function") return JSON.stringify({ ok: false, error: "No onMCP handler" });
-      var out = p.onMCP(toolName, args || {}, __ntMakeCtx());
-      return JSON.stringify(out === undefined ? { ok: true } : out);
+      globalThis.__ntSyncDepth++;
+      try {
+        var out = p.onMCP(toolName, args || {}, __ntMakeCtx());
+        return JSON.stringify(out === undefined ? { ok: true } : out);
+      } finally {
+        globalThis.__ntSyncDepth--;
+      }
     }
     function __ntDispatchEvent(name, payload) {
       var p = globalThis.__notchthingPlugin;
       if (!p || typeof p.onEvent !== "function") return false;
       globalThis.__ntDirty = false;
-      p.onEvent(name, payload, __ntMakeCtx());
+      globalThis.__ntSyncDepth++;
+      try { p.onEvent(name, payload, __ntMakeCtx()); }
+      finally { globalThis.__ntSyncDepth--; }
       return Boolean(globalThis.__ntDirty);
     }
     function __ntDispatchLifecycle(hook) {
       var p = globalThis.__notchthingPlugin;
-      if (p && typeof p[hook] === "function") p[hook](__ntMakeCtx());
+      if (!p || typeof p[hook] !== "function") return;
+      globalThis.__ntSyncDepth++;
+      try { p[hook](__ntMakeCtx()); }
+      finally { globalThis.__ntSyncDepth--; }
     }
     """
 }

@@ -176,7 +176,11 @@ struct NotchHUDBackground: View {
         if surfaceMaterial == "oled" {
             Color.black
         } else if MagnetiteMotion.reduceTransparency {
-            LinearGradient(colors: [MagnetiteColor.hudTop, MagnetiteColor.hudBottom], startPoint: .top, endPoint: .bottom)
+            LinearGradient(
+                colors: [MagnetiteColor.hudTopOpaque, MagnetiteColor.hudBottomOpaque],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         } else {
             ZStack {
                 VisualEffectBackdrop(
@@ -222,7 +226,11 @@ enum NotchDropLoader {
             if collected.isEmpty {
                 collected = dragPasteboardURLs
             }
-            let expanded = expandDirectories(in: deduplicate(collected))
+            let deduped = deduplicate(collected)
+            let supportedExtensions = DropParser.supportedAudioExtensions
+            let expanded = await Task.detached(priority: .userInitiated) {
+                expandDirectories(in: deduped, supportedExtensions: supportedExtensions)
+            }.value
             TraceLog.write("Drop", "resolved batch count=\(expanded.count)")
             if expanded.isEmpty {
                 onFailed("Couldn't read the dropped link or file")
@@ -314,9 +322,15 @@ enum NotchDropLoader {
         return validSchemes.contains(scheme) ? url : nil
     }
 
-    private static func expandDirectories(in urls: [URL]) -> [URL] {
+    nonisolated private static func expandDirectories(
+        in urls: [URL],
+        supportedExtensions: Set<String>
+    ) -> [URL] {
         let fm = FileManager.default
+        let maxAudioFiles = 200
+        let maxDepth = 5
         var result: [URL] = []
+        var totalAudioCount = 0
         for url in urls {
             var isDir: ObjCBool = false
             if url.isFileURL, fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
@@ -327,11 +341,18 @@ enum NotchDropLoader {
                 )
                 var dirAudio: [URL] = []
                 while let fileURL = enumerator?.nextObject() as? URL {
-                    if DropParser.supportedAudioExtensions.contains(fileURL.pathExtension.lowercased()) {
+                    if let level = enumerator?.level, level > maxDepth {
+                        enumerator?.skipDescendants()
+                        continue
+                    }
+                    if supportedExtensions.contains(fileURL.pathExtension.lowercased()) {
                         dirAudio.append(fileURL)
+                        totalAudioCount += 1
+                        if totalAudioCount >= maxAudioFiles { break }
                     }
                 }
                 result.append(contentsOf: dirAudio.isEmpty ? [url] : dirAudio)
+                if totalAudioCount >= maxAudioFiles { break }
             } else {
                 result.append(url)
             }

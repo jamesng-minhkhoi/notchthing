@@ -90,6 +90,12 @@ struct SettingsAndLicenseView: View {
         .onAppear {
             launchAtLogin = SMAppService.mainApp.status == .enabled
             axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+            if pluginRuntime.pendingDeepLink != nil {
+                selectedCategory = .plugins
+            }
+        }
+        .onChange(of: pluginRuntime.pendingDeepLink) { _, route in
+            if route != nil { select(.plugins) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             axTrusted = GlobalShortcutManager.isAccessibilityTrusted
@@ -130,6 +136,7 @@ struct SettingsAndLicenseView: View {
                     }
                     .buttonStyle(.plain)
                     .focusEffectDisabled()
+                    .accessibilityLabel("Clear search")
                 }
             }
             .padding(.horizontal, 9)

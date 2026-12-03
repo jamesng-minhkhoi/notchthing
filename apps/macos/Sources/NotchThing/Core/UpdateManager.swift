@@ -7,21 +7,32 @@ public enum UpdateCheckStatus: Equatable {
     case idle
     case checking
     case upToDate
-    case available(version: String, notes: [String], sizeLabel: String?)
+    case available(
+        version: String,
+        notes: [String],
+        sizeLabel: String?,
+        canSparkleInstall: Bool,
+        releaseURL: URL?
+    )
     case error(String)
 }
 
 /// Wraps Sparkle 2 (`SPUStandardUpdaterController`) for 1-click EdDSA-verified auto-updates
-/// plus inline appcast inspection so Settings can render live version status & release notes.
+/// plus inline appcast inspection so Settings stays aligned with Sparkle's bundle comparison.
 @MainActor
 @Observable
 public final class UpdateManager {
-    private static let defaultFeedURL = "https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing/main/apps/web/public/appcast.xml"
-    private static let releasesURL = URL(string: "https://github.com/jamesng-minhkhoi/notchthing/releases/latest")
+    private static let defaultFeedURL =
+        "https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing/main/apps/web/public/appcast.xml"
+    static let releasesURL = URL(string: "https://github.com/jamesng-minhkhoi/notchthing/releases/latest")
 
     private var controller: SPUStandardUpdaterController?
+    private var delegateProxy: UpdaterDelegateProxy?
     public var status: UpdateCheckStatus = .idle
     public var lastCheckedDate: Date?
+    public var isPlaybackActive: (() -> Bool)?
+    private var pendingInstallHandler: (() -> Void)?
+    private var postponePollTask: Task<Void, Never>?
 
     public var automaticallyChecksForUpdates: Bool {
         didSet {
@@ -42,16 +53,21 @@ public final class UpdateManager {
     }
 
     public var currentShortVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.4.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.4.5"
+    }
+
+    public var currentBundleVersion: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? currentShortVersion
     }
 
     public var currentVersionLabel: String {
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? currentShortVersion
-        return build == currentShortVersion ? "v\(currentShortVersion)" : "v\(currentShortVersion) (\(build))"
+        currentBundleVersion == currentShortVersion
+            ? "v\(currentShortVersion)"
+            : "v\(currentShortVersion) (\(currentBundleVersion))"
     }
 
     public var availableVersion: String? {
-        if case .available(let version, _, _) = status { return version }
+        if case .available(let version, _, _, _, _) = status { return version }
         return nil
     }
 
@@ -75,24 +91,45 @@ public final class UpdateManager {
         self.automaticallyDownloadsUpdates = autoDownload
 
         if Bundle.main.bundleURL.pathExtension == "app" {
+            let proxy = UpdaterDelegateProxy()
             let ctrl = SPUStandardUpdaterController(
                 startingUpdater: true,
-                updaterDelegate: nil,
+                updaterDelegate: proxy,
                 userDriverDelegate: nil
             )
+            proxy.owner = self
             ctrl.updater.automaticallyChecksForUpdates = autoCheck
             ctrl.updater.automaticallyDownloadsUpdates = autoDownload
             ctrl.updater.updateCheckInterval = 86_400
+            self.delegateProxy = proxy
             self.controller = ctrl
             self.lastCheckedDate = ctrl.updater.lastUpdateCheckDate
         }
     }
 
-    /// Triggers Sparkle's native signed download & install flow (or opens Releases when unbundled).
+    /// Triggers Sparkle's native signed download & install flow, or opens Releases if Sparkle cannot upgrade this build.
     public func checkForUpdates() {
+        if case .available(_, _, _, false, let releaseURL) = status,
+           let url = releaseURL ?? Self.releasesURL {
+            NSWorkspace.shared.open(url)
+            return
+        }
         if let controller {
             controller.checkForUpdates(nil)
         } else if let url = Self.releasesURL {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Executes the primary action for an already-discovered update in Settings.
+    public func installAvailableUpdate() {
+        guard case .available(_, _, _, let canSparkleInstall, let releaseURL) = status else {
+            checkForUpdates()
+            return
+        }
+        if canSparkleInstall, let controller {
+            controller.checkForUpdates(nil)
+        } else if let url = releaseURL ?? Self.releasesURL {
             NSWorkspace.shared.open(url)
         }
     }
@@ -116,85 +153,122 @@ public final class UpdateManager {
                 return
             }
             lastCheckedDate = Date()
-            if let parsed = Self.parseLatestAppcastItem(xml),
-               Self.isVersion(parsed.version, newerThan: currentShortVersion) {
-                status = .available(version: parsed.version, notes: parsed.notes, sizeLabel: parsed.sizeLabel)
-            } else {
-                status = .upToDate
-            }
+            status = AppcastEvaluator.evaluate(
+                xml,
+                currentShortVersion: currentShortVersion,
+                currentBundleVersion: currentBundleVersion,
+                isBundledApp: isBundledApp
+            )
         } catch {
             status = .error("Unable to check for updates right now.")
         }
     }
 
-    private struct ParsedItem {
-        let version: String
-        let notes: [String]
-        let sizeLabel: String?
+    fileprivate func handleSparkleFoundUpdate(_ item: SUAppcastItem) {
+        lastCheckedDate = Date()
+        let notes = AppcastEvaluator.parseNotes(fromDescription: item.itemDescription)
+        let sizeLabel = AppcastEvaluator.formatSize(bytes: Double(item.contentLength))
+        status = .available(
+            version: item.displayVersionString,
+            notes: notes,
+            sizeLabel: sizeLabel,
+            canSparkleInstall: isBundledApp,
+            releaseURL: AppcastEvaluator.releaseURL(for: item.displayVersionString)
+        )
     }
 
-    private static func parseLatestAppcastItem(_ xml: String) -> ParsedItem? {
-        guard let itemRange = xml.range(of: "<item>[\\s\\S]*?</item>", options: .regularExpression) else { return nil }
-        let item = String(xml[itemRange])
-
-        let version = firstCapture(in: item, pattern: #"sparkle:shortVersionString\s*=\s*"([^"]+)""#)
-            ?? firstCapture(in: item, pattern: #"<sparkle:shortVersionString>([^<]+)</sparkle:shortVersionString>"#)
-            ?? firstCapture(in: item, pattern: #"<title>[^0-9]*([0-9]+\.[0-9]+(?:\.[0-9]+)?)</title>"#)
-        guard let version else { return nil }
-
-        var sizeLabel: String?
-        if let bytesStr = firstCapture(in: item, pattern: #"length\s*=\s*"([0-9]+)""#),
-           let bytes = Double(bytesStr), bytes > 0 {
-            sizeLabel = String(format: "%.1f MB", bytes / 1_048_576.0)
+    fileprivate func handleSparkleNoUpdate(_ error: NSError) {
+        lastCheckedDate = Date()
+        let reason = error.userInfo[SPUNoUpdateFoundReasonKey] as? Int
+        if reason == Int(SPUNoUpdateFoundReason.onNewerThanLatestVersion.rawValue),
+           let item = error.userInfo[SPULatestAppcastItemFoundKey] as? SUAppcastItem,
+           AppcastEvaluator.isVersion(item.displayVersionString, newerThan: currentShortVersion) {
+            let notes = AppcastEvaluator.parseNotes(fromDescription: item.itemDescription)
+            let sizeLabel = AppcastEvaluator.formatSize(bytes: Double(item.contentLength))
+            status = .available(
+                version: item.displayVersionString,
+                notes: notes,
+                sizeLabel: sizeLabel,
+                canSparkleInstall: false,
+                releaseURL: AppcastEvaluator.releaseURL(for: item.displayVersionString)
+            )
+            return
         }
-
-        var notes: [String] = []
-        if let desc = firstCapture(in: item, pattern: #"<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?</description>"#) {
-            let liMatches = allCaptures(in: desc, pattern: #"<li[^>]*>([\s\S]*?)</li>"#)
-            if !liMatches.isEmpty {
-                notes = liMatches.map { stripHTML($0) }.filter { !$0.isEmpty }
-            } else {
-                let plain = stripHTML(desc)
-                if !plain.isEmpty { notes = [plain] }
-            }
-        }
-        return ParsedItem(version: version.trimmingCharacters(in: .whitespacesAndNewlines), notes: notes, sizeLabel: sizeLabel)
+        status = .upToDate
     }
 
-    private static func stripHTML(_ raw: String) -> String {
-        raw.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: "&amp;", with: "&")
-            .replacingOccurrences(of: "&lt;", with: "<")
-            .replacingOccurrences(of: "&gt;", with: ">")
-            .replacingOccurrences(of: "&quot;", with: "\"")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func firstCapture(in text: String, pattern: String) -> String? {
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              match.numberOfRanges > 1,
-              let range = Range(match.range(at: 1), in: text) else { return nil }
-        return String(text[range])
-    }
-
-    private static func allCaptures(in text: String, pattern: String) -> [String] {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
-        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
-            guard match.numberOfRanges > 1, let range = Range(match.range(at: 1), in: text) else { return nil }
-            return String(text[range])
+    fileprivate func syncLastCheckedDate() {
+        if let date = controller?.updater.lastUpdateCheckDate {
+            lastCheckedDate = date
         }
     }
 
     static func isVersion(_ lhs: String, newerThan rhs: String) -> Bool {
-        let a = lhs.split(separator: ".").compactMap { Int($0) }
-        let b = rhs.split(separator: ".").compactMap { Int($0) }
-        let count = max(a.count, b.count)
-        for idx in 0..<count {
-            let av = idx < a.count ? a[idx] : 0
-            let bv = idx < b.count ? b[idx] : 0
-            if av != bv { return av > bv }
+        AppcastEvaluator.isVersion(lhs, newerThan: rhs)
+    }
+
+    func shouldPostponeRelaunch(installHandler: @escaping () -> Void) -> Bool {
+        guard isPlaybackActive?() == true else { return false }
+        pendingInstallHandler = installHandler
+        postponePollTask?.cancel()
+        postponePollTask = Task { @MainActor [weak self] in
+            while let self, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { break }
+                if self.isPlaybackActive?() != true {
+                    let handler = self.pendingInstallHandler
+                    self.pendingInstallHandler = nil
+                    handler?()
+                    break
+                }
+            }
         }
-        return false
+        return true
+    }
+}
+
+nonisolated private final class SendableInstallBox: @unchecked Sendable {
+    let invoke: () -> Void
+    init(_ invoke: @escaping () -> Void) { self.invoke = invoke }
+}
+
+private final class UpdaterDelegateProxy: NSObject, SPUUpdaterDelegate {
+    weak var owner: UpdateManager?
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        Task { @MainActor [weak owner] in
+            owner?.handleSparkleFoundUpdate(item)
+        }
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: Error) {
+        let nsError = error as NSError
+        Task { @MainActor [weak owner] in
+            owner?.handleSparkleNoUpdate(nsError)
+        }
+    }
+
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        Task { @MainActor [weak owner] in
+            owner?.syncLastCheckedDate()
+        }
+    }
+
+    nonisolated func updater(
+        _ updater: SPUUpdater,
+        shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+        untilInvokingBlock installHandler: @escaping () -> Void
+    ) -> Bool {
+        let box = SendableInstallBox(installHandler)
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated {
+                owner?.shouldPostponeRelaunch(installHandler: box.invoke) ?? false
+            }
+        }
+        return DispatchQueue.main.sync {
+            MainActor.assumeIsolated {
+                owner?.shouldPostponeRelaunch(installHandler: box.invoke) ?? false
+            }
+        }
     }
 }

@@ -86,7 +86,10 @@ public struct ClipboardCapabilityProvider: PluginCapabilityProvider {
             return NSPasteboard.general.setString(text, forType: .string)
         }
         let pasteFn: @convention(block) (String) -> Bool = { text in
-            guard permissionStore.isAllowed(pluginId: pluginId, permission: .clipboard) else { return false }
+            guard permissionStore.isAllowed(pluginId: pluginId, permission: .clipboard),
+                  JSContext.current()?.objectForKeyedSubscript("__ntInUserGesture")?.toBool() == true else {
+                return false
+            }
             NSPasteboard.general.clearContents()
             guard NSPasteboard.general.setString(text, forType: .string) else { return false }
             guard AXIsProcessTrusted() else { return false }
@@ -142,6 +145,28 @@ public struct OpenURLCapabilityProvider: PluginCapabilityProvider {
 }
 
 public struct NetworkCapabilityProvider: PluginCapabilityProvider {
+    private nonisolated static let maxResponseBytes = 2 * 1024 * 1024
+
+    private final class RedirectGuardDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+        let allowedDomains: [String]
+        init(allowedDomains: [String]) { self.allowedDomains = allowedDomains }
+
+        nonisolated func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping (URLRequest?) -> Void
+        ) {
+            guard let nextURL = request.url,
+                  NetworkCapabilityProvider.isURLAllowed(nextURL, allowedDomains: allowedDomains) else {
+                completionHandler(nil)
+                return
+            }
+            completionHandler(request)
+        }
+    }
+
     public init() {}
 
     public func install(
@@ -158,15 +183,9 @@ public struct NetworkCapabilityProvider: PluginCapabilityProvider {
             [weak context] reqId, rawURL, method, headersJSON, body in
             guard permissionStore.isAllowed(pluginId: pluginId, permission: .network),
                   let url = URL(string: rawURL),
-                  let host = url.host?.lowercased(),
-                  (url.scheme == "https" || url.scheme == "http") else {
-                let denied = #"{"ok":false,"status":403,"body":"Permission 'network' denied or invalid URL"}"#
+                  Self.isURLAllowed(url, allowedDomains: allowedDomains) else {
+                let denied = #"{"ok":false,"status":403,"body":"Permission 'network' denied or URL blocked"}"#
                 Self.resolveFetch(in: context, reqId: reqId, payloadJSON: denied)
-                return
-            }
-            if !allowedDomains.isEmpty && !allowedDomains.contains(where: { host == $0.lowercased() || host.hasSuffix(".\($0.lowercased())") }) {
-                let blocked = #"{"ok":false,"status":403,"body":"Domain not in manifest allowedDomains"}"#
-                Self.resolveFetch(in: context, reqId: reqId, payloadJSON: blocked)
                 return
             }
             var req = URLRequest(url: url, timeoutInterval: 8.0)
@@ -179,7 +198,7 @@ public struct NetworkCapabilityProvider: PluginCapabilityProvider {
                 req.httpBody = body.data(using: .utf8)
             }
             Task {
-                let resultJSON = await Self.performRequest(req)
+                let resultJSON = await Self.performRequest(req, allowedDomains: allowedDomains)
                 Self.resolveFetch(in: context, reqId: reqId, payloadJSON: resultJSON)
             }
         }
@@ -190,9 +209,52 @@ public struct NetworkCapabilityProvider: PluginCapabilityProvider {
         context.setObject(nil, forKeyedSubscript: "__ntFetchAsync" as NSString)
     }
 
-    private nonisolated static func performRequest(_ request: URLRequest) async -> String {
+    nonisolated static func isURLAllowed(_ url: URL, allowedDomains: [String]) -> Bool {
+        guard let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http",
+              url.port != 41920,
+              let rawHost = url.host, !rawHost.isEmpty else {
+            return false
+        }
+        let host = rawHost.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
+        let allowed = allowedDomains
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased() }
+            .filter { !$0.isEmpty }
+        if !allowed.isEmpty && !allowed.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) {
+            return false
+        }
+        if isPrivateOrLoopbackHost(host) && !allowed.contains(host) {
+            return false
+        }
+        return true
+    }
+
+    private nonisolated static func isPrivateOrLoopbackHost(_ rawHost: String) -> Bool {
+        let host = rawHost.hasPrefix("::ffff:") ? String(rawHost.dropFirst(7)) : rawHost
+        if host == "localhost" || host.hasSuffix(".localhost")
+            || host == "::1" || host == "0:0:0:0:0:0:0:1"
+            || host == "0.0.0.0"
+            || host.hasPrefix("127.") || host.hasPrefix("169.254.")
+            || host.hasPrefix("10.") || host.hasPrefix("192.168.")
+            || host.hasPrefix("fe80:") || host.hasSuffix(".local") || host == "local" {
+            return true
+        }
+        let octets = host.split(separator: ".")
+        if octets.count == 4, octets[0] == "172", let second = Int(octets[1]), (16...31).contains(second) {
+            return true
+        }
+        return false
+    }
+
+    private nonisolated static func performRequest(_ request: URLRequest, allowedDomains: [String]) async -> String {
+        let delegate = RedirectGuardDelegate(allowedDomains: allowedDomains)
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
+            if data.count > maxResponseBytes {
+                return #"{"ok":false,"status":413,"body":"Response exceeds 2 MB limit"}"#
+            }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let body = String(data: data, encoding: .utf8) ?? ""
             let payload: [String: Any] = ["ok": (200...299).contains(status), "status": status, "body": body]
@@ -241,6 +303,10 @@ public struct ConsoleCapabilityProvider: PluginCapabilityProvider {
 }
 
 public struct FilesCapabilityProvider: PluginCapabilityProvider {
+    private static let blockedOpenExtensions: Set<String> = [
+        "app", "command", "sh", "zsh", "bash", "scpt", "applescript", "pkg", "dmg", "terminal", "tool"
+    ]
+
     public init() {}
 
     public func install(
@@ -254,10 +320,16 @@ public struct FilesCapabilityProvider: PluginCapabilityProvider {
         let fileOpFn: @convention(block) (String, String) -> Bool = { op, rawPath in
             guard permissionStore.isAllowed(pluginId: pluginId, permission: .files),
                   !rawPath.isEmpty else { return false }
-            let url = URL(fileURLWithPath: rawPath)
+            let url = URL(fileURLWithPath: rawPath).standardizedFileURL
             guard FileManager.default.fileExists(atPath: url.path) else { return false }
             switch op {
             case "open":
+                let ext = url.pathExtension.lowercased()
+                let resolvedExt = url.resolvingSymlinksInPath().pathExtension.lowercased()
+                if Self.blockedOpenExtensions.contains(ext) || Self.blockedOpenExtensions.contains(resolvedExt) {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                    return false
+                }
                 return NSWorkspace.shared.open(url)
             case "quickLook":
                 NativeFileActionsCoordinator.shared.quickLook(url: url)

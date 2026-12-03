@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import SwiftUI
 
 enum NotchToastKind: Equatable, Sendable {
@@ -45,22 +46,56 @@ struct ChromaPalette: Sendable, Equatable {
     }
 }
 
+private final class SampledPaletteBox: NSObject, @unchecked Sendable {
+    let palette: ChromaPalette
+    init(_ palette: ChromaPalette) { self.palette = palette }
+}
+
 enum ArtworkChromaSampler {
+    private static let cache: NSCache<NSURL, SampledPaletteBox> = {
+        let c = NSCache<NSURL, SampledPaletteBox>()
+        c.countLimit = 48
+        return c
+    }()
+    private static var inFlight: [URL: Task<ChromaPalette?, Never>] = [:]
+
     static func sample(from urlString: String?) async -> ChromaPalette {
         guard let urlString, let url = URL(string: urlString) else { return .fallback }
+        let key = url as NSURL
+        if let cached = cache.object(forKey: key) {
+            return cached.palette
+        }
+        if let existing = inFlight[url] {
+            return await existing.value ?? .fallback
+        }
+        let task = Task.detached(priority: .utility) {
+            await fetchAndExtractPalette(from: url)
+        }
+        inFlight[url] = task
+        let palette = await task.value ?? .fallback
+        inFlight[url] = nil
+        cache.setObject(SampledPaletteBox(palette), forKey: key)
+        return palette
+    }
+
+    nonisolated private static func fetchAndExtractPalette(from url: URL) async -> ChromaPalette? {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
-            guard let image = NSImage(data: data),
-                  let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-                return .fallback
+            if let source = CGImageSourceCreateWithData(data as CFData, nil),
+               let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+                return extractPalette(from: cgImage)
             }
-            return extractPalette(from: cgImage)
+            if let image = NSImage(data: data),
+               let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                return extractPalette(from: cgImage)
+            }
+            return nil
         } catch {
-            return .fallback
+            return nil
         }
     }
 
-    private static func extractPalette(from cgImage: CGImage) -> ChromaPalette {
+    nonisolated private static func extractPalette(from cgImage: CGImage) -> ChromaPalette? {
         var pixels = [UInt8](repeating: 0, count: 4 * 2 * 4)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
@@ -71,7 +106,7 @@ enum ArtworkChromaSampler {
             bytesPerRow: 16,
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return .fallback }
+        ) else { return nil }
         ctx.interpolationQuality = .low
         ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: 4, height: 2))
 
@@ -81,7 +116,7 @@ enum ArtworkChromaSampler {
         return ChromaPalette(primary: left, secondary: right)
     }
 
-    private static func boostedColor(r: UInt8, g: UInt8, b: UInt8) -> Color {
+    nonisolated private static func boostedColor(r: UInt8, g: UInt8, b: UInt8) -> Color {
         let base = NSColor(
             calibratedRed: CGFloat(r) / 255,
             green: CGFloat(g) / 255,

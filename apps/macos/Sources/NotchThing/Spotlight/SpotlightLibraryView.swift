@@ -7,12 +7,17 @@ struct SpotlightLibraryView: View {
     let onImportFiles: () -> Void
     let onUnlockPro: () -> Void
     let onClose: () -> Void
+    var onImportBackup: (() -> Void)? = nil
+    var onExportJSON: (() -> Void)? = nil
+    var onExportM3U: (() -> Void)? = nil
 
     @State private var query = ""
     @State private var selectedTab = "All"
     @State private var selectedTrackID: UUID?
     @State private var showNewFolder = false
     @State private var newFolderName = ""
+    @State private var deletedTrackTitle: String?
+    @State private var undoBannerTask: Task<Void, Never>?
     @FocusState private var isSearchFocused: Bool
     @Namespace private var tabNS
 
@@ -39,6 +44,9 @@ struct SpotlightLibraryView: View {
             } else {
                 trackList
             }
+            if let deletedTrackTitle {
+                undoBanner(title: deletedTrackTitle)
+            }
             footerBar
         }
         .frame(width: 560, height: 440)
@@ -61,11 +69,17 @@ struct SpotlightLibraryView: View {
             isSearchFocused = true
             if selectedTrackID == nil { selectedTrackID = displayedTracks.first?.id }
         }
+        .task(id: library.tracks.count) {
+            await BookmarkStore.refreshHealth(for: library.tracks)
+        }
         .onChange(of: query) { _, _ in
             selectedTrackID = displayedTracks.first?.id
         }
         .onChange(of: library.folders) { _, _ in
             if !tabs.contains(selectedTab) { selectedTab = "All" }
+        }
+        .onChange(of: library.recentlyDeleted) { _, newValue in
+            if newValue == nil { deletedTrackTitle = nil }
         }
         .onKeyPress(.downArrow) { moveSelection(delta: 1); return .handled }
         .onKeyPress(.upArrow) { moveSelection(delta: -1); return .handled }
@@ -82,6 +96,21 @@ struct SpotlightLibraryView: View {
                 isFocused: $isSearchFocused
             )
             KeycapBadge(text: "⌘K")
+            Menu {
+                Button("Import Local Files…", action: onImportFiles)
+                if let onImportBackup { Button("Import JSON Backup…", action: onImportBackup) }
+                if onExportJSON != nil || onExportM3U != nil { Divider() }
+                if let onExportJSON { Button("Export JSON Backup…", action: onExportJSON) }
+                if let onExportM3U { Button("Export M3U Playlist…", action: onExportM3U) }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(MagnetiteColor.textSecondary)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Library actions")
             Button(action: onUnlockPro) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 12, weight: .medium))
@@ -121,6 +150,14 @@ struct SpotlightLibraryView: View {
                     }
                     .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
                     .focusEffectDisabled()
+                    .contextMenu {
+                        if let folder = library.folders.first(where: { $0.name == tab }) {
+                            Button("Delete Folder", role: .destructive) {
+                                library.deleteFolderNonDestructively(folder)
+                                if selectedTab == tab { selectedTab = "All" }
+                            }
+                        }
+                    }
                 }
                 if library.isPro {
                     Button { showNewFolder.toggle() } label: {
@@ -134,6 +171,7 @@ struct SpotlightLibraryView: View {
                     }
                     .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
                     .focusEffectDisabled()
+                    .accessibilityLabel("New folder")
                     .popover(isPresented: $showNewFolder, arrowEdge: .bottom) {
                         newFolderPopover
                     }
@@ -307,5 +345,39 @@ private extension SpotlightLibraryView {
         if wasCurrent {
             playback.clearCurrentTrack()
         }
+        showUndoBanner(for: track.title)
+    }
+
+    func showUndoBanner(for title: String) {
+        undoBannerTask?.cancel()
+        withAnimation(MagnetiteMotion.snap) { deletedTrackTitle = title }
+        undoBannerTask = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            withAnimation(MagnetiteMotion.snap) { deletedTrackTitle = nil }
+        }
+    }
+
+    func undoBanner(title: String) -> some View {
+        HStack(spacing: 8) {
+            Text("Removed \"\(title)\"")
+                .font(MagnetiteFont.rowSub)
+                .foregroundStyle(MagnetiteColor.textPrimary)
+                .lineLimit(1)
+            Spacer()
+            Button("Undo") {
+                undoBannerTask?.cancel()
+                withAnimation(MagnetiteMotion.snap) { deletedTrackTitle = nil }
+                library.undoLastDelete()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(MagnetiteColor.equalizerGreen)
+        }
+        .padding(.horizontal, MagnetiteSpace.s4)
+        .padding(.vertical, 7)
+        .background(Color.white.opacity(0.06))
+        .overlay(alignment: .top) { Rectangle().fill(MagnetiteColor.borderDivider).frame(height: 0.5) }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
