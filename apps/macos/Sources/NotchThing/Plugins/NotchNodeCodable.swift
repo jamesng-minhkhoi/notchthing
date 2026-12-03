@@ -20,7 +20,7 @@ extension NotchNode {
         case files, removeActionId, clearActionId, emptyTitle, emptySubtitle
         case count, activeIndex, dotColors
         case items, compact, pinActionId, stepActionId
-        case content, trailing, actions, tapActionId, tapPayload
+        case content, trailing, actions, tapActionId, tapPayload, detail
     }
 
     public init(from decoder: Decoder) throws {
@@ -195,7 +195,8 @@ extension NotchNode {
                 trailing: try c.decodeIfPresent(NotchNode.self, forKey: .trailing),
                 actions: try c.decodeIfPresent([NotchNode].self, forKey: .actions) ?? [],
                 tapActionId: try c.decodeIfPresent(String.self, forKey: .tapActionId),
-                tapPayloadJSON: tapPayloadJSON
+                tapPayloadJSON: tapPayloadJSON,
+                detail: try c.decodeIfPresent(NotchNode.self, forKey: .detail)
             )
         default:
             self = .text(value: "", size: .xs, weight: nil, color: .muted, mono: nil, lines: 1)
@@ -372,13 +373,14 @@ extension NotchNode {
             try c.encodeIfPresent(removeActionId, forKey: .removeActionId)
             try c.encodeIfPresent(emptyTitle, forKey: .emptyTitle)
             try c.encodeIfPresent(emptySubtitle, forKey: .emptySubtitle)
-        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON):
+        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON, detail):
             try c.encode("hover_row", forKey: .type)
             try c.encodeIfPresent(spacing, forKey: .spacing)
             try c.encode(content, forKey: .content)
             try c.encodeIfPresent(trailing, forKey: .trailing)
             try c.encode(actions, forKey: .actions)
             try c.encodeIfPresent(tapActionId, forKey: .tapActionId)
+            try c.encodeIfPresent(detail, forKey: .detail)
             if let tapPayloadJSON,
                let data = tapPayloadJSON.data(using: .utf8),
                let decoded = try? JSONDecoder().decode([String: AnyCodableValue].self, from: data) {

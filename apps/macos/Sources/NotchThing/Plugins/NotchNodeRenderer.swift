@@ -308,7 +308,7 @@ public struct NotchNodeRenderer: View {
                 onAction: onAction
             )
 
-        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON):
+        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON, detail):
             NotchHoverRowView(
                 spacing: CGFloat(spacing ?? 10),
                 content: content,
@@ -316,6 +316,7 @@ public struct NotchNodeRenderer: View {
                 actions: actions,
                 tapActionId: tapActionId,
                 tapPayloadJSON: tapPayloadJSON,
+                detail: detail,
                 onAction: onAction
             )
         }

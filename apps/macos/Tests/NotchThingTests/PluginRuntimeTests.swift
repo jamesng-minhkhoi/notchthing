@@ -797,7 +797,8 @@ struct PluginRuntimeTests {
         // Clicking the row toggles inline session details (does not open heatmap)
         host.dispatchAction(pluginId: manifest.id, actionId: "toggle_expand", payloadJSON: #"{"id":"usage-claude"}"#)
         let expandedJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
-        #expect(expandedJSON.contains("Streak"))
+        #expect(expandedJSON.contains("streak"))
+        #expect(expandedJSON.contains("\"detail\""))
         #expect(!expandedJSON.contains("\"type\":\"heatmap\""))
 
         // Clicking Activity opens the 26-week heatmap detail view with chevron.left back button

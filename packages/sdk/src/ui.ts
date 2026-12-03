@@ -267,6 +267,7 @@ export const ui = {
     actions?: NotchNode[];
     tapActionId?: string;
     tapPayload?: Record<string, unknown>;
+    detail?: NotchNode;
   }): NotchNode {
     return {
       type: "hover_row",
@@ -276,6 +277,7 @@ export const ui = {
       actions: opts.actions ?? [],
       tapActionId: opts.tapActionId,
       tapPayload: opts.tapPayload,
+      detail: opts.detail,
     };
   },
 };

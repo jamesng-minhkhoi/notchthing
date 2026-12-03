@@ -128,22 +128,23 @@ struct NotchBrandGlyph: View {
     /// OpenAI Codex iconic 6-petal interwoven blossom knot in crisp dark-mode white (#F5F5F7).
     private func drawCodex(in ctx: inout GraphicsContext) {
         let white = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
-        let center = CGPoint(x: 12, y: 12)
+        var petal = Path()
+        petal.move(to: CGPoint(x: 2.30, y: -1.33))
+        petal.addLine(to: CGPoint(x: 2.30, y: 4.95))
+        petal.addArc(
+            center: CGPoint(x: -1.25, y: 4.95),
+            radius: 3.55,
+            startAngle: .degrees(0),
+            endAngle: .degrees(180),
+            clockwise: false
+        )
+        petal.addLine(to: CGPoint(x: -4.80, y: 2.35))
+
         for idx in 0..<6 {
-            let a = Double(idx) * (.pi / 3.0)
-            let nextA = a + (.pi / 3.0)
-            let rInner: CGFloat = 3.2
-            let rOuter: CGFloat = 8.4
-            let p0 = CGPoint(x: center.x + cos(a) * rInner, y: center.y + sin(a) * rInner)
-            let p1 = CGPoint(x: center.x + cos(a - 0.15) * rOuter, y: center.y + sin(a - 0.15) * rOuter)
-            let c1 = CGPoint(x: center.x + cos(a + 0.35) * (rOuter + 2.8), y: center.y + sin(a + 0.35) * (rOuter + 2.8))
-            let c2 = CGPoint(x: center.x + cos(nextA + 0.1) * (rOuter + 2.2), y: center.y + sin(nextA + 0.1) * (rOuter + 2.2))
-            let p2 = CGPoint(x: center.x + cos(nextA + 0.15) * (rOuter - 1.2), y: center.y + sin(nextA + 0.15) * (rOuter - 1.2))
-            var petal = Path()
-            petal.move(to: p0)
-            petal.addLine(to: p1)
-            petal.addCurve(to: p2, control1: c1, control2: c2)
-            ctx.stroke(petal, with: .color(white), style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+            var copy = ctx
+            copy.translateBy(x: 12, y: 12)
+            copy.rotate(by: .degrees(Double(idx) * 60.0))
+            copy.stroke(petal, with: .color(white), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
         }
     }
 

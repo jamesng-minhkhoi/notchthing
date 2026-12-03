@@ -251,6 +251,7 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         trailing: NotchNode?,
         actions: [NotchNode],
         tapActionId: String? = nil,
-        tapPayloadJSON: String? = nil
+        tapPayloadJSON: String? = nil,
+        detail: NotchNode? = nil
     )
 }

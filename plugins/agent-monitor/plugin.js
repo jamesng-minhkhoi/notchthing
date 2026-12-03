@@ -105,37 +105,33 @@ function buildLiveRows(state, compact) {
     }
     const rowKey = "live-mcp-" + info.brand;
     const isExpanded = state.expandedRowId === rowKey;
-    const mainRow = ui.hoverRow({
-      spacing: 9,
-      tapActionId: "toggle_expand",
-      tapPayload: { id: rowKey },
-      content: [
-        ui.icon(brandToken(info.brand, style), { color: isDim ? "muted" : "primary", size: 12 }),
-        ui.vstack({ align: "leading", spacing: 1 }, [
-          ui.hstack({ align: "center", spacing: 6 }, [
-            ui.text(info.name, { size: "xs", weight: "semibold", color: isDim ? "muted" : "primary", lines: 1 }),
-            ui.text(s.message || "", { size: "xs", color: "muted", lines: 1 }),
-          ]),
-          email ? ui.text(email, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
-        ]),
-      ],
-      trailing: ui.icon(statusToken(kind, style), { size: 13 }),
-      actions: [activityButtonFor(info.brand)],
-    });
-    if (isExpanded) {
-      rows.push(
-        ui.vstack({ align: "leading", spacing: 4 }, [
-          mainRow,
-          ui.hstack({ align: "center", spacing: 8 }, [
-            ui.spacer(30),
-            ui.text("Status · " + (s.message || kind), { size: "xs", mono: true, color: "muted", lines: 1 }),
-            ui.spacer(),
-          ]),
+    const mcpDetail = isExpanded
+      ? ui.hstack({ align: "center", spacing: 8 }, [
+          ui.text("MCP · " + (s.message || kind), { size: "xs", mono: true, color: "muted", lines: 1 }),
+          ui.spacer(),
+          ui.text(kind === "working" ? "Working" : "Idle", { size: "xs", mono: true, color: "secondary" }),
         ])
-      );
-    } else {
-      rows.push(mainRow);
-    }
+      : null;
+    rows.push(
+      ui.hoverRow({
+        spacing: 9,
+        tapActionId: "toggle_expand",
+        tapPayload: { id: rowKey },
+        content: [
+          ui.icon(brandToken(info.brand), { color: isDim ? "muted" : "primary", size: 13 }),
+          ui.vstack({ align: "leading", spacing: 1 }, [
+            ui.hstack({ align: "center", spacing: 6 }, [
+              ui.text(info.name, { size: "xs", weight: "semibold", color: isDim ? "muted" : "primary", lines: 1 }),
+              ui.text(s.message || "", { size: "xs", color: "muted", lines: 1 }),
+            ]),
+            email ? ui.text(email, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
+          ]),
+        ],
+        trailing: ui.icon(statusToken(kind, style), { size: 13 }),
+        actions: [activityButtonFor(info.brand)],
+        detail: mcpDetail,
+      })
+    );
   });
 
   det.forEach(function (d) {
@@ -143,11 +139,11 @@ function buildLiveRows(state, compact) {
     const kind = d.working ? "working" : "ready";
     const isDim = kind === "ready" && style !== "Frosted Tiles";
     const email = emailForBrand(state, brand);
-    const detail = d.workspace + (state.showCpu && d.cpu > 0 ? " · " + String(d.cpu) + "%" : "");
+    const detailLine = d.workspace;
     if (compact) {
       rows.push(
         ui.hstack({ align: "center", spacing: 7 }, [
-          ui.icon(brandToken(brand, style), { color: isDim ? "muted" : "primary", size: 12 }),
+          ui.icon(brandToken(brand), { color: isDim ? "muted" : "primary", size: 13 }),
           ui.text(d.agent, { size: "xs", weight: "medium", color: isDim ? "muted" : "primary", lines: 1 }),
           ui.spacer(),
           ui.icon(statusToken(kind, style), { size: 13 }),
@@ -158,40 +154,37 @@ function buildLiveRows(state, compact) {
     const rowKey = "live-" + d.id;
     const isExpanded = state.expandedRowId === rowKey;
     const acc = mergedUsageAccounts(state).find(function (u) { return (u.brand || u.id) === brand; });
-    const mainRow = ui.hoverRow({
-      spacing: 9,
-      tapActionId: "toggle_expand",
-      tapPayload: { id: rowKey },
-      content: [
-        ui.icon(brandToken(brand, style), { color: isDim ? "muted" : "primary", size: 12 }),
-        ui.vstack({ align: "leading", spacing: 1 }, [
-          ui.hstack({ align: "center", spacing: 6 }, [
-            ui.text(d.agent, { size: "xs", weight: "semibold", color: isDim ? "muted" : "primary", lines: 1 }),
-            ui.text(detail, { size: "xs", color: "muted", lines: 1 }),
-          ]),
-          email ? ui.text(email, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
-        ]),
-      ],
-      trailing: ui.icon(statusToken(kind, style), { size: 13 }),
-      actions: [activityButtonFor(brand)],
-    });
-    if (isExpanded) {
-      const todayCount = acc && typeof acc.sessionsToday === "number" ? acc.sessionsToday : 0;
-      const streak = acc && typeof acc.streakDays === "number" ? acc.streakDays : 0;
-      rows.push(
-        ui.vstack({ align: "leading", spacing: 4 }, [
-          mainRow,
-          ui.hstack({ align: "center", spacing: 8 }, [
-            ui.spacer(30),
-            ui.text("Workspace · " + d.workspace, { size: "xs", mono: true, color: "muted", lines: 1 }),
-            ui.spacer(),
-            ui.text(String(todayCount) + " today · " + String(streak) + "d", { size: "xs", mono: true, color: "secondary" }),
-          ]),
+    const todayCount = acc && typeof acc.sessionsToday === "number" ? acc.sessionsToday : 0;
+    const pidLabel = d.pid ? "PID " + String(d.pid) : "Local";
+    const cpuLabel = "CPU " + String(d.cpu || 0) + "%";
+    const statusRight = (d.working ? "Working" : "Idle") + (todayCount > 0 ? " · " + String(todayCount) + " today" : "");
+    const expandedDetail = isExpanded
+      ? ui.hstack({ align: "center", spacing: 8 }, [
+          ui.text(pidLabel + " · " + cpuLabel, { size: "xs", mono: true, color: "muted", lines: 1 }),
+          ui.spacer(),
+          ui.text(statusRight, { size: "xs", mono: true, color: "secondary" }),
         ])
-      );
-    } else {
-      rows.push(mainRow);
-    }
+      : null;
+    rows.push(
+      ui.hoverRow({
+        spacing: 9,
+        tapActionId: "toggle_expand",
+        tapPayload: { id: rowKey },
+        content: [
+          ui.icon(brandToken(brand), { color: isDim ? "muted" : "primary", size: 13 }),
+          ui.vstack({ align: "leading", spacing: 1 }, [
+            ui.hstack({ align: "center", spacing: 6 }, [
+              ui.text(d.agent, { size: "xs", weight: "semibold", color: isDim ? "muted" : "primary", lines: 1 }),
+              ui.text(detailLine, { size: "xs", color: "muted", lines: 1 }),
+            ]),
+            email ? ui.text(email, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
+          ]),
+        ],
+        trailing: ui.icon(statusToken(kind, style), { size: 13 }),
+        actions: [activityButtonFor(brand)],
+        detail: expandedDetail,
+      })
+    );
   });
 
   return rows;
@@ -224,12 +217,23 @@ function buildUsageRows(state) {
         ])
       : ui.text(a.detail || "Ready", { size: "xs", mono: true, color: "muted", lines: 1 });
 
+    const today = typeof a.sessionsToday === "number" ? a.sessionsToday : 0;
+    const streak = typeof a.streakDays === "number" ? a.streakDays : 0;
+    const month = typeof a.sessionsLast30d === "number" ? a.sessionsLast30d : 0;
+    const usageDetail = isExpanded
+      ? ui.hstack({ align: "center", spacing: 8 }, [
+          ui.text("Today " + String(today) + " · 30d " + String(month), { size: "xs", mono: true, color: "muted" }),
+          ui.spacer(),
+          ui.text(String(streak) + "d streak", { size: "xs", mono: true, color: "secondary" }),
+        ])
+      : null;
+
     const row = ui.hoverRow({
       spacing: 9,
       tapActionId: "toggle_expand",
       tapPayload: { id: rowKey },
       content: [
-        ui.icon(brandToken(brand, style), { color: "primary", size: 12 }),
+        ui.icon(brandToken(brand), { color: "primary", size: 13 }),
         ui.vstack({ align: "leading", spacing: 1 }, [
           ui.hstack({ align: "center", spacing: 5 }, [
             ui.text(a.agent || "Assistant", { size: "xs", weight: "semibold", color: "primary", lines: 1 }),
@@ -240,6 +244,7 @@ function buildUsageRows(state) {
       ],
       trailing: restTrailing,
       actions: [activityButtonFor(brand)],
+      detail: usageDetail,
     });
 
     const parts = [row];
@@ -248,23 +253,6 @@ function buildUsageRows(state) {
         ui.hstack({ align: "center", spacing: 0 }, [
           ui.spacer(38),
           ui.progress(pct / 100, { color: barCol }),
-        ])
-      );
-    }
-    if (isExpanded) {
-      const today = typeof a.sessionsToday === "number" ? a.sessionsToday : 0;
-      const streak = typeof a.streakDays === "number" ? a.streakDays : 0;
-      const month = typeof a.sessionsLast30d === "number" ? a.sessionsLast30d : 0;
-      parts.push(
-        ui.hstack({ align: "center", spacing: 8 }, [
-          ui.spacer(38),
-          ui.text("Today " + String(today) + " · Streak " + String(streak) + "d · 30d " + String(month), {
-            size: "xs",
-            mono: true,
-            color: "secondary",
-            lines: 1,
-          }),
-          ui.spacer(),
         ])
       );
     }
@@ -335,9 +323,7 @@ function buildActivityDetail(state) {
       ui.hstack({ align: "center", spacing: 6 }, [
         ui.text("Activity · Last 26 weeks", { size: "xs", weight: "semibold", color: "secondary" }),
         ui.spacer(),
-        state.copiedEmail
-          ? ui.text("Copied", { size: "xs", mono: true, color: "green" })
-          : ui.text("Click a day to pin", { size: "xs", mono: true, color: "muted" }),
+        ui.text("Click a day to pin", { size: "xs", mono: true, color: "muted" }),
       ]),
       ui.heatmap(counts, {
         rows: 7,
@@ -432,6 +418,7 @@ definePlugin({
       const key = info.brand + "::" + workspace;
       const candidate = {
         id: "pid-" + String(p.pid),
+        pid: p.pid,
         agent: info.name,
         brand: info.brand,
         color: info.color,

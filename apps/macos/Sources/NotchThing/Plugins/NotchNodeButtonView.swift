@@ -120,9 +120,6 @@ struct NotchNodeButtonView: View {
                 .rotationEffect(.degrees(isSpinning ? spinAngle : 0))
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(bgColor))
-                .overlay(
-                    Circle().strokeBorder(tint?.opacity(isSuccessCheck ? 0.5 : 0.3) ?? Color.clear, lineWidth: 0.75)
-                )
         }
         .frame(width: 24, height: 24)
         .animation(.spring(duration: 0.34, bounce: 0.16), value: icon)
@@ -173,10 +170,6 @@ struct NotchNodeButtonView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .background(bgColor, in: Capsule())
-        .overlay(
-            Capsule().strokeBorder(tint?.opacity(0.42) ?? Color.clear, lineWidth: 0.75)
-        )
-        .shadow(color: tint?.opacity(0.28) ?? .clear, radius: 8, y: 1)
         .foregroundStyle(fgColor)
         .animation(.spring(duration: 0.38, bounce: 0.14), value: label)
         .animation(.spring(duration: 0.38, bounce: 0.14), value: color)

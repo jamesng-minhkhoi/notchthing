@@ -147,7 +147,8 @@ struct PulsingBadgeDot: View {
     }
 }
 
-/// Generic visionOS Fluid Float row with soft glass hover pill, 3px blur-dissolve action reveal, and optional row tap.
+/// Generic visionOS Fluid Float row with borderless soft surface fill, 3px blur-dissolve action reveal,
+/// optional row tap, and unified inline detail accordion.
 struct NotchHoverRowView: View {
     let spacing: CGFloat
     let content: [NotchNode]
@@ -155,58 +156,83 @@ struct NotchHoverRowView: View {
     let actions: [NotchNode]
     let tapActionId: String?
     let tapPayloadJSON: String?
+    let detail: NotchNode?
     let onAction: (String, String?) -> Void
 
     @State private var isHovered = false
 
     private var reduceMotion: Bool { MagnetiteMotion.reduceMotion }
+    private var isExpanded: Bool { detail != nil }
 
     var body: some View {
-        HStack(alignment: .center, spacing: spacing) {
-            ForEach(Array(content.enumerated()), id: \.offset) { _, child in
-                NotchNodeRenderer(node: child, onAction: onAction)
-            }
-            Spacer(minLength: 6)
-            ZStack(alignment: .trailing) {
-                if let trailing {
-                    NotchNodeRenderer(node: trailing, onAction: onAction)
-                        .opacity(isHovered ? 0 : 1)
-                        .blur(radius: isHovered && !reduceMotion ? 2 : 0)
-                        .offset(x: isHovered && !reduceMotion ? -3 : 0)
-                        .allowsHitTesting(!isHovered)
-                        .animation(reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.0), value: isHovered)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: spacing) {
+                ForEach(Array(content.enumerated()), id: \.offset) { _, child in
+                    NotchNodeRenderer(node: child, onAction: onAction)
                 }
-                if !actions.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(Array(actions.enumerated()), id: \.offset) { idx, actionNode in
-                            NotchNodeRenderer(node: actionNode, onAction: onAction)
-                                .opacity(isHovered ? 1 : 0)
-                                .blur(radius: isHovered || reduceMotion ? 0 : 3)
-                                .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
-                                .animation(
-                                    reduceMotion
-                                        ? .none
-                                        : .spring(duration: 0.48, bounce: 0.08).delay(isHovered ? Double(idx) * 0.045 : 0),
-                                    value: isHovered
-                                )
-                        }
+                Spacer(minLength: 6)
+                ZStack(alignment: .trailing) {
+                    if let trailing {
+                        NotchNodeRenderer(node: trailing, onAction: onAction)
+                            .opacity(isHovered ? 0 : 1)
+                            .blur(radius: isHovered && !reduceMotion ? 2 : 0)
+                            .offset(x: isHovered && !reduceMotion ? -3 : 0)
+                            .allowsHitTesting(!isHovered)
+                            .animation(reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.0), value: isHovered)
                     }
-                    .allowsHitTesting(isHovered)
+                    if !actions.isEmpty {
+                        HStack(spacing: 6) {
+                            ForEach(Array(actions.enumerated()), id: \.offset) { idx, actionNode in
+                                NotchNodeRenderer(node: actionNode, onAction: onAction)
+                                    .opacity(isHovered ? 1 : 0)
+                                    .blur(radius: isHovered || reduceMotion ? 0 : 3)
+                                    .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
+                                    .animation(
+                                        reduceMotion
+                                            ? .none
+                                            : .spring(duration: 0.48, bounce: 0.08).delay(isHovered ? Double(idx) * 0.045 : 0),
+                                        value: isHovered
+                                    )
+                            }
+                        }
+                        .allowsHitTesting(isHovered)
+                    }
                 }
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+
+            if let detail {
+                VStack(alignment: .leading, spacing: 0) {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.075))
+                        .frame(height: 0.75)
+                        .padding(.leading, 32)
+                        .padding(.trailing, 9)
+                    NotchNodeRenderer(node: detail, onAction: onAction)
+                        .padding(.leading, 32)
+                        .padding(.trailing, 9)
+                        .padding(.top, 6)
+                        .padding(.bottom, 7)
+                }
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .asymmetric(
+                            insertion: .opacity.combined(with: .move(edge: .top)),
+                            removal: .opacity
+                        )
+                )
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(Color.white.opacity(isHovered ? 0.065 : 0))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(Color.white.opacity(isHovered ? 0.06 : 0), lineWidth: 1)
-                )
+                .fill(Color.white.opacity(isExpanded ? 0.068 : (isHovered ? 0.055 : 0)))
         )
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .animation(reduceMotion ? .none : .spring(duration: 0.52, bounce: 0.08), value: isHovered)
+        .animation(reduceMotion ? .none : .spring(duration: 0.44, bounce: 0.08), value: isHovered)
+        .animation(reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.06), value: isExpanded)
         .onHover { hovering in
             isHovered = hovering
         }

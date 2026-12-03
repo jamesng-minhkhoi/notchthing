@@ -20,32 +20,19 @@ struct NotchHeatmapView: View {
     var body: some View {
         let rowCount = max(1, rows)
         let colCount = max(1, Int(ceil(Double(cells.count) / Double(rowCount))))
-        let radius = max(2, cellSize * 0.28)
         let maxValue = cells.max() ?? 1
         let activeLabelIdx = hoveredIndex ?? pinnedIndex
 
         VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: spacing) {
-                ForEach(0..<colCount, id: \.self) { col in
-                    VStack(spacing: spacing) {
-                        ForEach(0..<rowCount, id: \.self) { row in
-                            let idx = col * rowCount + row
-                            if idx < cells.count {
-                                cellView(
-                                    value: cells[idx],
-                                    maxValue: maxValue,
-                                    index: idx,
-                                    col: col,
-                                    row: row,
-                                    rowCount: rowCount,
-                                    radius: radius
-                                )
-                            } else {
-                                Color.clear.frame(width: cellSize, height: cellSize)
-                            }
-                        }
-                    }
+            if colCount >= 14 {
+                GeometryReader { geo in
+                    let totalSpacing = spacing * CGFloat(max(0, colCount - 1))
+                    let fitCell = max(cellSize, floor(((geo.size.width - totalSpacing) / CGFloat(colCount)) * 2) / 2)
+                    heatmapGrid(colCount: colCount, rowCount: rowCount, maxValue: maxValue, resolvedCell: fitCell)
                 }
+                .frame(height: CGFloat(rowCount) * max(cellSize, 12.5) + spacing * CGFloat(max(0, rowCount - 1)))
+            } else {
+                heatmapGrid(colCount: colCount, rowCount: rowCount, maxValue: maxValue, resolvedCell: cellSize)
             }
 
             if let idx = activeLabelIdx,
@@ -62,10 +49,33 @@ struct NotchHeatmapView: View {
         .animation(reduceMotion ? .none : .easeOut(duration: 0.16), value: activeLabelIdx)
         .onAppear {
             guard !bloomed else { return }
-            if reduceMotion {
-                bloomed = true
-            } else {
-                bloomed = true
+            bloomed = true
+        }
+    }
+
+    private func heatmapGrid(colCount: Int, rowCount: Int, maxValue: Int, resolvedCell: CGFloat) -> some View {
+        let radius = max(2, resolvedCell * 0.28)
+        return HStack(spacing: spacing) {
+            ForEach(0..<colCount, id: \.self) { col in
+                VStack(spacing: spacing) {
+                    ForEach(0..<rowCount, id: \.self) { row in
+                        let idx = col * rowCount + row
+                        if idx < cells.count {
+                            cellView(
+                                value: cells[idx],
+                                maxValue: maxValue,
+                                index: idx,
+                                col: col,
+                                row: row,
+                                rowCount: rowCount,
+                                resolvedCell: resolvedCell,
+                                radius: radius
+                            )
+                        } else {
+                            Color.clear.frame(width: resolvedCell, height: resolvedCell)
+                        }
+                    }
+                }
             }
         }
     }
@@ -94,6 +104,7 @@ struct NotchHeatmapView: View {
         col: Int,
         row: Int,
         rowCount: Int,
+        resolvedCell: CGFloat,
         radius: CGFloat
     ) -> some View {
         let isFuture = value < 0
@@ -113,7 +124,7 @@ struct NotchHeatmapView: View {
 
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(fillColor(value: value, maxValue: maxValue))
-            .frame(width: cellSize, height: cellSize)
+            .frame(width: resolvedCell, height: resolvedCell)
             .overlay {
                 if isPinned {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)

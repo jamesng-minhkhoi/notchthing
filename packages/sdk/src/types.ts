@@ -259,6 +259,7 @@ export type NotchNode =
       actions: NotchNode[];
       tapActionId?: string;
       tapPayload?: Record<string, unknown>;
+      detail?: NotchNode;
     };
 
 export interface VisualItem {
