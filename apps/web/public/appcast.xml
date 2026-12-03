@@ -6,6 +6,28 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.4.4</title>
+      <sparkle:version>2.4.4</sparkle:version>
+      <sparkle:shortVersionString>2.4.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 03 Dec 2026 15:42:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.4.4 — Kinetic Quick Notes, Audited AI Brand Icons &amp; Unified Row Transitions</h3>
+        <ul>
+          <li>Audited all 6 AI brand icons in Agent Monitor to bare tinted official vectors (Google Antigravity levitating arch, Claude Code 12-ray starburst, OpenAI Codex 6-petal interwoven blossom, Cursor 3D faceted cube, OpenCode geometric block O, and Pi).</li>
+          <li>Upgraded Quick Notes with a cleaner Overview card (removed redundant Apple Notes label) and in-place kinetic button states (Add -&gt; Saving -&gt; Saved, spinning Sync -&gt; checkmark burst, and in-place Copy feedback).</li>
+          <li>Refined hover and expanded rows across Agent Monitor and Quick Notes to pure borderless surface fills with unified inline detail accordions (PID/CPU/status) and full-width flush 26-week Activity heatmaps.</li>
+          <li>Removed duplicate Copied banner in Agent Monitor Activity view and wired real async Syncing -&gt; Synced feedback on Refresh.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.4/NotchThing-2.4.4-arm64.zip"
+        sparkle:edSignature="Q6iBh8yAiwy1CCo01pmWul3bLy97Xk+EX9zw/7NuT25SeI3L1CmN06Ig0cUF7plrS1ZWKwyi9mhT4rkHvJpSDA=="
+        length="3319612"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.3</title>
       <sparkle:version>2.4.3</sparkle:version>
       <sparkle:shortVersionString>2.4.3</sparkle:shortVersionString>

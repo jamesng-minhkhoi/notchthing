@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.3";
+export const LATEST_VERSION = "2.4.4";
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
 
@@ -124,6 +124,17 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.4",
+    date: "December 2026",
+    title: "Kinetic Quick Notes, Audited AI Brand Icons & Unified Row Transitions",
+    highlights: [
+      "Audited all 6 AI brand icons in Agent Monitor to bare tinted official vectors: Google Antigravity levitating arch (major Google Blue with reference top gradient), Claude Code 12-ray starburst, OpenAI Codex 6-petal interwoven blossom, Cursor 3D faceted cube, OpenCode geometric block O, and Pi.",
+      "Upgraded Quick Notes with a cleaner Overview card (removed redundant Apple Notes label) and in-place kinetic button states (Add -> Saving -> Saved, spinning Sync -> checkmark burst, and in-place Copy feedback).",
+      "Refined hover and expanded rows across Agent Monitor and Quick Notes to pure borderless surface fills with unified inline detail accordions (PID/CPU/status strip) and full-width flush 26-week Activity heatmaps.",
+      "Removed duplicate Copied banner in Agent Monitor Activity view and wired real async Syncing -> Synced feedback on Refresh.",
+    ],
+  },
   {
     version: "v2.4.3",
     date: "December 2026",
