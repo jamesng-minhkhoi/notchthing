@@ -712,7 +712,8 @@ struct PluginRuntimeTests {
         BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: tempDir)
         let refreshed = try String(contentsOf: notesScript, encoding: .utf8)
         #expect(refreshed != "// stale script")
-        #expect(refreshed.contains("statusIsError"))
+        #expect(refreshed.contains("saveState"))
+        #expect(!refreshed.contains("Saved to Apple Notes"))
     }
 
     @Test("NotchNode hover_row round-trips content, trailing, and hover actions")

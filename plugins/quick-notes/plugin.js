@@ -1,13 +1,14 @@
-function syncNotes(ctx) {
+function syncNotes(ctx, showDoneBadge) {
   if (!ctx || !ctx.notes) return;
   var folder = String((ctx.preferences && ctx.preferences.folder) || "").trim();
-  ctx.setState({ syncing: true });
+  ctx.setState({ syncing: true, syncDoneUntil: 0 });
   ctx.notes.list({ folder: folder, limit: 6 }).then(function (res) {
     if (res && res.ok) {
       ctx.setState({
         notes: Array.isArray(res.notes) ? res.notes : [],
         needsPermission: false,
         syncing: false,
+        syncDoneUntil: showDoneBadge ? Date.now() + 1400 : 0,
         error: "",
         lastSyncAt: Date.now()
       });
@@ -15,6 +16,7 @@ function syncNotes(ctx) {
       ctx.setState({
         needsPermission: Boolean(res && res.needsPermission),
         syncing: false,
+        syncDoneUntil: 0,
         error: (res && res.error) || "",
         lastSyncAt: Date.now()
       });
@@ -30,16 +32,17 @@ function createAppleNote(rawText, ctx) {
   var body = lines.slice(1).join("\n").trim();
   var folder = String((ctx.preferences && ctx.preferences.folder) || "").trim();
 
-  ctx.setState({ draft: "", statusText: "Saving to Apple Notes...", statusIsError: false });
+  ctx.setState({ draft: "", saveState: "saving", savedUntil: 0, error: "" });
   ctx.notes.create({ title: title, body: body, folder: folder }).then(function (res) {
     if (res && res.ok) {
-      ctx.setState({ statusText: "Saved to Apple Notes", statusIsError: false });
-      syncNotes(ctx);
+      ctx.setState({ saveState: "saved", savedUntil: Date.now() + 1600, error: "" });
+      syncNotes(ctx, false);
     } else {
       ctx.setState({
         needsPermission: Boolean(res && res.needsPermission),
-        statusText: (res && res.error) || "Could not save note",
-        statusIsError: true
+        saveState: "idle",
+        savedUntil: 0,
+        error: (res && res.error) || "Could not save note"
       });
     }
   });
@@ -51,18 +54,44 @@ definePlugin({
     notes: [],
     needsPermission: false,
     syncing: false,
-    statusText: "",
+    syncDoneUntil: 0,
+    saveState: "idle",
+    savedUntil: 0,
+    copiedId: "",
+    copiedUntil: 0,
     error: "",
     lastSyncAt: 0
   },
 
   onMount: function (ctx) {
-    syncNotes(ctx);
+    syncNotes(ctx, false);
+  },
+
+  onTick: function (ctx) {
+    var s = ctx && ctx.state;
+    if (!s) return;
+    var now = Date.now();
+    var patch = null;
+    if (s.savedUntil > 0 && now >= s.savedUntil) {
+      patch = patch || {};
+      patch.saveState = "idle";
+      patch.savedUntil = 0;
+    }
+    if (s.syncDoneUntil > 0 && now >= s.syncDoneUntil) {
+      patch = patch || {};
+      patch.syncDoneUntil = 0;
+    }
+    if (s.copiedUntil > 0 && now >= s.copiedUntil) {
+      patch = patch || {};
+      patch.copiedId = "";
+      patch.copiedUntil = 0;
+    }
+    if (patch) ctx.setState(patch);
   },
 
   onEvent: function (name, _payload, ctx) {
     if (name === "hud:open" && Date.now() - (ctx.state.lastSyncAt || 0) > 10000) {
-      syncNotes(ctx);
+      syncNotes(ctx, false);
     }
   },
 
@@ -78,32 +107,28 @@ definePlugin({
   },
 
   renderCard: function (s) {
-    var items = (s.notes || []).slice(0, 3);
+    var items = (s.notes || []).slice(0, 4);
     if (s.needsPermission) {
       return ui.vstack({ align: "leading", spacing: 6 }, [
-        ui.text("Apple Notes", { size: "xs", weight: "semibold", color: "amber" }),
-        ui.text("Grant Automation access to sync Notes.app", { size: "xs", color: "muted", lines: 2 }),
+        ui.text("Grant Automation access to sync Notes", { size: "xs", color: "muted", lines: 2 }),
         ui.button({ label: "Connect", style: "primary", actionId: "refresh_notes" })
       ]);
     }
     if (!items.length) {
       return ui.vstack({ align: "leading", spacing: 4 }, [
-        ui.text("Apple Notes", { size: "xs", weight: "semibold", color: "amber" }),
         ui.text("No notes yet", { size: "xs", color: "muted" })
       ]);
     }
     return ui.vstack(
-      { align: "leading", spacing: 6 },
-      [ui.text("Apple Notes", { size: "xs", weight: "semibold", color: "amber" })].concat(
-        items.map(function (n) {
-          return ui.hstack({ align: "center", spacing: 6 }, [
-            ui.icon("circle.fill", { color: "amber", size: 5 }),
-            ui.text(n.title || "Untitled", { size: "xs", color: "primary", lines: 1 }),
-            ui.spacer(),
-            ui.text(n.timeLabel || "", { size: "xs", mono: true, color: "muted" })
-          ]);
-        })
-      )
+      { align: "leading", spacing: 7 },
+      items.map(function (n) {
+        return ui.hstack({ align: "center", spacing: 6 }, [
+          ui.icon("circle.fill", { color: "amber", size: 5 }),
+          ui.text(n.title || "Untitled", { size: "xs", color: "primary", lines: 1 }),
+          ui.spacer(),
+          ui.text(n.timeLabel || "", { size: "xs", mono: true, color: "muted" })
+        ]);
+      })
     );
   },
 
@@ -111,6 +136,45 @@ definePlugin({
     var prefs = (ctx && ctx.preferences) || {};
     var ph = prefs.placeholder || "New note...";
     var items = (s.notes || []).slice(0, 4);
+    var isSaving = s.saveState === "saving";
+    var isSaved = s.saveState === "saved";
+    var isSyncDone = !s.syncing && (s.syncDoneUntil || 0) > 0;
+
+    var addButton;
+    if (isSaving) {
+      addButton = ui.button({
+        label: "Saving",
+        icon: "ellipsis",
+        style: "primary",
+        color: "amber",
+        disabled: true,
+        actionId: "add_note"
+      });
+    } else if (isSaved) {
+      addButton = ui.button({
+        label: "Saved",
+        icon: "checkmark",
+        style: "primary",
+        color: "green",
+        actionId: "add_note"
+      });
+    } else {
+      addButton = ui.button({
+        label: "Add",
+        style: "primary",
+        disabled: !(s.draft || "").trim(),
+        actionId: "add_note"
+      });
+    }
+
+    var syncButton = ui.button({
+      icon: isSyncDone ? "checkmark" : "arrow.clockwise",
+      style: "icon_halo",
+      color: isSyncDone ? "green" : (s.syncing ? "amber" : undefined),
+      active: Boolean(s.syncing || isSyncDone),
+      a11yLabel: "Sync notes",
+      actionId: "refresh_notes"
+    });
 
     var inputRow = ui.hstack({ align: "center", spacing: 8 }, [
       ui.input({
@@ -119,46 +183,36 @@ definePlugin({
         actionId: "draft_change",
         submitActionId: "add_note"
       }),
-      ui.button({
-        label: "Add",
-        style: "primary",
-        disabled: !(s.draft || "").trim(),
-        actionId: "add_note"
-      }),
-      ui.button({
-        icon: "arrow.clockwise",
-        style: "icon_halo",
-        active: Boolean(s.syncing),
-        a11yLabel: "Sync notes",
-        actionId: "refresh_notes"
-      })
+      addButton,
+      syncButton
     ]);
 
     var rows = [inputRow];
-
-    if (s.statusText) {
-      rows.push(
-        ui.text(s.statusText, {
-          size: "xs",
-          color: s.statusIsError ? "amber" : "green",
-          lines: 1
-        })
-      );
-    }
 
     if (s.needsPermission) {
       rows.push(
         ui.hstack({ align: "center", spacing: 10 }, [
           ui.icon("lock.shield", { color: "amber", size: 24, tiled: true }),
           ui.vstack({ align: "leading", spacing: 1 }, [
-            ui.text("Connect to Apple Notes", { size: "xs", weight: "semibold", color: "primary" }),
-            ui.text("Allow Automation access to sync with Notes.app", { size: "xs", color: "muted", lines: 1 })
+            ui.text("Automation access required", { size: "xs", weight: "semibold", color: "primary" }),
+            ui.text("Allow access to sync your notes", { size: "xs", color: "muted", lines: 1 })
           ]),
           ui.spacer(),
           ui.button({ label: "Connect", style: "primary", actionId: "refresh_notes" })
         ])
       );
       return ui.vstack({ align: "leading", spacing: 10 }, rows);
+    }
+
+    if (s.error) {
+      rows.push(
+        ui.hstack({ align: "center", spacing: 8 }, [
+          ui.icon("exclamationmark.triangle.fill", { color: "amber", size: 12 }),
+          ui.text(s.error, { size: "xs", color: "amber", lines: 1 }),
+          ui.spacer(),
+          ui.button({ label: "Retry", style: "chip", actionId: "refresh_notes" })
+        ])
+      );
     }
 
     if (!items.length) {
@@ -168,6 +222,7 @@ definePlugin({
 
     for (var i = 0; i < items.length; i++) {
       var n = items[i];
+      var isCopied = s.copiedId && s.copiedId === n.id;
       rows.push(
         ui.hoverRow({
           spacing: 10,
@@ -185,13 +240,15 @@ definePlugin({
             ui.button({
               icon: "arrow.up.forward.app",
               style: "icon_halo",
-              a11yLabel: "Open in Apple Notes",
+              a11yLabel: "Open note",
               actionId: "open_note",
               payload: { id: n.id }
             }),
             ui.button({
-              icon: "doc.on.doc",
+              icon: isCopied ? "checkmark" : "doc.on.doc",
               style: "icon_halo",
+              color: isCopied ? "green" : undefined,
+              active: Boolean(isCopied),
               a11yLabel: "Copy note",
               actionId: "copy_note",
               payload: { index: i }
@@ -199,7 +256,7 @@ definePlugin({
             ui.button({
               icon: "xmark",
               style: "icon_halo",
-              a11yLabel: "Delete note from Apple Notes",
+              a11yLabel: "Delete note",
               actionId: "delete_note",
               payload: { id: n.id }
             })
@@ -213,7 +270,7 @@ definePlugin({
 
   onAction: function (id, p, ctx) {
     if (id === "draft_change" && p && typeof p.value === "string") {
-      ctx.setState({ draft: p.value, statusText: "", statusIsError: false });
+      ctx.setState({ draft: p.value, error: "" });
       return;
     }
     if (id === "add_note") {
@@ -221,8 +278,8 @@ definePlugin({
       return;
     }
     if (id === "refresh_notes" || id === "preferences_changed") {
-      ctx.setState({ statusText: "", statusIsError: false });
-      syncNotes(ctx);
+      ctx.setState({ error: "" });
+      syncNotes(ctx, true);
       return;
     }
     if (id === "open_note" && p && p.id) {
@@ -234,15 +291,18 @@ definePlugin({
       if (target) {
         var text = target.snippet ? target.title + "\n" + target.snippet : target.title;
         ctx.clipboard.writeText(text);
-        ctx.setState({ statusText: "Copied to clipboard" });
+        ctx.setState({ copiedId: target.id || String(p.index), copiedUntil: Date.now() + 1200 });
       }
       return;
     }
     if (id === "delete_note" && p && p.id) {
+      var remaining = (ctx.state.notes || []).filter(function (item) {
+        return item.id !== p.id;
+      });
+      ctx.setState({ notes: remaining });
       ctx.notes.delete(p.id).then(function (res) {
-        if (res && res.ok) {
-          ctx.setState({ statusText: "Deleted from Apple Notes" });
-          syncNotes(ctx);
+        if (!res || !res.ok) {
+          syncNotes(ctx, false);
         }
       });
     }

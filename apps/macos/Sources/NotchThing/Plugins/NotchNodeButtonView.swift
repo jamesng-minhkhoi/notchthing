@@ -14,6 +14,9 @@ struct NotchNodeButtonView: View {
     let resolveColor: (NotchColorToken) -> Color
     let onTap: () -> Void
 
+    @State private var spinAngle: Double = 0
+    @State private var haloBurst: CGFloat = 0
+
     var body: some View {
         let isDisabled = disabled == true
         Group {
@@ -65,12 +68,7 @@ struct NotchNodeButtonView: View {
             .padding(.vertical, 2)
             .animation(MagnetiteMotion.morph, value: isOn)
         case "icon_halo":
-            let isOn = active ?? (label == "active")
-            Image(systemName: icon ?? "circle")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(isOn ? 0.95 : 0.55))
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(Color.white.opacity(isOn ? 0.14 : 0.05)))
+            iconHaloLabel
         case "chip", "chip_active":
             let isOn = active ?? (style == "chip_active")
             HStack(spacing: 5) {
@@ -96,14 +94,91 @@ struct NotchNodeButtonView: View {
             .background(resolveColor(.red).opacity(0.16), in: Capsule())
             .foregroundStyle(resolveColor(.red))
         default:
-            HStack(spacing: 4) {
-                if let icon { Image(systemName: icon).font(.system(size: 11, weight: .medium)) }
-                Text(label).font(.system(size: 11.5, weight: .medium))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(style == "primary" ? Color.white : (style == "ghost" ? Color.clear : Color.white.opacity(0.12)), in: Capsule())
-            .foregroundStyle(style == "primary" ? Color.black : Color.white)
+            defaultPillLabel
         }
+    }
+
+    private var iconHaloLabel: some View {
+        let isOn = active ?? (label == "active")
+        let tint = color.map(resolveColor)
+        let isSpinning = isOn && icon == "arrow.clockwise" && !MagnetiteMotion.reduceMotion
+        let isSuccessCheck = icon == "checkmark" && tint != nil
+        let fgColor: Color = tint ?? Color.white.opacity(isOn ? 0.95 : 0.55)
+        let bgColor: Color = tint.map { $0.opacity(isSuccessCheck ? 0.2 : 0.14) } ?? Color.white.opacity(isOn ? 0.14 : 0.05)
+
+        return ZStack {
+            if let tint, haloBurst > 0 {
+                Circle()
+                    .strokeBorder(tint.opacity(max(0, 1 - haloBurst) * 0.85), lineWidth: 1.5)
+                    .frame(width: 24 + haloBurst * 12, height: 24 + haloBurst * 12)
+                    .allowsHitTesting(false)
+            }
+            Image(systemName: icon ?? "circle")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(fgColor)
+                .contentTransition(.symbolEffect(.replace))
+                .rotationEffect(.degrees(isSpinning ? spinAngle : 0))
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(bgColor))
+                .overlay(
+                    Circle().strokeBorder(tint?.opacity(isSuccessCheck ? 0.5 : 0.3) ?? Color.clear, lineWidth: 0.75)
+                )
+        }
+        .frame(width: 24, height: 24)
+        .animation(.spring(duration: 0.34, bounce: 0.16), value: icon)
+        .animation(.spring(duration: 0.34, bounce: 0.16), value: color)
+        .onChange(of: isSpinning) { _, spinning in
+            if spinning {
+                spinAngle = 0
+                withAnimation(.linear(duration: 0.85).repeatForever(autoreverses: false)) { spinAngle = 360 }
+            } else {
+                withAnimation(.easeOut(duration: 0.2)) { spinAngle = 0 }
+            }
+        }
+        .onChange(of: isSuccessCheck) { _, checked in
+            guard checked, !MagnetiteMotion.reduceMotion else { return }
+            haloBurst = 0.01
+            withAnimation(.easeOut(duration: 0.48)) { haloBurst = 1.0 }
+        }
+        .onAppear {
+            if isSpinning {
+                withAnimation(.linear(duration: 0.85).repeatForever(autoreverses: false)) { spinAngle = 360 }
+            }
+        }
+    }
+
+    private var defaultPillLabel: some View {
+        let tint = color.map(resolveColor)
+        let isPrimary = style == "primary"
+        let bgColor: Color = {
+            if let tint { return tint.opacity(0.2) }
+            if isPrimary { return Color.white }
+            if style == "ghost" { return Color.clear }
+            return Color.white.opacity(0.12)
+        }()
+        let fgColor: Color = {
+            if let tint { return tint }
+            return isPrimary ? Color.black : Color.white
+        }()
+
+        return HStack(spacing: 4) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            Text(label)
+                .font(.system(size: 11.5, weight: .semibold))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(bgColor, in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(tint?.opacity(0.42) ?? Color.clear, lineWidth: 0.75)
+        )
+        .shadow(color: tint?.opacity(0.28) ?? .clear, radius: 8, y: 1)
+        .foregroundStyle(fgColor)
+        .animation(.spring(duration: 0.38, bounce: 0.14), value: label)
+        .animation(.spring(duration: 0.38, bounce: 0.14), value: color)
     }
 }

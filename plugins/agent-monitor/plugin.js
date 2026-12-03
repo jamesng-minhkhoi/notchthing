@@ -4,8 +4,8 @@ function brandForName(raw) {
     return { name: "Antigravity", brand: "antigravity", color: "blue" };
   }
   if (h.indexOf("claude") !== -1) return { name: "Claude Code", brand: "claude", color: "amber" };
-  if (h.indexOf("codex") !== -1) return { name: "Codex", brand: "codex", color: "green" };
-  if (h.indexOf("cursor") !== -1) return { name: "Cursor", brand: "cursor", color: "blue" };
+  if (h.indexOf("codex") !== -1) return { name: "Codex", brand: "codex", color: "primary" };
+  if (h.indexOf("cursor") !== -1) return { name: "Cursor", brand: "cursor", color: "primary" };
   if (h.indexOf("opencode") !== -1) return { name: "OpenCode", brand: "opencode", color: "purple" };
   if (h === "pi" || h.indexOf("/pi") !== -1 || h.indexOf(" pi") !== -1) return { name: "Pi", brand: "pi", color: "green" };
   if (h.indexOf("aider") !== -1) return { name: "Aider", brand: "opencode", color: "purple" };
@@ -39,8 +39,8 @@ function labelForProcess(proc) {
   return brandForName((proc.name || "") + " " + (proc.command || ""));
 }
 
-function brandToken(brand, style) {
-  return (style === "Frosted Tiles" ? "brand:tile:" : "brand:") + brand;
+function brandToken(brand) {
+  return "brand:" + brand;
 }
 
 function statusToken(stateKind, style) {
@@ -360,9 +360,10 @@ function buildActivityDetail(state) {
       }),
       ui.spacer(),
       ui.button({
-        label: email,
-        icon: "doc.on.doc",
+        label: state.copiedEmail ? "Copied" : email,
+        icon: state.copiedEmail ? "checkmark" : "doc.on.doc",
         style: "ghost",
+        color: state.copiedEmail ? "green" : undefined,
         a11yLabel: "Copy account",
         actionId: "copy_email",
         payload: { email: email },
@@ -383,8 +384,28 @@ definePlugin({
     inspectBrand: null,
     expandedRowId: null,
     copiedEmail: false,
+    copiedUntil: 0,
+    refreshing: false,
+    refreshDoneUntil: 0,
     showCpu: true,
     visualStyle: "Frosted Tiles",
+  },
+
+  onTick(ctx) {
+    const s = ctx && ctx.state;
+    if (!s) return;
+    const now = Date.now();
+    let patch = null;
+    if (s.refreshDoneUntil > 0 && now >= s.refreshDoneUntil) {
+      patch = patch || {};
+      patch.refreshDoneUntil = 0;
+    }
+    if (s.copiedUntil > 0 && now >= s.copiedUntil) {
+      patch = patch || {};
+      patch.copiedEmail = false;
+      patch.copiedUntil = 0;
+    }
+    if (patch) ctx.setState(patch);
   },
 
   onMount(ctx) {
@@ -501,7 +522,14 @@ definePlugin({
         actionId: "tab_usage",
       }),
       ui.spacer(),
-      ui.button({ label: "Refresh", icon: "arrow.clockwise", style: "ghost", actionId: "refresh_usage" }),
+      ui.button({
+        label: state.refreshing ? "Syncing" : (state.refreshDoneUntil > 0 ? "Synced" : "Refresh"),
+        icon: state.refreshDoneUntil > 0 ? "checkmark" : "arrow.clockwise",
+        style: state.refreshing || state.refreshDoneUntil > 0 ? "primary" : "ghost",
+        color: state.refreshing ? "amber" : (state.refreshDoneUntil > 0 ? "green" : undefined),
+        active: Boolean(state.refreshing || state.refreshDoneUntil > 0),
+        actionId: "refresh_usage",
+      }),
     ]);
 
     const bodyRows = isUsage
@@ -532,7 +560,9 @@ definePlugin({
       if (ctx.clipboard && typeof ctx.clipboard.writeText === "function") {
         ctx.clipboard.writeText(String(payload.email));
       }
-      ctx.setState({ copiedEmail: true });
+      ctx.setState({ copiedEmail: true, copiedUntil: Date.now() + 1400 });
+    } else if (actionId === "refresh_usage") {
+      ctx.setState({ refreshing: false, refreshDoneUntil: Date.now() + 1400 });
     } else if (actionId === "clear") ctx.setState({ mcpSessions: [] });
     else if (actionId === "preferences_changed") {
       const prefs = ctx.preferences || {};
