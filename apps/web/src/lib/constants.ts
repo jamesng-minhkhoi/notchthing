@@ -128,11 +128,12 @@ export const CHANGELOG_ENTRIES = [
   {
     version: "v2.4.5",
     date: "December 2026",
-    title: "Sequoia Silk Motion, 1:1 MacBook HUD Landing & Synced SDK Docs",
+    title: "Sequoia Silk Motion, Zero-Gatekeeping Community Plugins & 1:1 MacBook HUD Landing",
     highlights: [
-      "Adopted macOS Sequoia Silk default transitions across the native Notch HUD and added an optional SDK motion preset for plugins.",
-      "Redesigned the open-platform landing page with an interactive 1:1 MacBook HUD morph showcase and auto-resolving latest GitHub release downloads on / and /download.",
-      "Synced developer documentation, visual architecture diagrams, JSON schemas (manifest & NotchNode), and agentic endpoints (/llms.txt, /llms-full.txt, /docs.md) with Host v2.4.4+ capabilities.",
+      "Enabled zero-gatekeeping community plugin installs via notchthing://install/... deep links, drag-and-drop/file picker in Settings, and a permission consent sheet with origin & sandboxed badges.",
+      "Adopted macOS Sequoia Silk default transitions across the native Notch HUD and added an optional SDK motion preset (silk | snappy | none) for plugins.",
+      "Redesigned the open-platform landing page with an interactive 1:1 MacBook HUD morph showcase, dynamic /plugins loader, and auto-resolving latest GitHub release downloads on / and /download.",
+      "Synced developer documentation, visual architecture diagrams, JSON schemas (manifest & NotchNode), and agentic endpoints (/llms.txt, /llms-full.txt, /docs.md) with Host v2.4.5 capabilities.",
     ],
   },
   {
