@@ -12,6 +12,9 @@ test("SDK v2.1 primitives emit valid NotchNode contracts", () => {
   assert.equal(brand.type, "icon");
   assert.equal(brand.sfSymbol, "brand:tile:claude");
 
+  const cursor = ui.brand("cursor");
+  assert.equal(cursor.sfSymbol, "brand:cursor");
+
   const status = ui.status("orbit");
   assert.equal(status.type, "icon");
   assert.equal(status.sfSymbol, "status:orbit");
@@ -38,11 +41,11 @@ test("createTestPlugin runs lifecycle, actions, events, and renderCard without m
     renderCollapsed(s) {
       return s.count > 0 ? { left: ui.text(String(s.count)), priority: 50 } : null;
     },
-    renderCard(s) {
-      return ui.ring(0.5, { label: String(s.count), color: "amber" });
+    renderCard(s, ctx) {
+      return ui.ring(0.5, { label: `${s.count}:${ctx.preferences.suffix ?? "ok"}`, color: "amber" });
     },
-    renderExpanded(s) {
-      return ui.text(`Expanded ${s.count} · ${s.accounts}`, { size: "hero" });
+    renderExpanded(s, ctx) {
+      return ui.text(`Expanded ${s.count} · ${s.accounts} · ${ctx.preferences.suffix ?? "ok"}`, { size: "hero" });
     },
     onAction(id, _payload, ctx) {
       if (id === "inc") {
@@ -58,7 +61,7 @@ test("createTestPlugin runs lifecycle, actions, events, and renderCard without m
     },
   });
 
-  const harness = createTestPlugin(plugin, { initialStorage: { count: 2 } });
+  const harness = createTestPlugin(plugin, { initialStorage: { count: 2 }, preferences: { suffix: "v2" } });
   harness.mount();
   assert.equal(harness.state.count, 2);
 
@@ -71,8 +74,10 @@ test("createTestPlugin runs lifecycle, actions, events, and renderCard without m
 
   const card = harness.renderCard();
   assert.equal(card.type, "ring");
+  assert.equal(card.label, "3:v2");
 
   const expanded = harness.renderExpanded();
   assert.equal(expanded.type, "text");
   assert.equal(expanded.size, "hero");
+  assert.equal(expanded.value, "Expanded 3 · 1 · v2");
 });

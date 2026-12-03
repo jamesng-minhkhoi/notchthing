@@ -31,6 +31,7 @@ export type BrandGlyphName =
   | "antigravity"
   | "claude"
   | "codex"
+  | "cursor"
   | "opencode"
   | "pi"
   | "generic";
@@ -71,8 +72,13 @@ export interface LocalAccountUsageInfo {
   brand: BrandGlyphName | string;
   email: string;
   plan: string;
-  percentUsed: number;
+  percentUsed?: number | null;
   detail: string;
+  sessionsToday?: number;
+  streakDays?: number;
+  sessionsLast30d?: number;
+  dailyCounts?: number[];
+  dailyLabels?: string[];
 }
 
 export type PreferenceFieldType = "text" | "number" | "toggle" | "select" | "secret";
@@ -416,9 +422,9 @@ export interface NotchPluginDefinition<S extends Record<string, unknown>>
     DropHandler<S>,
     MCPHandler<S> {
   initialState: S;
-  renderCollapsed: (state: S) => CollapsedRender | null;
-  renderCard?: (state: S) => NotchNode;
-  renderExpanded: (state: S) => NotchNode;
+  renderCollapsed: (state: S, ctx: PluginContext<S>) => CollapsedRender | null;
+  renderCard?: (state: S, ctx: PluginContext<S>) => NotchNode;
+  renderExpanded: (state: S, ctx: PluginContext<S>) => NotchNode;
   onAction?: (
     actionId: string,
     payload: Record<string, unknown> | undefined,

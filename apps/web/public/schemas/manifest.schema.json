@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://notchthing.vercel.app/schemas/manifest.schema.json",
+  "title": "NotchThing Plugin Manifest",
+  "description": "Manifest schema decoded by NotchThing macOS Host v2.4+ (PluginModels.swift) and validated by @notchthing/cli.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "shortName",
+    "icon",
+    "version",
+    "minHostVersion",
+    "author",
+    "repository",
+    "description",
+    "entry",
+    "permissions"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "shortName": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "icon": { "type": "string", "description": "SF Symbol name" },
+    "version": { "type": "string" },
+    "minHostVersion": { "type": "string", "description": "Use 2.4.0 for notes, files, mosaic, deck, hoverRow, or onKeyDown" },
+    "author": { "type": "string" },
+    "repository": { "type": "string", "format": "uri" },
+    "description": { "type": "string" },
+    "entry": { "type": "string", "default": "plugin.js" },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["network", "notifications", "files", "clipboard", "notes", "processes", "mcp", "calendar"]
+      }
+    },
+    "allowedDomains": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "processMatch": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "dropTypes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["drop:url", "drop:audio", "drop:file", "drop:image", "drop:text"]
+      }
+    },
+    "collapsed": {
+      "type": "object",
+      "properties": {
+        "supportsLeftSlot": { "type": "boolean" },
+        "supportsRightSlot": { "type": "boolean" },
+        "defaultPriority": { "type": "integer" }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "defaultShortcut": { "type": "string" }
+        }
+      }
+    },
+    "preferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "title", "type"],
+        "properties": {
+          "key": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "type": { "type": "string", "enum": ["text", "number", "toggle", "select", "secret"] },
+          "defaultValue": { "type": ["string", "number", "boolean"] },
+          "options": { "type": "array", "items": { "type": "string" } },
+          "optionLabels": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "mcpTools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "inputSchema"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "inputSchema": { "type": "object" }
+        }
+      }
+    }
+  }
+}

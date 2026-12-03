@@ -130,8 +130,11 @@ export function createTestPlugin<S extends Record<string, unknown>>(
     event: (name, payload) => definition.onEvent?.(name, payload, makeCtx()),
     drop: (payload) => definition.onDrop?.(payload, makeCtx()),
     mcp: (toolName, args = {}) => definition.onMCP?.(toolName, args, makeCtx()),
-    renderCollapsed: () => definition.renderCollapsed(state),
-    renderCard: () => (definition.renderCard ? definition.renderCard(state) : definition.renderExpanded(state)),
-    renderExpanded: () => definition.renderExpanded(state),
+    renderCollapsed: () => definition.renderCollapsed(state, makeCtx()),
+    renderCard: () =>
+      definition.renderCard
+        ? definition.renderCard(state, makeCtx())
+        : definition.renderExpanded(state, makeCtx()),
+    renderExpanded: () => definition.renderExpanded(state, makeCtx()),
   };
 }

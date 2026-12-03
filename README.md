@@ -8,7 +8,7 @@
   <p><strong>An Apple-notarized macOS notch host for music, AI coding agents, focus timers, file drops, and TypeScript plugins.</strong></p>
 
   <p>
-    <a href="https://github.com/jamesng-minhkhoi/notchthing/releases/latest"><img src="https://img.shields.io/badge/release-v2.4.0-238636?style=flat-square&labelColor=202020" alt="Release v2.4.0"></a>
+    <a href="https://github.com/jamesng-minhkhoi/notchthing/releases/latest"><img src="https://img.shields.io/badge/release-v2.4.4-238636?style=flat-square&labelColor=202020" alt="Release v2.4.4"></a>
     <a href="#quickstart"><img src="https://img.shields.io/badge/macOS-14.2%2B%20Apple%20Silicon-444444?style=flat-square&labelColor=202020" alt="macOS 14.2+ Apple Silicon"></a>
     <a href="#security--scope"><img src="https://img.shields.io/badge/Apple-Signed%20%26%20Notarized-444444?style=flat-square&labelColor=202020" alt="Apple Signed and Notarized"></a>
     <a href="#build-a-plugin"><img src="https://img.shields.io/badge/SDK-%40notchthing%2Fsdk%20v2.1-444444?style=flat-square&labelColor=202020" alt="NotchThing SDK v2.1"></a>
@@ -31,7 +31,7 @@
 
 ### Install on macOS (14.2+, Apple Silicon)
 
-1. Download [`NotchThing-2.4.0-arm64.dmg`](https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.0/NotchThing-2.4.0-arm64.dmg) from [GitHub Releases](https://github.com/jamesng-minhkhoi/notchthing/releases/latest) or [notchthing.vercel.app/download](https://notchthing.vercel.app/download).
+1. Download the latest macOS `.dmg` via [notchthing.vercel.app/download/latest](https://notchthing.vercel.app/download/latest) (or [GitHub Releases](https://github.com/jamesng-minhkhoi/notchthing/releases/latest) / [notchthing.vercel.app/download](https://notchthing.vercel.app/download)).
 2. Drag **NotchThing.app** into `Applications` and open it. Signed and notarized by Apple with zero Gatekeeper warnings.
 3. Press `⌥N` anywhere to toggle the notch, or drop audio files and links onto the top bezel.
 
@@ -67,7 +67,7 @@ cd notchthing/apps/macos && swift run NotchThing
 
 ## Comparison
 
-| Feature | Typical Notch Apps | NotchThing (`v2.4.0`) |
+| Feature | Typical Notch Apps | NotchThing (`v2.4.4`) |
 | :--- | :--- | :--- |
 | **Custom Widgets** | Hardcoded built-in tabs | Sandboxed `JavaScriptCore` + `@notchthing/sdk` TypeScript UI |
 | **AI Coding Agents** | Not supported | Passive process detection + Local MCP JSON-RPC 2.0 (`:41920`) |
@@ -84,17 +84,22 @@ npx @notchthing/cli dev my-widget --preview   # Live browser simulator
 npx @notchthing/cli validate my-widget        # Check manifest & permissions
 ```
 
-```ts
-import { definePlugin, ui } from "@notchthing/sdk";
-
-export default definePlugin({
+```js
+// Classic ES2022 script executed directly in JavaScriptCore (no import/export)
+definePlugin({
   initialState: { count: 0 },
   renderCollapsed: (s) =>
     s.count > 0 ? { right: ui.text(`Count: ${s.count}`, { mono: true }) } : null,
   renderCard: (s) =>
     ui.vstack({ align: "center", spacing: 8 }, [
       ui.ring(Math.min(1, s.count / 10), { color: "green", size: 62, label: String(s.count) }),
-      ui.orb("plus", "inc", { style: "orb" }),
+      ui.orb({ icon: "plus", variant: "neutral", actionId: "inc" }),
+    ]),
+  renderExpanded: (s) =>
+    ui.hstack({ align: "center", spacing: 12 }, [
+      ui.text(String(s.count), { size: "hero", mono: true, color: "green" }),
+      ui.spacer(),
+      ui.orb({ icon: "plus", variant: "amber_solid", actionId: "inc" }),
     ]),
   onAction(id, _payload, ctx) {
     if (id === "inc") ctx.setState({ count: ctx.state.count + 1 });

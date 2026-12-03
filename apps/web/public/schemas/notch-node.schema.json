@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://notchthing.vercel.app/schemas/notch-node.schema.json",
+  "title": "NotchNode UI Tree",
+  "description": "Declarative SwiftUI node tree returned by renderCollapsed, renderCard, and renderExpanded.",
+  "$defs": {
+    "notchColor": {
+      "type": "string",
+      "enum": ["primary", "secondary", "muted", "green", "amber", "blue", "purple", "red"]
+    },
+    "textSize": {
+      "type": "string",
+      "enum": ["xs", "sm", "md", "lg", "xl", "hero"]
+    },
+    "buttonStyle": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "ghost",
+        "subtle",
+        "destructive",
+        "check",
+        "orb",
+        "orb_amber",
+        "orb_amber_solid",
+        "text_active",
+        "text_muted",
+        "icon_halo",
+        "chip",
+        "chip_active"
+      ]
+    },
+    "brandGlyph": {
+      "type": "string",
+      "enum": ["antigravity", "claude", "codex", "cursor", "opencode", "pi", "generic"]
+    },
+    "statusGlyph": {
+      "type": "string",
+      "enum": ["orbit", "dots", "sonar", "check", "check_muted"]
+    },
+    "motionPreset": {
+      "type": "string",
+      "enum": ["silk", "snappy", "none"]
+    }
+  },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "hstack",
+        "vstack",
+        "grid",
+        "scroll",
+        "spacer",
+        "text",
+        "icon",
+        "image",
+        "badge",
+        "progress",
+        "ring",
+        "ruler",
+        "slider",
+        "toggle",
+        "input",
+        "waveform",
+        "button",
+        "dropzone",
+        "heatmap",
+        "pager",
+        "file_tiles",
+        "mosaic",
+        "deck",
+        "hover_row"
+      ]
+    }
+  }
+}

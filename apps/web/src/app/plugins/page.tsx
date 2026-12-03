@@ -63,8 +63,8 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Tracks live Antigravity, Claude Code, Codex, OpenCode & Pi sessions plus local account quota & emails.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
-    permissions: ["processes", "mcp", "notifications"],
+    latestVersion: "2.2.0",
+    permissions: ["mcp", "notifications", "processes", "clipboard"],
   },
   {
     id: "com.notchthing.file-shelf",

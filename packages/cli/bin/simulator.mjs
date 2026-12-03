@@ -114,9 +114,11 @@ function loadPluginSandbox(dir, manifest) {
         state,
         preferences: prefs,
         logs: logs.slice(-8),
-        collapsed: pluginDef.renderCollapsed ? pluginDef.renderCollapsed(state) : null,
-        card: pluginDef.renderCard ? pluginDef.renderCard(state) : (pluginDef.renderExpanded ? pluginDef.renderExpanded(state) : null),
-        expanded: pluginDef.renderExpanded ? pluginDef.renderExpanded(state) : null,
+        collapsed: pluginDef.renderCollapsed ? pluginDef.renderCollapsed(state, makeCtx()) : null,
+        card: pluginDef.renderCard
+          ? pluginDef.renderCard(state, makeCtx())
+          : (pluginDef.renderExpanded ? pluginDef.renderExpanded(state, makeCtx()) : null),
+        expanded: pluginDef.renderExpanded ? pluginDef.renderExpanded(state, makeCtx()) : null,
       };
     },
     setPref(key, value) {

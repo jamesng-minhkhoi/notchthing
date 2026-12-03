@@ -153,7 +153,7 @@ function cmdValidate(dirArg) {
     process.exit(1);
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  const required = ["id", "name", "shortName", "icon", "version", "minHostVersion", "author", "description", "entry", "permissions"];
+  const required = ["id", "name", "shortName", "icon", "version", "minHostVersion", "author", "repository", "description", "entry", "permissions"];
   for (const key of required) {
     if (!(key in manifest)) {
       console.error(`FAIL: manifest.json missing required field "${key}"`);
