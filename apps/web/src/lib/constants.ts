@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.4";
+export const LATEST_VERSION = "2.4.5";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.5",
+    date: "December 2026",
+    title: "Sequoia Silk Motion, 1:1 MacBook HUD Landing & Synced SDK Docs",
+    highlights: [
+      "Adopted macOS Sequoia Silk default transitions across the native Notch HUD and added an optional SDK motion preset for plugins.",
+      "Redesigned the open-platform landing page with an interactive 1:1 MacBook HUD morph showcase and auto-resolving latest GitHub release downloads on / and /download.",
+      "Synced developer documentation, visual architecture diagrams, JSON schemas (manifest & NotchNode), and agentic endpoints (/llms.txt, /llms-full.txt, /docs.md) with Host v2.4.4+ capabilities.",
+    ],
+  },
   {
     version: "v2.4.4",
     date: "December 2026",
