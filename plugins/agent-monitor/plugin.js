@@ -372,6 +372,7 @@ definePlugin({
     copiedEmail: false,
     copiedUntil: 0,
     refreshing: false,
+    refreshStartedAt: 0,
     refreshDoneUntil: 0,
     showCpu: true,
     visualStyle: "Frosted Tiles",
@@ -382,6 +383,11 @@ definePlugin({
     if (!s) return;
     const now = Date.now();
     let patch = null;
+    if (s.refreshing && s.refreshStartedAt > 0 && now - s.refreshStartedAt >= 5000) {
+      patch = patch || {};
+      patch.refreshing = false;
+      patch.refreshStartedAt = 0;
+    }
     if (s.refreshDoneUntil > 0 && now >= s.refreshDoneUntil) {
       patch = patch || {};
       patch.refreshDoneUntil = 0;
@@ -404,7 +410,13 @@ definePlugin({
 
   onEvent(name, payload, ctx) {
     if (name === "usage" && Array.isArray(payload)) {
-      ctx.setState({ usageAccounts: payload });
+      const wasRefreshing = Boolean(ctx.state.refreshing);
+      ctx.setState({
+        usageAccounts: payload,
+        refreshing: false,
+        refreshStartedAt: 0,
+        refreshDoneUntil: wasRefreshing ? Date.now() + 1400 : (ctx.state.refreshDoneUntil || 0),
+      });
       return;
     }
     if (name !== "processes" || !Array.isArray(payload)) return;
@@ -549,7 +561,7 @@ definePlugin({
       }
       ctx.setState({ copiedEmail: true, copiedUntil: Date.now() + 1400 });
     } else if (actionId === "refresh_usage") {
-      ctx.setState({ refreshing: false, refreshDoneUntil: Date.now() + 1400 });
+      ctx.setState({ refreshing: true, refreshStartedAt: Date.now(), refreshDoneUntil: 0 });
     } else if (actionId === "clear") ctx.setState({ mcpSessions: [] });
     else if (actionId === "preferences_changed") {
       const prefs = ctx.preferences || {};

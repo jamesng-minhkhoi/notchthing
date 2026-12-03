@@ -14,6 +14,7 @@ struct NotchHeatmapView: View {
     @State private var hoveredIndex: Int?
     @State private var pinnedIndex: Int?
     @State private var bloomed = false
+    @State private var measuredHeight: CGFloat?
 
     private var reduceMotion: Bool { MagnetiteMotion.reduceMotion }
 
@@ -27,10 +28,13 @@ struct NotchHeatmapView: View {
             if colCount >= 14 {
                 GeometryReader { geo in
                     let totalSpacing = spacing * CGFloat(max(0, colCount - 1))
-                    let fitCell = max(cellSize, floor(((geo.size.width - totalSpacing) / CGFloat(colCount)) * 2) / 2)
+                    let fitCell = min(14.5, max(cellSize, floor(((geo.size.width - totalSpacing) / CGFloat(colCount)) * 2) / 2))
+                    let neededHeight = CGFloat(rowCount) * fitCell + spacing * CGFloat(max(0, rowCount - 1))
                     heatmapGrid(colCount: colCount, rowCount: rowCount, maxValue: maxValue, resolvedCell: fitCell)
+                        .onAppear { measuredHeight = neededHeight }
+                        .onChange(of: geo.size.width) { _, _ in measuredHeight = neededHeight }
                 }
-                .frame(height: CGFloat(rowCount) * max(cellSize, 12.5) + spacing * CGFloat(max(0, rowCount - 1)))
+                .frame(height: measuredHeight ?? (CGFloat(rowCount) * max(cellSize, 12.5) + spacing * CGFloat(max(0, rowCount - 1))))
             } else {
                 heatmapGrid(colCount: colCount, rowCount: rowCount, maxValue: maxValue, resolvedCell: cellSize)
             }

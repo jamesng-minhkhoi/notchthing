@@ -222,7 +222,8 @@ definePlugin({
 
     for (var i = 0; i < items.length; i++) {
       var n = items[i];
-      var isCopied = s.copiedId && s.copiedId === n.id;
+      var noteKey = n.id || String(i);
+      var isCopied = Boolean(s.copiedId && s.copiedId === noteKey);
       rows.push(
         ui.hoverRow({
           spacing: 10,

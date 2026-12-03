@@ -736,7 +736,8 @@ struct PluginRuntimeTests {
                     a11yLabel: "Copy note",
                     a11yHint: nil
                 )
-            ]
+            ],
+            detail: .text(value: "PID 1234 · CPU 2%", size: .xs, weight: nil, color: .muted, mono: true, lines: 1)
         )
         let encoded = try JSONEncoder().encode(node)
         let decoded = try JSONDecoder().decode(NotchNode.self, from: encoded)

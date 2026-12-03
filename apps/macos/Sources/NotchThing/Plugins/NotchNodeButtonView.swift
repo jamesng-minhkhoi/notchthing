@@ -133,7 +133,11 @@ struct NotchNodeButtonView: View {
             }
         }
         .onChange(of: isSuccessCheck) { _, checked in
-            guard checked, !MagnetiteMotion.reduceMotion else { return }
+            if !checked {
+                haloBurst = 0
+                return
+            }
+            guard !MagnetiteMotion.reduceMotion else { return }
             haloBurst = 0.01
             withAnimation(.easeOut(duration: 0.48)) { haloBurst = 1.0 }
         }
