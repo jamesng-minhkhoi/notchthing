@@ -531,7 +531,13 @@ ${MCP_CODE}
 ${MCP_CURL}
 \`\`\`
 
-## 7. Publishing to the Open Registry
+## 7. Publishing Anywhere or to the Open Registry
+Direct & deep-link installs supported without gatekeeping:
+- \`notchthing://install?repo=owner/repo\` or \`https://notchthing.vercel.app/plugins?repo=owner/repo\`
+- \`notchthing://install?url=https://.../plugin.zip\`
+- \`notchthing://registry/add?url=https://.../registry.json\`
+- Or drop any local \`.zip\` / folder in Settings → Plugins → + Install (inspect \`plugin.js\` before enabling).
+
 \`\`\`bash
 ${PUBLISH_CODE}
 \`\`\`

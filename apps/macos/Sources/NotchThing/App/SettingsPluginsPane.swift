@@ -5,7 +5,10 @@ struct SettingsPluginsPane: View {
     @State private var showStore: Bool = false
     @State private var searchText: String = ""
     @State private var pendingInstall: RegistryEntry?
-    @State private var approvedInstallPermissions: Set<PluginPermission> = []
+    @State private var stagedInstall: StagedPluginInstall?
+    @State private var showAddSheet = false
+    @State private var initialAddInput: String?
+    @State private var statusBanner: String?
     @State private var configuringManifest: PluginManifest?
     @State private var hoveredEntry: RegistryEntry?
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
@@ -104,6 +107,30 @@ struct SettingsPluginsPane: View {
                         ),
                         options: [(false, "Active"), (true, "All Plugins")]
                     )
+                    Button {
+                        statusBanner = nil
+                        initialAddInput = nil
+                        showAddSheet = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 10.5, weight: .bold))
+                            Text("Install")
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5.5)
+                        .background(Color.white, in: Capsule())
+                    }
+                    .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
+                    .focusEffectDisabled()
+                }
+
+                if let statusBanner {
+                    Text(statusBanner)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(MagnetiteColor.success)
                 }
 
                 if let err = pluginRuntime.installError {
@@ -127,8 +154,59 @@ struct SettingsPluginsPane: View {
                 }
             }
         }
+        .sheet(isPresented: $showAddSheet) {
+            SettingsAddPluginSheet(
+                pluginRuntime: pluginRuntime,
+                initialInput: initialAddInput,
+                onStaged: { staged in
+                    showAddSheet = false
+                    initialAddInput = nil
+                    stagedInstall = staged
+                },
+                onSubscribed: { message in
+                    showAddSheet = false
+                    initialAddInput = nil
+                    showStore = true
+                    statusBanner = message
+                },
+                onCancel: {
+                    showAddSheet = false
+                    initialAddInput = nil
+                }
+            )
+        }
+        .sheet(item: $stagedInstall) { staged in
+            PluginPermissionConsentSheet(
+                entry: staged.entry,
+                originLabel: staged.originLabel,
+                isSandboxed: staged.isDirectSource,
+                sourceCode: staged.sourceCode,
+                onCancel: { stagedInstall = nil },
+                onEnable: { granted in
+                    do {
+                        try pluginRuntime.commitStagedInstall(staged, approvedPermissions: granted)
+                        showStore = true
+                    } catch {
+                        pluginRuntime.installError = error.localizedDescription
+                    }
+                    stagedInstall = nil
+                }
+            )
+        }
         .sheet(item: $pendingInstall) { entry in
-            permissionApprovalSheet(entry)
+            PluginPermissionConsentSheet(
+                entry: entry,
+                originLabel: entry.originLabel ?? (entry.official == false ? entry.repo : "Official"),
+                isSandboxed: entry.official == false,
+                sourceCode: pluginRuntime.scriptSource(for: entry.id),
+                onCancel: { pendingInstall = nil },
+                onEnable: { granted in
+                    Task {
+                        await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: granted)
+                    }
+                    pendingInstall = nil
+                }
+            )
         }
         .sheet(item: $configuringManifest) { manifest in
             PluginPreferencesSheet(
@@ -143,6 +221,30 @@ struct SettingsPluginsPane: View {
             guard let id = note.userInfo?["pluginId"] as? String else { return }
             if let entry = pluginRuntime.registryEntries.first(where: { $0.id == id }) {
                 pendingInstall = entry
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestDirectInstall"))) { note in
+            guard let source = note.userInfo?["source"] as? String else { return }
+            statusBanner = nil
+            initialAddInput = source
+            showAddSheet = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.requestRegistryInstall"))) { note in
+            guard let urlString = note.userInfo?["url"] as? String,
+                  let feedURL = URL(string: urlString) else { return }
+            let targetId = note.userInfo?["pluginId"] as? String
+            Task { @MainActor in
+                do {
+                    let count = try await pluginRuntime.subscribeRegistryFeed(feedURL)
+                    showStore = true
+                    statusBanner = "Added \(count) plugin\(count == 1 ? "" : "s") from \(feedURL.host ?? "registry")"
+                    if let targetId,
+                       let match = pluginRuntime.registryEntries.first(where: { $0.id == targetId }) {
+                        pendingInstall = match
+                    }
+                } catch {
+                    pluginRuntime.installError = error.localizedDescription
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -177,9 +279,19 @@ struct SettingsPluginsPane: View {
                     .frame(width: 32, height: 32)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.name)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
+                    HStack(spacing: 6) {
+                        Text(entry.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(MagnetiteColor.textPrimary)
+                        if let origin = entry.originLabel, entry.official != true {
+                            Text(origin)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(MagnetiteColor.textMuted)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1.5)
+                                .background(Color.white.opacity(0.06), in: Capsule())
+                        }
+                    }
                     Text(entry.description)
                         .font(.system(size: 11.5))
                         .foregroundStyle(MagnetiteColor.textSecondary)
@@ -253,7 +365,7 @@ struct SettingsPluginsPane: View {
         }
     }
 
-    private static func iconStyle(for id: String) -> (symbol: String, colors: [Color]) {
+    static func iconStyle(for id: String) -> (symbol: String, colors: [Color]) {
         switch id {
         case "com.notchthing.music":
             return ("music.note", [Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255), Color(red: 16 / 255, green: 145 / 255, blue: 62 / 255)])
@@ -272,51 +384,5 @@ struct SettingsPluginsPane: View {
         default:
             return ("puzzlepiece.extension.fill", [Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255), Color(red: 67 / 255, green: 56 / 255, blue: 202 / 255)])
         }
-    }
-
-    private func permissionApprovalSheet(_ entry: RegistryEntry) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Enable \"\(entry.name)\"?")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(MagnetiteColor.textPrimary)
-            Text("Review permissions requested by this plugin. You can change them anytime in Options.")
-                .font(.system(size: 12))
-                .foregroundStyle(MagnetiteColor.textSecondary)
-            SettingsGroupBox {
-                ForEach(Array(entry.permissions.enumerated()), id: \.element) { idx, perm in
-                    SettingsRow(
-                        title: perm.displayTitle,
-                        subtitle: perm.rawValue,
-                        isLast: idx == entry.permissions.count - 1
-                    ) {
-                        Toggle("", isOn: Binding(
-                            get: { approvedInstallPermissions.contains(perm) },
-                            set: { on in
-                                if on { approvedInstallPermissions.insert(perm) } else { approvedInstallPermissions.remove(perm) }
-                            }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .focusEffectDisabled()
-                    }
-                }
-            }
-            HStack {
-                Spacer()
-                SoftPillButton(title: "Cancel") { pendingInstall = nil }
-                PrimaryPillButton(title: "Enable") {
-                    let granted = entry.permissions.filter { approvedInstallPermissions.contains($0) }
-                    Task {
-                        await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: granted)
-                    }
-                    pendingInstall = nil
-                }
-            }
-        }
-        .padding(20)
-        .frame(width: 380)
-        .background(SettingsPalette.windowBg)
-        .preferredColorScheme(.dark)
-        .onAppear { approvedInstallPermissions = Set(entry.permissions) }
     }
 }

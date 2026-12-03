@@ -8,16 +8,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls where url.scheme == "notchthing" && url.host == "install" {
-            let pluginId = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            guard !pluginId.isEmpty else { continue }
+        for url in urls {
+            guard let route = NotchDeepLinkRoute.parse(url) else { continue }
             coordinator.openSettings()
             NotificationCenter.default.post(name: Notification.Name("nt.selectPluginsTab"), object: nil)
-            NotificationCenter.default.post(
-                name: Notification.Name("nt.requestPluginInstall"),
-                object: nil,
-                userInfo: ["pluginId": pluginId]
-            )
+            switch route {
+            case .installId(let pluginId):
+                NotificationCenter.default.post(
+                    name: Notification.Name("nt.requestPluginInstall"),
+                    object: nil,
+                    userInfo: ["pluginId": pluginId]
+                )
+            case .installRepo(let repo):
+                NotificationCenter.default.post(
+                    name: Notification.Name("nt.requestDirectInstall"),
+                    object: nil,
+                    userInfo: ["input": repo]
+                )
+            case .installZip(let zipURL, _):
+                NotificationCenter.default.post(
+                    name: Notification.Name("nt.requestDirectInstall"),
+                    object: nil,
+                    userInfo: ["input": zipURL.absoluteString]
+                )
+            case .installFromRegistry(let regURL, let pluginId):
+                NotificationCenter.default.post(
+                    name: Notification.Name("nt.requestRegistryInstall"),
+                    object: nil,
+                    userInfo: ["registryURL": regURL.absoluteString, "pluginId": pluginId ?? ""]
+                )
+            case .addRegistry(let regURL):
+                NotificationCenter.default.post(
+                    name: Notification.Name("nt.requestRegistryInstall"),
+                    object: nil,
+                    userInfo: ["registryURL": regURL.absoluteString]
+                )
+            }
         }
     }
 }

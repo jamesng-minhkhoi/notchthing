@@ -267,20 +267,22 @@ export default function DocsPage() {
           {/* 7. Publish */}
           <section id="publish" className="scroll-mt-16 space-y-4">
             <h2 className="text-[19px] font-medium tracking-[-0.02em] text-[#171717]">
-              7. Publish to the Open Registry (<code className="font-mono-tabular text-[16px]">.zip</code> + SHA-256)
+              7. Publish Anywhere or to the Open Registry
             </h2>
             <p className="text-[14px] leading-[1.6] font-normal text-[#737373]">
-              The macOS installer (<code className="font-mono-tabular text-[#171717]">PluginInstallerService</code>)
-              verifies an HTTPS <code className="font-mono-tabular text-[#171717]">downloadUrl</code>{" "}
-              pointing to a <code className="font-mono-tabular text-[#171717]">.zip</code> archive
-              and enforces a mandatory 64-character hex{" "}
-              <code className="font-mono-tabular text-[#171717]">sha256</code> checksum in{" "}
-              <code className="font-mono-tabular text-[#171717]">registry.json</code>. Once merged,
-              your plugin appears live in NotchThing Settings and{" "}
+              Install any plugin directly in NotchThing via{" "}
+              <code className="font-mono-tabular text-[#171717]">owner/repo</code>, a{" "}
+              <code className="font-mono-tabular text-[#171717]">notchthing://install?repo=owner/repo</code>{" "}
+              link, a custom <code className="font-mono-tabular text-[#171717]">registry.json</code>,
+              or by dropping a <code className="font-mono-tabular text-[#171717]">.zip</code> or
+              folder in{" "}
               <Link href="/plugins" className="text-[#171717] underline underline-offset-4">
                 /plugins
-              </Link>
-              .
+              </Link>{" "}
+              and Settings → Plugins → Install. For curated listing, open a PR to{" "}
+              <code className="font-mono-tabular text-[#171717]">notchthing-registry</code> with an
+              HTTPS <code className="font-mono-tabular text-[#171717]">downloadUrl</code> and 64-hex{" "}
+              <code className="font-mono-tabular text-[#171717]">sha256</code>.
             </p>
 
             <CodeBlock filename="package-release.sh" code={PUBLISH_CODE} />

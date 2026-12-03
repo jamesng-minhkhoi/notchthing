@@ -18,7 +18,7 @@ public final class PluginRuntimeCoordinator {
     }
 
     public private(set) var registryEntries: [RegistryEntry] = BuiltInPluginCatalog.fallbackEntries
-    public private(set) var installError: String?
+    public internal(set) var installError: String?
     public private(set) var installingPluginId: String?
     public let pluginsDirectory: URL
     public let devPluginsDirectory: URL
@@ -242,7 +242,45 @@ public final class PluginRuntimeCoordinator {
     }
 
     public func refreshRegistry() async {
-        registryEntries = await BuiltInPluginCatalog.fetchRegistry()
+        let localEntries = BuiltInPluginCatalog.locallyInstalledEntries(in: pluginsDirectory)
+        registryEntries = await BuiltInPluginCatalog.fetchRegistry(extraLocal: localEntries)
+    }
+
+    public func subscribeRegistryFeed(_ url: URL) async throws -> Int {
+        let fetched = try await BuiltInPluginCatalog.fetchRemoteFeed(at: url)
+        BuiltInPluginCatalog.addCustomRegistryURL(url)
+        await refreshRegistry()
+        return fetched.count
+    }
+
+    public func prepareDirectInstall(input: String) async throws -> StagedPluginInstall {
+        try await CommunityPluginImportService.prepareDirectInstall(input: input)
+    }
+
+    public func prepareLocalInstall(url: URL) throws -> StagedPluginInstall {
+        try CommunityPluginImportService.prepareLocalInstall(url: url)
+    }
+
+    public func commitStagedInstall(
+        _ staged: StagedPluginInstall,
+        approvedPermissions: [PluginPermission]
+    ) throws {
+        _ = try CommunityPluginImportService.commitStagedInstall(staged, into: pluginsDirectory)
+        let declined = staged.entry.permissions.filter { !approvedPermissions.contains($0) }
+        registryEntries = BuiltInPluginCatalog.mergeRegistry(bundled: registryEntries, remote: [staged.entry])
+        setPluginEnabled(
+            staged.entry.id,
+            enabled: true,
+            approvedPermissions: approvedPermissions,
+            declinedPermissions: declined
+        )
+    }
+
+    public func scriptSource(for pluginId: String) -> String? {
+        let scriptURL = pluginsDirectory
+            .appendingPathComponent(pluginId)
+            .appendingPathComponent("plugin.js")
+        return try? String(contentsOf: scriptURL, encoding: .utf8)
     }
 
     public func isPluginEnabled(_ id: String) -> Bool {

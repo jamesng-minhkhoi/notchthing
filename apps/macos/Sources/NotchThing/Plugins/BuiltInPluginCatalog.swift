@@ -16,6 +16,7 @@ public struct RegistryEntry: Codable, Identifiable, Hashable, Sendable {
     public let dropTypes: [DropType]?
     public let downloadUrl: String?
     public let sha256: String?
+    public let originLabel: String?
 
     public init(
         id: String,
@@ -32,7 +33,8 @@ public struct RegistryEntry: Codable, Identifiable, Hashable, Sendable {
         permissions: [PluginPermission],
         dropTypes: [DropType]?,
         downloadUrl: String? = nil,
-        sha256: String? = nil
+        sha256: String? = nil,
+        originLabel: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -49,6 +51,18 @@ public struct RegistryEntry: Codable, Identifiable, Hashable, Sendable {
         self.dropTypes = dropTypes
         self.downloadUrl = downloadUrl
         self.sha256 = sha256
+        self.originLabel = originLabel
+    }
+
+    public func withOriginLabel(_ label: String?) -> RegistryEntry {
+        RegistryEntry(
+            id: id, name: name, shortName: shortName, author: author,
+            official: official, builtIn: builtIn, description: description,
+            repo: repo, path: path, latestVersion: latestVersion,
+            minHostVersion: minHostVersion, permissions: permissions,
+            dropTypes: dropTypes, downloadUrl: downloadUrl, sha256: sha256,
+            originLabel: label
+        )
     }
 }
 
@@ -59,18 +73,87 @@ public struct RegistryResponse: Codable, Sendable {
 }
 
 public enum BuiltInPluginCatalog {
+    private static let customRegistryKey = "nt.customRegistryURLs"
+
     public static let registryURL = URL(
         string: "https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing-registry/main/registry.json"
     )
 
-    public static func fetchRegistry() async -> [RegistryEntry] {
-        guard let url = registryURL else { return fallbackEntries }
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            let decoded = try JSONDecoder().decode(RegistryResponse.self, from: data)
-            return mergeRegistry(bundled: fallbackEntries, remote: decoded.plugins)
-        } catch {
-            return fallbackEntries
+    public static func savedCustomRegistryURLs() -> [URL] {
+        let raw = UserDefaults.standard.stringArray(forKey: customRegistryKey) ?? []
+        return raw.compactMap { URL(string: $0) }.filter { $0.scheme?.lowercased() == "https" }
+    }
+
+    public static func addCustomRegistryURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "https" else { return }
+        var list = UserDefaults.standard.stringArray(forKey: customRegistryKey) ?? []
+        if !list.contains(url.absoluteString) {
+            list.append(url.absoluteString)
+            UserDefaults.standard.set(list, forKey: customRegistryKey)
+        }
+    }
+
+    public static func removeCustomRegistryURL(_ url: URL) {
+        var list = UserDefaults.standard.stringArray(forKey: customRegistryKey) ?? []
+        list.removeAll { $0 == url.absoluteString }
+        UserDefaults.standard.set(list, forKey: customRegistryKey)
+    }
+
+    public static func fetchRemoteFeed(at url: URL) async throws -> [RegistryEntry] {
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200...299).contains(code) else {
+            throw PluginInstallError.downloadFailed(code)
+        }
+        let decoded = try JSONDecoder().decode(RegistryResponse.self, from: data)
+        let label = url.host ?? "Custom Registry"
+        return decoded.plugins.map { $0.withOriginLabel($0.official == true ? nil : label) }
+    }
+
+    public static func fetchRegistry(extraLocal: [RegistryEntry] = []) async -> [RegistryEntry] {
+        var merged = fallbackEntries
+        if let url = registryURL, let official = try? await fetchRemoteFeed(at: url) {
+            merged = mergeRegistry(bundled: merged, remote: official)
+        }
+        for customURL in savedCustomRegistryURLs() {
+            if let feedEntries = try? await fetchRemoteFeed(at: customURL) {
+                merged = mergeRegistry(bundled: merged, remote: feedEntries)
+            }
+        }
+        return mergeRegistry(bundled: merged, remote: extraLocal)
+    }
+
+    public static func locallyInstalledEntries(in pluginsRoot: URL) -> [RegistryEntry] {
+        let fm = FileManager.default
+        guard let dirs = try? fm.contentsOfDirectory(
+            at: pluginsRoot,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return [] }
+        return dirs.compactMap { dir in
+            let manifestURL = dir.appendingPathComponent("manifest.json")
+            guard let data = try? Data(contentsOf: manifestURL),
+                  let manifest = try? JSONDecoder().decode(PluginManifest.self, from: data) else {
+                return nil
+            }
+            return RegistryEntry(
+                id: manifest.id,
+                name: manifest.name,
+                shortName: manifest.shortName,
+                author: manifest.author.isEmpty ? "Community" : manifest.author,
+                official: false,
+                builtIn: false,
+                description: manifest.description.isEmpty ? "Installed plugin" : manifest.description,
+                repo: manifest.repository.isEmpty ? "Local install" : manifest.repository,
+                path: nil,
+                latestVersion: manifest.version,
+                minHostVersion: manifest.minHostVersion.isEmpty ? "2.0.0" : manifest.minHostVersion,
+                permissions: manifest.permissions,
+                dropTypes: manifest.dropTypes,
+                originLabel: manifest.repository.isEmpty ? "Installed" : manifest.repository
+            )
         }
     }
 
