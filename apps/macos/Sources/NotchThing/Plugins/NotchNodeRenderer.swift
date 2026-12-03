@@ -12,21 +12,23 @@ public struct NotchNodeRenderer: View {
 
     public var body: some View {
         switch node {
-        case let .hstack(spacing, align, padding, children):
+        case let .hstack(spacing, align, padding, children, motion):
             HStack(alignment: verticalAlignment(align), spacing: CGFloat(spacing ?? 8)) {
                 ForEach(Array(children.enumerated()), id: \.offset) { _, child in
                     NotchNodeRenderer(node: child, onAction: onAction)
                 }
             }
             .padding(CGFloat(padding ?? 0))
+            .animation(MagnetiteMotion.resolve(preset: motion), value: children.count)
 
-        case let .vstack(spacing, align, padding, children):
+        case let .vstack(spacing, align, padding, children, motion):
             VStack(alignment: horizontalAlignment(align), spacing: CGFloat(spacing ?? 6)) {
                 ForEach(Array(children.enumerated()), id: \.offset) { _, child in
                     NotchNodeRenderer(node: child, onAction: onAction)
                 }
             }
             .padding(CGFloat(padding ?? 0))
+            .animation(MagnetiteMotion.resolve(preset: motion), value: children.count)
 
         case let .grid(columns, spacing, children):
             let cols = max(1, columns)

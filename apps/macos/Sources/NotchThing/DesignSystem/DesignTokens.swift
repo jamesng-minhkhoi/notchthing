@@ -64,17 +64,42 @@ enum MagnetiteMotion {
         NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
     }
 
+    /// Option C (macOS Sequoia Silk): frictionless 0.52s glide with zero bounce.
+    static var sequoiaSilk: Animation {
+        reduceMotion ? .easeOut(duration: 0.16) : .smooth(duration: 0.52, extraBounce: 0)
+    }
+    /// Crisp fast opt-in preset (`motion: "snappy"` in `@notchthing/sdk`).
+    static var sequoiaSnappy: Animation {
+        reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.28, extraBounce: 0)
+    }
+    /// Resolves a plugin's optional `motion` preset (`"silk"` default, `"snappy"`, or `"none"`).
+    static func resolve(preset: String?) -> Animation? {
+        switch preset?.lowercased() {
+        case "none": return nil
+        case "snappy": return sequoiaSnappy
+        default: return sequoiaSilk
+        }
+    }
+    /// Option C2 content swap: pure opacity + subtle 2px glass blur dissolve.
+    static var silkContentTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .modifier(
+            active: BlurDissolveModifier(opacity: 0, blur: 2, scale: 1.0),
+            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
+        )
+    }
+
     static var expand: Animation {
-        reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.38, dampingFraction: 0.84)
+        reduceMotion ? .easeOut(duration: 0.15) : .smooth(duration: 0.48, extraBounce: 0)
     }
     static var collapse: Animation {
-        reduceMotion ? .easeOut(duration: 0.14) : .spring(response: 0.34, dampingFraction: 0.88)
+        reduceMotion ? .easeOut(duration: 0.14) : .smooth(duration: 0.44, extraBounce: 0)
     }
     static var morph: Animation {
-        reduceMotion ? .easeOut(duration: 0.16) : .spring(response: 0.38, dampingFraction: 0.84)
+        sequoiaSilk
     }
     static var subviewSlide: Animation {
-        reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.76)
+        sequoiaSilk
     }
     static var snap: Animation {
         reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.24, dampingFraction: 0.68)

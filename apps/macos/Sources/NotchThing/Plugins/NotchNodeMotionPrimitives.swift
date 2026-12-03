@@ -231,8 +231,8 @@ struct NotchHoverRowView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .animation(reduceMotion ? .none : .spring(duration: 0.44, bounce: 0.08), value: isHovered)
-        .animation(reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.06), value: isExpanded)
+        .animation(MagnetiteMotion.sequoiaSilk, value: isHovered)
+        .animation(MagnetiteMotion.sequoiaSilk, value: isExpanded)
         .onHover { hovering in
             isHovered = hovering
         }

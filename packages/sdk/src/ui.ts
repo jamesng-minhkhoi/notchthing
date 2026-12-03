@@ -3,6 +3,7 @@ import type {
   ButtonStyle,
   DropType,
   NotchColor,
+  NotchMotionPreset,
   NotchNode,
   StatusGlyphName,
   TextSize,
@@ -10,14 +11,14 @@ import type {
 
 export const ui = {
   hstack(
-    opts: { spacing?: number; align?: "leading" | "center" | "trailing"; padding?: number },
+    opts: { spacing?: number; align?: "leading" | "center" | "trailing"; padding?: number; motion?: NotchMotionPreset },
     children: NotchNode[]
   ): NotchNode {
     return { type: "hstack", ...opts, children };
   },
 
   vstack(
-    opts: { spacing?: number; align?: "leading" | "center" | "trailing"; padding?: number },
+    opts: { spacing?: number; align?: "leading" | "center" | "trailing"; padding?: number; motion?: NotchMotionPreset },
     children: NotchNode[]
   ): NotchNode {
     return { type: "vstack", ...opts, children };

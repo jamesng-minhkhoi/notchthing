@@ -87,12 +87,15 @@ export interface PluginPreferenceSpec {
   optionLabels?: Record<string, string>;
 }
 
+export type NotchMotionPreset = "silk" | "snappy" | "none";
+
 export type NotchNode =
   | {
       type: "hstack" | "vstack";
       spacing?: number;
       align?: "leading" | "center" | "trailing";
       padding?: number;
+      motion?: NotchMotionPreset;
       children: NotchNode[];
     }
   | {

@@ -203,7 +203,7 @@ struct PluginRuntimeTests {
         let host2 = PluginHostManager(storageStore: PluginStorageStore(baseDirectory: tmpDir))
         let reloaded = try host2.loadPlugin(from: tmpDir, autoApprovePermissions: true)
         let expanded = host2.renderExpanded(pluginId: reloaded.id)
-        if case let .vstack(_, _, _, children) = expanded,
+        if case let .vstack(_, _, _, children, _) = expanded,
            case let .input(_, value, _, _) = children.first {
             #expect(value == "Persisted!")
         } else {
@@ -345,7 +345,7 @@ struct PluginRuntimeTests {
         host.dispatchAction(pluginId: "com.notchthing.focus-timer", actionId: "toggle")
         #expect(host.resolveCollapsedSlots() != nil)
 
-        if case .vstack(_, _, _, let children) = host.renderCard(pluginId: "com.notchthing.focus-timer"),
+        if case .vstack(_, _, _, let children, _) = host.renderCard(pluginId: "com.notchthing.focus-timer"),
            case .ring(let val, let label, _, _) = children.first {
             #expect(val > 0.9)
             #expect(label == "25:00")
@@ -353,9 +353,9 @@ struct PluginRuntimeTests {
             Issue.record("Expected ui.ring node inside Focus Timer renderCard")
         }
 
-        if case .vstack(_, _, _, let expChildren) = host.renderExpanded(pluginId: "com.notchthing.focus-timer"),
+        if case .vstack(_, _, _, let expChildren, _) = host.renderExpanded(pluginId: "com.notchthing.focus-timer"),
            expChildren.count >= 2,
-           case .vstack(_, _, _, let dialChildren) = expChildren[1],
+           case .vstack(_, _, _, let dialChildren, _) = expChildren[1],
            case .ruler(let rVal, let ticks, _) = dialChildren.first {
             #expect(rVal > 0.9)
             #expect(ticks == 41)
@@ -384,7 +384,7 @@ struct PluginRuntimeTests {
         }
 
         // Default mode A ("cards") renders heatmap + pager in expanded view
-        if case let .vstack(_, _, _, children) = host.renderExpanded(pluginId: manifest.id) {
+        if case let .vstack(_, _, _, children, _) = host.renderExpanded(pluginId: manifest.id) {
             let hasHeatmap = children.contains { if case .heatmap = $0 { return true }; return false }
             #expect(hasHeatmap)
         } else {
@@ -401,14 +401,14 @@ struct PluginRuntimeTests {
 
         // Switch mode to "list" and "hero"
         host.dispatchAction(pluginId: manifest.id, actionId: "set_mode", payloadJSON: #"{"mode":"list"}"#)
-        if case let .vstack(_, _, _, listChildren) = host.renderExpanded(pluginId: manifest.id) {
+        if case let .vstack(_, _, _, listChildren, _) = host.renderExpanded(pluginId: manifest.id) {
             #expect(listChildren.count == 5) // header + 4 habit rows
         } else {
             Issue.record("Expected 5 rows in list mode")
         }
 
         host.dispatchAction(pluginId: manifest.id, actionId: "set_mode", payloadJSON: #"{"mode":"hero"}"#)
-        if case let .vstack(_, _, _, heroChildren) = host.renderExpanded(pluginId: manifest.id) {
+        if case let .vstack(_, _, _, heroChildren, _) = host.renderExpanded(pluginId: manifest.id) {
             let hasHeatmap = heroChildren.contains { if case .heatmap = $0 { return true }; return false }
             #expect(hasHeatmap)
         } else {
@@ -498,7 +498,7 @@ struct PluginRuntimeTests {
         let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
         #expect(manifest.permissions.contains(.notes))
         #expect(manifest.permissions.contains(.clipboard))
-        if case let .vstack(_, _, _, children) = host.renderExpanded(pluginId: manifest.id) {
+        if case let .vstack(_, _, _, children, _) = host.renderExpanded(pluginId: manifest.id) {
             #expect(children.count >= 2)
         } else {
             Issue.record("Expected vstack in Quick Notes expanded view")
@@ -742,6 +742,10 @@ struct PluginRuntimeTests {
         let encoded = try JSONEncoder().encode(node)
         let decoded = try JSONDecoder().decode(NotchNode.self, from: encoded)
         #expect(decoded == node)
+
+        let silkStack = NotchNode.vstack(spacing: 8, align: "leading", padding: nil, children: [node], motion: "snappy")
+        let decodedStack = try JSONDecoder().decode(NotchNode.self, from: try JSONEncoder().encode(silkStack))
+        #expect(decodedStack == silkStack)
     }
 
     @Test("ProcessMatcher filters background helpers and daemons while keeping real claude/agy sessions")

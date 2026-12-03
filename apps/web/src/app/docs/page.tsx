@@ -247,7 +247,7 @@ export default function DocsPage() {
                 </thead>
                 <tbody className="divide-y divide-black/[0.05] text-[#737373]">
                   {[
-                    ["ui.hstack / ui.vstack / ui.grid", "Native HStack, VStack & LazyVGrid layouts"],
+                    ["ui.hstack / ui.vstack / ui.grid", "Native HStack, VStack & LazyVGrid — inherits macOS Sequoia Silk (0.52s + 2px blur) by default; optional motion: 'silk' | 'snappy' | 'none'"],
                     ["ui.scroll({ axis, maxHeight })", "Native horizontal or vertical ScrollView"],
                     ["ui.text(value, { size: 'hero' })", "SF Pro, tabular SF Mono, or StandBy rolling hero digits"],
                     ["ui.ring(0..1, { size, label })", "Circular OLED countdown/progress ring with centered metric"],

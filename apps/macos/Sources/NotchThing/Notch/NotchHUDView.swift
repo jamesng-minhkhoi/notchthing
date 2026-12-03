@@ -137,14 +137,14 @@ struct NotchHUDView: View {
         let strokeColor: Color = windowState.isDraggingOver ? expandedRimColor : (expanded ? (aura != .clear ? aura : expandedRimColor) : collapsedRimColor)
         let shadowColor: Color = expanded ? (hudGlowStyle == "halo" ? aura.opacity(0.75) : .black.opacity(0.55)) : (pill ? .black.opacity(0.35) : .clear)
 
-        return ZStack {
+        return ZStack(alignment: .top) {
             if expanded {
-                expandedContent.transition(subviewTransition)
+                expandedContent.transition(MagnetiteMotion.silkContentTransition)
             } else {
-                collapsedContent(isPill: pill).transition(subviewTransition)
+                collapsedContent(isPill: pill).transition(MagnetiteMotion.silkContentTransition)
             }
         }
-        .frame(width: metrics.targetWidth, height: metrics.targetHeight)
+        .frame(width: metrics.targetWidth, height: metrics.targetHeight, alignment: .top)
         .background {
             ZStack {
                 if expanded {
@@ -180,9 +180,12 @@ struct NotchHUDView: View {
         .onHover(perform: onHoverChanged)
         .onExitCommand(perform: onCollapse)
         .animation(expanded ? MagnetiteMotion.expand : MagnetiteMotion.collapse, value: expanded)
-        .animation(MagnetiteMotion.morph, value: useNotchStyle)
-        .animation(MagnetiteMotion.morph, value: overview)
-        .animation(MagnetiteMotion.morph, value: pillTopOffset)
+        .animation(MagnetiteMotion.sequoiaSilk, value: useNotchStyle)
+        .animation(MagnetiteMotion.sequoiaSilk, value: overview)
+        .animation(MagnetiteMotion.sequoiaSilk, value: pillTopOffset)
+        .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.activeTabId)
+        .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.host.renderRevision)
+        .animation(MagnetiteMotion.sequoiaSilk, value: playback.activeSubView)
         .animation(MagnetiteMotion.morph, value: cornerRadius)
     }
 

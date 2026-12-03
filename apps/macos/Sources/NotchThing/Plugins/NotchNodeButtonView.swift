@@ -122,8 +122,8 @@ struct NotchNodeButtonView: View {
                 .background(Circle().fill(bgColor))
         }
         .frame(width: 24, height: 24)
-        .animation(.spring(duration: 0.34, bounce: 0.16), value: icon)
-        .animation(.spring(duration: 0.34, bounce: 0.16), value: color)
+        .animation(MagnetiteMotion.sequoiaSilk, value: icon)
+        .animation(MagnetiteMotion.sequoiaSilk, value: color)
         .onChange(of: isSpinning) { _, spinning in
             if spinning {
                 spinAngle = 0
@@ -175,7 +175,7 @@ struct NotchNodeButtonView: View {
         .padding(.vertical, 5)
         .background(bgColor, in: Capsule())
         .foregroundStyle(fgColor)
-        .animation(.spring(duration: 0.38, bounce: 0.14), value: label)
-        .animation(.spring(duration: 0.38, bounce: 0.14), value: color)
+        .animation(MagnetiteMotion.sequoiaSilk, value: label)
+        .animation(MagnetiteMotion.sequoiaSilk, value: color)
     }
 }

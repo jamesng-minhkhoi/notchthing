@@ -170,8 +170,8 @@ public enum CollapsedSlotMode: String, Codable, CaseIterable, Sendable {
 }
 
 public indirect enum NotchNode: Codable, Equatable, Sendable {
-    case hstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode])
-    case vstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode])
+    case hstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode], motion: String? = nil)
+    case vstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode], motion: String? = nil)
     case grid(columns: Int, spacing: Double?, children: [NotchNode])
     case scroll(axis: String?, maxHeight: Double?, children: [NotchNode])
     case spacer(minLength: Double?)

@@ -12,7 +12,7 @@ public struct FileTileItem: Codable, Equatable, Sendable {
 
 extension NotchNode {
     private enum CodingKeys: String, CodingKey {
-        case type, spacing, align, padding, children, minLength, columns, axis, maxHeight
+        case type, spacing, align, padding, children, minLength, columns, axis, maxHeight, motion
         case value, size, weight, color, mono, lines, min, max, placeholder, submitActionId
         case sfSymbol, src, radius, label, pulse, interactive, actionId, ticks
         case active, disabled, a11yLabel, a11yHint, icon, style, payload, accepts
@@ -32,14 +32,16 @@ extension NotchNode {
                 spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
                 align: try c.decodeIfPresent(String.self, forKey: .align),
                 padding: try c.decodeIfPresent(Double.self, forKey: .padding),
-                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
+                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? [],
+                motion: try c.decodeIfPresent(String.self, forKey: .motion)
             )
         case "vstack":
             self = .vstack(
                 spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
                 align: try c.decodeIfPresent(String.self, forKey: .align),
                 padding: try c.decodeIfPresent(Double.self, forKey: .padding),
-                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? []
+                children: try c.decodeIfPresent([NotchNode].self, forKey: .children) ?? [],
+                motion: try c.decodeIfPresent(String.self, forKey: .motion)
             )
         case "grid":
             self = .grid(
@@ -227,18 +229,20 @@ extension NotchNode {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case let .hstack(spacing, align, padding, children):
+        case let .hstack(spacing, align, padding, children, motion):
             try c.encode("hstack", forKey: .type)
             try c.encodeIfPresent(spacing, forKey: .spacing)
             try c.encodeIfPresent(align, forKey: .align)
             try c.encodeIfPresent(padding, forKey: .padding)
             try c.encode(children, forKey: .children)
-        case let .vstack(spacing, align, padding, children):
+            try c.encodeIfPresent(motion, forKey: .motion)
+        case let .vstack(spacing, align, padding, children, motion):
             try c.encode("vstack", forKey: .type)
             try c.encodeIfPresent(spacing, forKey: .spacing)
             try c.encodeIfPresent(align, forKey: .align)
             try c.encodeIfPresent(padding, forKey: .padding)
             try c.encode(children, forKey: .children)
+            try c.encodeIfPresent(motion, forKey: .motion)
         case let .grid(columns, spacing, children):
             try c.encode("grid", forKey: .type)
             try c.encode(columns, forKey: .columns)

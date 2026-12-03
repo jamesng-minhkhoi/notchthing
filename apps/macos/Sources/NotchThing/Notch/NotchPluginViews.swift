@@ -373,6 +373,9 @@ struct NotchActivePluginStage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
+            .transition(MagnetiteMotion.silkContentTransition)
+            .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.host.renderRevision)
+            .animation(MagnetiteMotion.sequoiaSilk, value: targetId)
         } else if targetId.isEmpty {
             VStack(spacing: 8) {
                 Text("No plugins enabled yet")
