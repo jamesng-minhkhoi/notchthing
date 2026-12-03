@@ -82,7 +82,7 @@ function formatMMSS(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function NotchLanding() {
+export function NotchLanding({ latestVersion = LATEST_VERSION }: { latestVersion?: string } = {}) {
   const { currentTrack, isPlaying, togglePlay, selectTrack } = useNotch();
   const prefersReducedMotion = useReducedMotion();
 
@@ -180,7 +180,7 @@ export function NotchLanding() {
           </div>
 
           <p className="mt-3 text-[11.5px] font-normal text-[#737373]">
-            v{LATEST_VERSION} · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
+            v{latestVersion} · Signed &amp; Apple-Notarized · macOS 14.2+ · Free &amp; Open Source
           </p>
         </section>
 
@@ -583,7 +583,7 @@ export function NotchLanding() {
           className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-6 text-[13.5px] font-medium"
         >
           <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
-          <span>Download NotchThing v{LATEST_VERSION}</span>
+          <span>Download NotchThing v{latestVersion}</span>
         </Link>
         <p className="mt-3 text-[11.5px] font-normal text-[#a3a3a3]">
           macOS 14.2+ (Sonoma or newer) · Apple Silicon

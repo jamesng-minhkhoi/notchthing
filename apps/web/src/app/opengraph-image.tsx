@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
+import { getLatestRelease } from "@/lib/release";
 
+export const revalidate = 300;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const { version } = await getLatestRelease();
   return new ImageResponse(
     (
       <div
@@ -98,7 +101,7 @@ export default function OpenGraphImage() {
             fontWeight: 600,
           }}
         >
-          v2.4.0 · macOS 14.2+ Apple Silicon
+          v{version} · macOS 14.2+ Apple Silicon
         </div>
       </div>
     ),

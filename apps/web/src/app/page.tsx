@@ -1,5 +1,9 @@
 import { NotchLanding } from "@/components/NotchLanding";
+import { getLatestRelease } from "@/lib/release";
 
-export default function HomePage() {
-  return <NotchLanding />;
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const { version } = await getLatestRelease();
+  return <NotchLanding latestVersion={version} />;
 }

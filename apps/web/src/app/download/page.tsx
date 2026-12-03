@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Download, ExternalLink, FolderDown, ShieldCheck } from "lucide-react";
-import { DMG_DIRECT_URL, GITHUB_ISSUES_URL, LATEST_RELEASE_URL, LATEST_VERSION } from "@/lib/constants";
+import { GITHUB_ISSUES_URL, GITHUB_RELEASES_URL } from "@/lib/constants";
+import { getLatestRelease } from "@/lib/release";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Download",
@@ -10,7 +13,9 @@ export const metadata: Metadata = {
     "Download NotchThing Beta for macOS 14.2+ (Apple Silicon). Includes a quick 2-step install guide.",
 };
 
-export default function DownloadPage() {
+export default async function DownloadPage() {
+  const release = await getLatestRelease();
+
   return (
     <div className="mx-auto max-w-[740px] px-6 py-16 sm:py-24">
       <Link
@@ -35,7 +40,7 @@ export default function DownloadPage() {
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/12 px-3 py-1 text-[11.5px] font-semibold text-[#1c8a38]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-          v{LATEST_VERSION} · Signed &amp; Apple-Notarized · Free &amp; Open Source
+          v{release.version} · Signed &amp; Apple-Notarized · Free &amp; Open Source
         </span>
 
         <h1 className="mt-4 text-[26px] leading-[1.15] font-medium tracking-[-0.028em] text-[#111114] sm:text-[32px]">
@@ -48,7 +53,7 @@ export default function DownloadPage() {
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           <a
-            href={DMG_DIRECT_URL}
+            href={release.dmgUrl}
             className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -56,7 +61,7 @@ export default function DownloadPage() {
           </a>
 
           <a
-            href={LATEST_RELEASE_URL}
+            href={GITHUB_RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="tactile-ghost inline-flex h-10 items-center gap-1.5 rounded-full px-4.5 text-[13px] font-medium"
@@ -114,7 +119,15 @@ export default function DownloadPage() {
       </div>
 
       <p className="mt-8 text-center text-[13px] text-[#8e8e93]">
-        Spot a bug or have a feature idea?{" "}
+        <a
+          href={release.releaseUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-[#111114] underline decoration-black/20 underline-offset-4 hover:decoration-black/50"
+        >
+          View v{release.version} release notes
+        </a>{" "}
+        · Spot a bug or have a feature idea?{" "}
         <a
           href={GITHUB_ISSUES_URL}
           target="_blank"
