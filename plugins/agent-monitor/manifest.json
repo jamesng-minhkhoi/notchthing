@@ -9,7 +9,7 @@
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",
   "description": "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi with monochrome brand marks, live status & account usage.",
   "entry": "plugin.js",
-  "permissions": ["mcp", "notifications", "processes"],
+  "permissions": ["mcp", "notifications", "processes", "clipboard"],
   "processMatch": ["antigravity", "agy", "claude", "codex", "cursor", "opencode", "pi", "aider"],
   "dropTypes": [],
   "preferences": [

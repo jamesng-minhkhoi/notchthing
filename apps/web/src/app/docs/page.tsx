@@ -262,7 +262,7 @@ export default function DocsPage() {
                     ["ui.pager(count, activeIndex, { dotColors, actionId })", "Color-coded capsule page indicator with tap-to-jump"],
                     ["ui.fileTiles(files, { removeActionId, clearActionId })", "Native macOS drag-out file thumbnail shelf (NSItemProvider)"],
                     ["ui.mosaic(items, { columns, compact }) / ui.deck(items, idx)", "Visual-first 2×2 Mosaic & Stacked Deck with thumbnails, swatches, and drag-out"],
-                    ["ui.hoverRow({ content, trailing, actions, spacing })", "visionOS Fluid Float row with soft glass hover pill and 3px blur-dissolve hover actions"],
+                    ["ui.hoverRow({ content, trailing, actions, tapActionId })", "visionOS Fluid Float row with soft glass hover pill, 3px blur-dissolve hover actions, and optional row tap"],
                     ["onKeyDown(key, ctx)", "HUD keyboard handler ('space', 'enter', 'arrowLeft', 'arrowRight', 'delete')"],
                     ["ctx.clipboard.pasteToActiveApp(text)", "Write pasteboard and synthesize ⌘V when Accessibility is granted (requires 'clipboard')"],
                     ["ctx.files.{ open, quickLook, share }", "Native macOS Quick Look (QLPreviewPanel) & AirDrop/Share (requires 'files')"],

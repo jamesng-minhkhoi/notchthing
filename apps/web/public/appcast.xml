@@ -6,6 +6,29 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.4.3</title>
+      <sparkle:version>2.4.3</sparkle:version>
+      <sparkle:shortVersionString>2.4.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 03 Dec 2026 14:26:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.4.3 — Redesigned Settings, 43% Lower YouTube RAM &amp; 26-Week Heatmaps</h3>
+        <ul>
+          <li>Redesigned macOS Settings with an Obsidian Sequoia shell, pinned live Appearance preview, native floating notch-slot popovers, consistent Plugins terminology, and a dedicated Updates tab with inline appcast checking and 1-click Sparkle 2 install.</li>
+          <li>Optimized Music Stash YouTube playback memory by 43% (-205 MB active RAM) with non-persistent WebKit storage, content rule blocking, DOM cleanup, smart quality capping, and automatic idle WebView teardown.</li>
+          <li>Upgraded Agent Monitor with real 26-week activity heatmaps across Claude Code, Codex, Cursor, and Antigravity, animated progress bars, and hover-revealed Activity drill-in.</li>
+          <li>Polished Habit Tracker with centered dot pagination, hover-revealed + button, click-to-dive detail view, and inline habit renaming.</li>
+          <li>Fixed ultrawide screenshot clipping in Pocket Mosaic and Deck tiles.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.3/NotchThing-2.4.3-arm64.zip"
+        sparkle:edSignature="r8sHpApsg4LI9bT8RNtlIolDiyEpKwgY7bMGAiJhOeOfp6XxcwXZfdM8LkVhLYA4r/FSXYG/S5psbO9QqCiiBw=="
+        length="3296373"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.2</title>
       <sparkle:version>2.4.2</sparkle:version>
       <sparkle:shortVersionString>2.4.2</sparkle:shortVersionString>

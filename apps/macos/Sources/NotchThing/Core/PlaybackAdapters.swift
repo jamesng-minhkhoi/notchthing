@@ -10,15 +10,24 @@ final class WebPlaybackDelegate: NSObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
         let currentURL = webView.url?.absoluteString ?? "nil"
         TraceLog.write("WKWebView", "didFinish url=\(currentURL)")
+        let isVideoVisible = engine?.activeSubView == .video
+        let targetQuality = isVideoVisible ? "medium" : "small"
         let probeJS = """
         (function(){
           if(location.hostname.includes('youtube.com') && location.pathname === '/watch'){
             var st=document.getElementById('np-yt-style')||document.createElement('style');
             st.id='np-yt-style';
-            st.textContent='#masthead-container,#secondary,#below,#comments{display:none!important;}'
+            st.textContent='#masthead-container,#secondary,#below,#comments,ytd-miniplayer,ytd-live-chat-frame{display:none!important;}'
               +'#movie_player{position:fixed!important;inset:0!important;'
               +'width:100vw!important;height:100vh!important;z-index:9999!important;}';
             document.head&&document.head.appendChild(st);
+            ['#secondary','#below','#comments','#masthead-container','ytd-miniplayer','ytd-live-chat-frame','ytd-merch-shelf-renderer'].forEach(function(sel){
+              var el=document.querySelector(sel); if(el&&el.parentNode) el.parentNode.removeChild(el);
+            });
+            var mp=document.getElementById('movie_player');
+            if(mp && typeof mp.setPlaybackQualityRange==='function'){
+              try{ mp.setPlaybackQualityRange('\(targetQuality)','\(targetQuality)'); }catch(e){}
+            }
           }
           var v=document.querySelector('video');
           var errEl=document.querySelector('.ytp-error-content-wrap-reason,.ytp-error-content-wrap');
@@ -99,10 +108,11 @@ extension PlaybackEngine {
         markPlaying()
     }
 
-    func playYouTubeEmbed(_ track: TrackRecord) {
+    func playYouTubeEmbed(_ track: TrackRecord, startAt: Double = 0) {
+        let startSuffix = startAt >= 2 ? "&t=\(Int(startAt))s" : ""
         guard let url = URL(string: track.urlString),
               let videoID = DropParser.youtubeVideoID(from: url),
-              let watchURL = URL(string: "https://www.youtube.com/watch?v=\(videoID)") else {
+              let watchURL = URL(string: "https://www.youtube.com/watch?v=\(videoID)\(startSuffix)") else {
             markError("Invalid YouTube ID")
             return
         }
@@ -110,6 +120,47 @@ extension PlaybackEngine {
         TraceLog.write("YouTube", "loading watchURL=\(watchURL.absoluteString)")
         embedView.load(URLRequest(url: watchURL))
         markPlaying()
+    }
+
+    func applyYouTubeQualityCap(forVideoVisible: Bool) {
+        guard currentTrack?.source == .youtube, let webView else { return }
+        let q = forVideoVisible ? "medium" : "small"
+        let js = """
+        (function(){
+          var mp=document.getElementById('movie_player');
+          if(mp && typeof mp.setPlaybackQualityRange==='function'){
+            try{ mp.setPlaybackQualityRange('\(q)','\(q)'); }catch(e){}
+          }
+        })();
+        """
+        webView.evaluateJavaScript(js)
+    }
+
+    func installMemorySavingContentRules(on controller: WKUserContentController) {
+        // WebKit WKContentRuleList does not support regex disjunctions (`|`); use separate rules.
+        let rulesJSON = """
+        [
+          {"trigger":{"url-filter":"^https?://i\\\\.ytimg\\\\.com/"},"action":{"type":"block"}},
+          {"trigger":{"url-filter":"^https?://yt3\\\\.ggpht\\\\.com/"},"action":{"type":"block"}},
+          {"trigger":{"url-filter":"^https?://fonts\\\\.gstatic\\\\.com/"},"action":{"type":"block"}},
+          {"trigger":{"url-filter":"^https?://[^/]*doubleclick\\\\.net/"},"action":{"type":"block"}},
+          {"trigger":{"url-filter":"^https?://[^/]*googlesyndication\\\\.com/"},"action":{"type":"block"}},
+          {"trigger":{"url-filter":"^https?://[^/]*google-analytics\\\\.com/"},"action":{"type":"block"}}
+        ]
+        """
+        WKContentRuleListStore.default()?.compileContentRuleList(
+            forIdentifier: "nt-yt-memory-saver-v2",
+            encodedContentRuleList: rulesJSON
+        ) { list, error in
+            if let error {
+                TraceLog.write("WKWebView", "contentRuleList error=\(error.localizedDescription)")
+                return
+            }
+            guard let list else { return }
+            MainActor.assumeIsolated {
+                controller.add(list)
+            }
+        }
     }
 
     func playSoundCloudEmbed(_ track: TrackRecord) {

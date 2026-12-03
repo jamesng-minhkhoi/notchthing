@@ -8,6 +8,11 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
     public let plan: String
     public let percentUsed: Int?
     public let detail: String
+    public let sessionsToday: Int
+    public let streakDays: Int
+    public let sessionsLast30d: Int
+    public let dailyCounts: [Int]
+    public let dailyLabels: [String]
 
     public nonisolated init(
         id: String,
@@ -16,7 +21,12 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
         email: String,
         plan: String,
         percentUsed: Int? = nil,
-        detail: String
+        detail: String,
+        sessionsToday: Int = 0,
+        streakDays: Int = 0,
+        sessionsLast30d: Int = 0,
+        dailyCounts: [Int] = [],
+        dailyLabels: [String] = []
     ) {
         self.id = id
         self.agent = agent
@@ -25,6 +35,11 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
         self.plan = plan
         self.percentUsed = percentUsed
         self.detail = detail
+        self.sessionsToday = sessionsToday
+        self.streakDays = streakDays
+        self.sessionsLast30d = sessionsLast30d
+        self.dailyCounts = dailyCounts
+        self.dailyLabels = dailyLabels
     }
 }
 
@@ -33,8 +48,10 @@ public protocol AccountUsageProvider: Sendable {
     nonisolated func scanLocalAccounts() async -> [LocalAccountUsageInfo]
 }
 
-/// Safe, read-only local CLI config & session activity scanner (zero browser cookie scraping, zero network calls).
+/// Safe, read-only local CLI config & 26-week daily session history scanner (zero browser cookie scraping, zero network calls).
 public struct LocalCLIUsageScanner: AccountUsageProvider {
+    private nonisolated static let heatmapDays = 182 // 26 weeks
+
     public nonisolated init() {}
 
     public nonisolated func scanLocalAccounts() async -> [LocalAccountUsageInfo] {
@@ -62,16 +79,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         let email = (oauth?["emailAddress"] as? String) ?? "Local CLI"
         let rawPlan = (oauth?["subscriptionType"] as? String) ?? (oauth?["billingType"] as? String)
         let plan = formatPlanName(rawPlan, fallback: "Claude Code")
-        let sessions = recentSessionCount(in: projectsDir, ext: "jsonl", maxFiles: 32, includeHidden: false)
-        return LocalAccountUsageInfo(
-            id: "claude",
-            agent: "Claude Code",
-            brand: "claude",
-            email: email,
-            plan: plan,
-            percentUsed: nil,
-            detail: formatSessionDetail(sessions, idleLabel: "Idle today")
-        )
+        let history = scanDailyHistory(in: projectsDir, ext: "jsonl", includeHidden: false)
+        return makeInfo(id: "claude", agent: "Claude Code", brand: "claude", email: email, plan: plan, idleLabel: "Idle today", history: history)
     }
 
     private nonisolated static func scanCodex(home: URL) -> LocalAccountUsageInfo? {
@@ -87,16 +96,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
            let jwtEmail = extractEmailFromJWT(idToken) {
             email = jwtEmail
         }
-        let sessions = recentSessionCount(in: sessionsDir, ext: "jsonl", maxFiles: 32, includeHidden: false)
-        return LocalAccountUsageInfo(
-            id: "codex",
-            agent: "Codex",
-            brand: "codex",
-            email: email,
-            plan: "CLI",
-            percentUsed: nil,
-            detail: formatSessionDetail(sessions, idleLabel: "Idle today")
-        )
+        let history = scanDailyHistory(in: sessionsDir, ext: "jsonl", includeHidden: false)
+        return makeInfo(id: "codex", agent: "Codex", brand: "codex", email: email, plan: "CLI", idleLabel: "Idle today", history: history)
     }
 
     private nonisolated static func scanAntigravity(home: URL) -> LocalAccountUsageInfo? {
@@ -110,22 +111,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
 
         let activeEmail = (dict?["active"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let email = (activeEmail?.isEmpty == false) ? (activeEmail ?? "Google Account") : "Google Account"
-        let sessions = recentSessionCount(
-            in: brainDir,
-            ext: "jsonl",
-            filenameFilter: "transcript.jsonl",
-            maxFiles: 32,
-            includeHidden: true
-        )
-        return LocalAccountUsageInfo(
-            id: "antigravity",
-            agent: "Antigravity",
-            brand: "antigravity",
-            email: email,
-            plan: "Local",
-            percentUsed: nil,
-            detail: formatSessionDetail(sessions, idleLabel: "Ready")
-        )
+        let history = scanDailyHistory(in: brainDir, ext: "jsonl", filenameFilter: "transcript.jsonl", includeHidden: true)
+        return makeInfo(id: "antigravity", agent: "Antigravity", brand: "antigravity", email: email, plan: "Local", idleLabel: "Ready", history: history)
     }
 
     private nonisolated static func scanCursor(home: URL) -> LocalAccountUsageInfo? {
@@ -136,7 +123,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         guard hasDir else { return nil }
 
         let projectsDir = dotDir.appendingPathComponent("projects")
-        let sessions = recentSessionCount(in: projectsDir, ext: "jsonl", maxFiles: 24, includeHidden: false)
+        let history = scanDailyHistory(in: projectsDir, ext: "jsonl", includeHidden: false)
         let dbURL = appSupportDir.appendingPathComponent("User/globalStorage/state.vscdb")
         let cutoff = Calendar.current.startOfDay(for: Date())
         let dbActiveToday: Bool = {
@@ -144,18 +131,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
                   let mod = vals.contentModificationDate else { return false }
             return mod >= cutoff
         }()
-        let detail = sessions > 0
-            ? formatSessionDetail(sessions, idleLabel: "Ready")
-            : (dbActiveToday ? "Active today" : "Ready")
-        return LocalAccountUsageInfo(
-            id: "cursor",
-            agent: "Cursor",
-            brand: "cursor",
-            email: "Local IDE",
-            plan: "IDE",
-            percentUsed: nil,
-            detail: detail
-        )
+        let idleLabel = dbActiveToday ? "Active today" : "Ready"
+        return makeInfo(id: "cursor", agent: "Cursor", brand: "cursor", email: "Local IDE", plan: "IDE", idleLabel: idleLabel, history: history)
     }
 
     private nonisolated static func scanOpenCode(home: URL) -> LocalAccountUsageInfo? {
@@ -163,16 +140,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         guard FileManager.default.fileExists(atPath: dir.path) else { return nil }
         let auth = readJSONDict(at: dir.appendingPathComponent("auth.json"))
         let email = (auth?["email"] as? String) ?? "Local CLI"
-        let sessions = recentSessionCount(in: dir, ext: "json", maxFiles: 24, includeHidden: false)
-        return LocalAccountUsageInfo(
-            id: "opencode",
-            agent: "OpenCode",
-            brand: "opencode",
-            email: email,
-            plan: "CLI",
-            percentUsed: nil,
-            detail: formatSessionDetail(sessions, idleLabel: "Ready")
-        )
+        let history = scanDailyHistory(in: dir, ext: "json", includeHidden: false)
+        return makeInfo(id: "opencode", agent: "OpenCode", brand: "opencode", email: email, plan: "CLI", idleLabel: "Ready", history: history)
     }
 
     private nonisolated static func scanPi(home: URL) -> LocalAccountUsageInfo? {
@@ -180,15 +149,40 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         guard FileManager.default.fileExists(atPath: dir.path) else { return nil }
         let auth = readJSONDict(at: dir.appendingPathComponent("agent/auth.json"))
         let email = (auth?["email"] as? String) ?? "Local CLI"
-        let sessions = recentSessionCount(in: dir, ext: "jsonl", maxFiles: 24, includeHidden: false)
-        return LocalAccountUsageInfo(
-            id: "pi",
-            agent: "Pi",
-            brand: "pi",
+        let history = scanDailyHistory(in: dir, ext: "jsonl", includeHidden: false)
+        return makeInfo(id: "pi", agent: "Pi", brand: "pi", email: email, plan: "CLI", idleLabel: "Ready", history: history)
+    }
+
+    private struct DailyHistory {
+        let today: Int
+        let streak: Int
+        let last30d: Int
+        let counts: [Int]
+        let labels: [String]
+    }
+
+    private nonisolated static func makeInfo(
+        id: String,
+        agent: String,
+        brand: String,
+        email: String,
+        plan: String,
+        idleLabel: String,
+        history: DailyHistory
+    ) -> LocalAccountUsageInfo {
+        LocalAccountUsageInfo(
+            id: id,
+            agent: agent,
+            brand: brand,
             email: email,
-            plan: "CLI",
+            plan: plan,
             percentUsed: nil,
-            detail: formatSessionDetail(sessions, idleLabel: "Ready")
+            detail: formatSessionDetail(history.today, idleLabel: idleLabel),
+            sessionsToday: history.today,
+            streakDays: history.streak,
+            sessionsLast30d: history.last30d,
+            dailyCounts: history.counts,
+            dailyLabels: history.labels
         )
     }
 
@@ -229,42 +223,70 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         return json["email"] as? String
     }
 
-    private nonisolated static func recentSessionCount(
+    private nonisolated static func scanDailyHistory(
         in dir: URL,
         ext: String,
         filenameFilter: String? = nil,
-        maxFiles: Int,
         includeHidden: Bool
-    ) -> Int {
+    ) -> DailyHistory {
+        let cal = Calendar.current
+        let todayStart = cal.startOfDay(for: Date())
+        let totalDays = heatmapDays
+        let windowStart = cal.date(byAdding: .day, value: -(totalDays - 1), to: todayStart) ?? todayStart
+        var counts = Array(repeating: 0, count: totalDays)
+
         let opts: FileManager.DirectoryEnumerationOptions = includeHidden ? [] : [.skipsHiddenFiles]
-        guard let enumerator = FileManager.default.enumerator(
+        if let enumerator = FileManager.default.enumerator(
             at: dir,
             includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
             options: opts
-        ) else { return 0 }
-
-        let cutoff = Calendar.current.startOfDay(for: Date())
-        var count = 0
-        var visited = 0
-        for case let fileURL as URL in enumerator {
-            visited += 1
-            if visited > 2000 { break }
-            guard let vals = try? fileURL.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey]) else { continue }
-            if vals.isDirectory == true {
-                if let mod = vals.contentModificationDate, mod < cutoff {
-                    enumerator.skipDescendants()
+        ) {
+            var visited = 0
+            for case let fileURL as URL in enumerator {
+                visited += 1
+                if visited > 2500 { break }
+                guard let vals = try? fileURL.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey]) else { continue }
+                if vals.isDirectory == true {
+                    if let mod = vals.contentModificationDate, mod < windowStart {
+                        enumerator.skipDescendants()
+                    }
+                    continue
                 }
-                continue
+                if let filenameFilter {
+                    guard fileURL.lastPathComponent == filenameFilter else { continue }
+                } else {
+                    guard fileURL.pathExtension == ext else { continue }
+                }
+                guard let mod = vals.contentModificationDate, mod >= windowStart else { continue }
+                let dayStart = cal.startOfDay(for: mod)
+                let offset = cal.dateComponents([.day], from: windowStart, to: dayStart).day ?? -1
+                if offset >= 0 && offset < totalDays {
+                    counts[offset] += 1
+                }
             }
-            if let filenameFilter {
-                guard fileURL.lastPathComponent == filenameFilter else { continue }
-            } else {
-                guard fileURL.pathExtension == ext else { continue }
-            }
-            guard let mod = vals.contentModificationDate, mod >= cutoff else { continue }
-            count += 1
-            if count >= maxFiles { break }
         }
-        return count
+
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "EEE MMM d"
+        var labels: [String] = []
+        labels.reserveCapacity(totalDays)
+        for idx in 0..<totalDays {
+            let day = cal.date(byAdding: .day, value: idx, to: windowStart) ?? todayStart
+            let c = counts[idx]
+            let noun = c == 1 ? "session" : "sessions"
+            labels.append("\(fmt.string(from: day)) · \(c) \(noun)")
+        }
+
+        let today = counts.last ?? 0
+        let last30d = counts.suffix(30).reduce(0, +)
+        var streak = 0
+        var cursor = totalDays - 1
+        if cursor >= 0 && counts[cursor] == 0 { cursor -= 1 }
+        while cursor >= 0 && counts[cursor] > 0 {
+            streak += 1
+            cursor -= 1
+        }
+        return DailyHistory(today: today, streak: streak, last30d: last30d, counts: counts, labels: labels)
     }
 }

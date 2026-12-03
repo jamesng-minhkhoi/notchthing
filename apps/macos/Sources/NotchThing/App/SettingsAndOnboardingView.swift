@@ -3,40 +3,55 @@ import SwiftUI
 
 private enum SettingsCategory: String, CaseIterable, Identifiable {
     case appearance = "Appearance"
-    case plugins = "Notch Apps"
+    case plugins = "Plugins"
     case behavior = "Behavior"
     case display = "Displays"
     case localMCP = "Advanced"
+    case updates = "Updates"
 
     var id: String { rawValue }
 
+    var subtitle: String {
+        switch self {
+        case .appearance: return "Style, material, and sizing"
+        case .plugins: return "Choose which plugins appear in your notch"
+        case .behavior: return "Interaction, shortcuts, and startup"
+        case .display: return "Monitor placement and privacy"
+        case .localMCP: return "Local MCP server and plugin development"
+        case .updates: return "Signed and notarized releases"
+        }
+    }
+
     var keywords: String {
         switch self {
-        case .appearance: return "interface appearance notch pill style width height radius material oled glass outline equalizer idle"
-        case .plugins: return "plugins registry store extensions permissions shortcuts apps"
-        case .localMCP: return "mcp local api claude codex cursor bearer token port developer"
-        case .behavior: return "behavior hover delay collapse swipe launch login spotlight mirror updates keyboard accessibility"
-        case .display: return "display monitor cursor alignment fullscreen screen sharing"
+        case .appearance: return "interface appearance notch pill style width height radius material oled glass border glow equalizer idle"
+        case .plugins: return "plugins registry store extensions permissions shortcuts slots music habit pocket notes"
+        case .behavior: return "behavior hover delay collapse swipe launch login quick search spotlight mirror keyboard accessibility"
+        case .display: return "display monitor cursor alignment fullscreen screen sharing privacy"
+        case .localMCP: return "mcp local api claude codex cursor bearer token port developer hot reload"
+        case .updates: return "update updates version sparkle release changelog download install"
         }
     }
 
     var icon: String {
         switch self {
         case .appearance: return "uiwindow.split.2x1"
-        case .plugins: return "puzzlepiece.extension.fill"
-        case .localMCP: return "sparkles"
+        case .plugins: return "square.grid.2x2"
         case .behavior: return "bolt.fill"
         case .display: return "display"
+        case .localMCP: return "terminal"
+        case .updates: return "arrow.triangle.2.circlepath"
         }
     }
 
-    var gradientColors: [Color] {
+    var tint: Color {
         switch self {
-        case .appearance: return [Color(red: 64 / 255, green: 68 / 255, blue: 86 / 255), Color(red: 34 / 255, green: 36 / 255, blue: 48 / 255)]
-        case .plugins: return [Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255), Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255)]
-        case .localMCP: return [Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255), Color(red: 147 / 255, green: 51 / 255, blue: 234 / 255)]
-        case .behavior: return [Color(red: 251 / 255, green: 146 / 255, blue: 60 / 255), Color(red: 234 / 255, green: 88 / 255, blue: 12 / 255)]
-        case .display: return [Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255), Color(red: 37 / 255, green: 99 / 255, blue: 235 / 255)]
+        case .appearance: return .white
+        case .plugins: return Color(red: 165 / 255, green: 180 / 255, blue: 252 / 255)
+        case .behavior: return Color(red: 253 / 255, green: 186 / 255, blue: 116 / 255)
+        case .display: return Color(red: 125 / 255, green: 211 / 255, blue: 252 / 255)
+        case .localMCP: return Color(red: 233 / 255, green: 181 / 255, blue: 255 / 255)
+        case .updates: return Color(red: 124 / 255, green: 192 / 255, blue: 1.0)
         }
     }
 }
@@ -46,42 +61,20 @@ struct SettingsAndLicenseView: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let updateManager: UpdateManager
 
-    @AppStorage("nmp.telemetryOptIn") private var telemetryOptIn = false
-    @AppStorage("nmp.mirrorExternal") private var mirrorExternal = true
-    @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
-    @AppStorage("nmp.hoverToExpand") private var hoverToExpand = true
-    @AppStorage("nmp.closeSpotlightOnOutsideClick") private var closeSpotlightOnOutsideClick = true
-    @AppStorage(NotchSettingsKey.hoverDelayMs) private var hoverDelayMs = NotchSettingsDefaults.hoverDelayMs
-    @AppStorage(NotchSettingsKey.collapseDelayMs) private var collapseDelayMs = NotchSettingsDefaults.collapseDelayMs
-    @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
-    @AppStorage(NotchSettingsKey.displayPlacement) private var displayPlacement = NotchSettingsDefaults.displayPlacement
-    @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
-    @AppStorage(NotchSettingsKey.hideInFullScreen) private var hideInFullScreen = NotchSettingsDefaults.hideInFullScreen
-    @AppStorage(NotchSettingsKey.hideInScreenShare) private var hideInScreenShare = NotchSettingsDefaults.hideInScreenShare
-
     @State private var selectedCategory: SettingsCategory = .appearance
     @State private var hoveredCategory: SettingsCategory?
-    @State private var history: [SettingsCategory] = [.appearance]
-    @State private var historyIndex = 0
+    @State private var footerHovered = false
     @State private var searchText = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
     @Namespace private var sidebarNS
 
-    private var paneTransition: AnyTransition {
-        guard !MagnetiteMotion.reduceMotion else { return .opacity }
-        return .modifier(active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.985), identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0))
-    }
-
-    private var titleSwapTransition: AnyTransition {
-        guard !MagnetiteMotion.reduceMotion else { return .opacity }
-        return .modifier(active: BlurDissolveModifier(opacity: 0, blur: 3, scale: 0.96), identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0))
-    }
-
     private var filteredCategories: [SettingsCategory] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !q.isEmpty else { return SettingsCategory.allCases }
-        return SettingsCategory.allCases.filter { $0.keywords.contains(q) }
+        return SettingsCategory.allCases.filter {
+            $0.keywords.contains(q) || $0.rawValue.lowercased().contains(q)
+        }
     }
 
     var body: some View {
@@ -89,8 +82,8 @@ struct SettingsAndLicenseView: View {
             sidebar
             detailPane
         }
-        .frame(width: 760, height: 600)
-        .background(Color(red: 13 / 255, green: 13 / 255, blue: 18 / 255))
+        .frame(width: 790, height: 620)
+        .background(SettingsPalette.windowBg)
         .ignoresSafeArea(.container, edges: .top)
         .preferredColorScheme(.dark)
         .focusEffectDisabled()
@@ -102,38 +95,28 @@ struct SettingsAndLicenseView: View {
             axTrusted = GlobalShortcutManager.isAccessibilityTrusted
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.selectPluginsTab"))) { _ in
-            navigate(to: .plugins)
+            select(.plugins)
         }
         .onChange(of: searchText) { _, _ in
             if let first = filteredCategories.first, !filteredCategories.contains(selectedCategory) {
-                navigate(to: first)
+                select(first)
             }
         }
     }
 
-    private func navigate(to category: SettingsCategory) {
+    private func select(_ category: SettingsCategory) {
         guard category != selectedCategory else { return }
-        if historyIndex < history.count - 1 {
-            history.removeSubrange((historyIndex + 1)...)
-        }
-        history.append(category)
-        historyIndex = history.count - 1
         withAnimation(MagnetiteMotion.subviewSlide) { selectedCategory = category }
     }
 
-    private func stepHistory(_ delta: Int) {
-        let next = historyIndex + delta
-        guard history.indices.contains(next) else { return }
-        historyIndex = next
-        withAnimation(MagnetiteMotion.subviewSlide) { selectedCategory = history[next] }
-    }
+    // MARK: - Sidebar
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(MagnetiteColor.textMuted)
                 TextField("Search Settings", text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12.5))
@@ -149,96 +132,98 @@ struct SettingsAndLicenseView: View {
                     .focusEffectDisabled()
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 9)
             .padding(.vertical, 6.5)
-            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.065)))
-
-            HStack(spacing: 10) {
-                Circle()
-                    .fill(LinearGradient(
-                        colors: [Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255), Color(red: 236 / 255, green: 72 / 255, blue: 153 / 255)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
-                    .overlay(
-                        Image(systemName: "waveform")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                    )
-                    .frame(width: 28, height: 28)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("NotchThing")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                    let activePlugins = pluginRuntime.host.manifests.count + (pluginRuntime.musicEnabled ? 1 : 0)
-                    Text("Running · \(activePlugins) plugins")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(MagnetiteColor.textSecondary)
-                }
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 0.75))
 
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(filteredCategories) { category in
                     sidebarItem(category)
                     if category == .display && searchText.isEmpty {
-                        Spacer().frame(height: 10)
+                        Rectangle()
+                            .fill(SettingsPalette.divider)
+                            .frame(height: 0.75)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 6)
                     }
                 }
             }
 
             Spacer()
+
+            sidebarFooter
         }
         .padding(.top, 44)
-        .padding(.horizontal, 10)
-        .padding(.bottom, 14)
-        .frame(width: 208)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
+        .frame(width: 214)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(red: 17 / 255, green: 17 / 255, blue: 23 / 255))
+        .background(SettingsPalette.sidebarBg)
         .overlay(alignment: .trailing) {
-            Rectangle().fill(Color.white.opacity(0.07)).frame(width: 0.75)
+            Rectangle().fill(SettingsPalette.divider).frame(width: 0.75)
         }
     }
 
     private func sidebarItem(_ category: SettingsCategory) -> some View {
         let isSelected = selectedCategory == category
         let isHovered = hoveredCategory == category
-        return Button { navigate(to: category) } label: {
+        let activePluginCount = pluginRuntime.host.manifests.count + (pluginRuntime.musicEnabled ? 1 : 0)
+
+        return Button { select(category) } label: {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(LinearGradient(colors: category.gradientColors, startPoint: .top, endPoint: .bottom))
+                    .fill(isSelected ? category.tint.opacity(0.2) : Color.white.opacity(0.06))
                     .overlay(
                         Image(systemName: category.icon)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(isSelected ? category.tint : MagnetiteColor.textSecondary)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                            .strokeBorder(isSelected ? category.tint.opacity(0.38) : Color.white.opacity(0.07), lineWidth: 0.75)
                     )
                     .frame(width: 22, height: 22)
+
                 Text(category.rawValue)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
                     .lineLimit(1)
+
                 Spacer()
+
+                if category == .plugins {
+                    Text("\(activePluginCount)")
+                        .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(MagnetiteColor.textMuted)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(Color.white.opacity(0.055), in: Capsule())
+                } else if category == .updates, let newVer = updateManager.availableVersion {
+                    Text(newVer)
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(SettingsPalette.activeBlue.opacity(0.22), in: Capsule())
+                        .overlay(Capsule().strokeBorder(SettingsPalette.activeBlue.opacity(0.38), lineWidth: 0.75))
+                }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 9)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.white.opacity(0.10))
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.white.opacity(0.095))
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
                         .matchedGeometryEffect(id: "settingsSidebarPill", in: sidebarNS)
                 } else if isHovered {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.white.opacity(0.045))
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.white.opacity(0.04))
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
         .focusEffectDisabled()
@@ -249,178 +234,82 @@ struct SettingsAndLicenseView: View {
         }
     }
 
+    private var sidebarFooter: some View {
+        let hasUpdate = updateManager.availableVersion != nil
+        return Button { select(.updates) } label: {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(hasUpdate ? SettingsPalette.activeBlue : MagnetiteColor.equalizerGreen)
+                    .shadow(color: (hasUpdate ? SettingsPalette.activeBlue : MagnetiteColor.equalizerGreen).opacity(0.7), radius: 4)
+                    .frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("NotchThing")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(MagnetiteColor.textPrimary)
+                    Text(hasUpdate
+                         ? "Update \(updateManager.availableVersion ?? "") available"
+                         : "\(updateManager.currentVersionLabel) · Up to date")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(hasUpdate ? Color(red: 124 / 255, green: 192 / 255, blue: 1.0) : MagnetiteColor.textMuted)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background(footerHovered ? Color.white.opacity(0.05) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(alignment: .top) { Rectangle().fill(SettingsPalette.divider).frame(height: 0.75) }
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.14)) { footerHovered = hovering }
+        }
+    }
+
+    // MARK: - Detail Pane
+
     private var detailPane: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                HStack(spacing: 0) {
-                    Button { stepHistory(-1) } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(historyIndex > 0 ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
-                            .frame(width: 28, height: 26)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(historyIndex == 0)
-                    .focusEffectDisabled()
-
-                    Rectangle().fill(Color.white.opacity(0.08)).frame(width: 0.75, height: 14)
-
-                    Button { stepHistory(1) } label: {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(historyIndex < history.count - 1 ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
-                            .frame(width: 28, height: 26)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(historyIndex >= history.count - 1)
-                    .focusEffectDisabled()
-                }
-                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.06)))
-                .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
-
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(selectedCategory.rawValue)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 15.5, weight: .semibold))
                     .foregroundStyle(MagnetiteColor.textPrimary)
-                    .id(selectedCategory)
-                    .transition(titleSwapTransition)
-
+                Text(selectedCategory.subtitle)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(MagnetiteColor.textMuted)
                 Spacer()
-
                 if selectedCategory == .appearance {
-                    SoftPillButton(title: "Reset") {
+                    SoftPillButton(title: "Reset to Defaults") {
                         NotchSettingsDefaults.resetAppearance()
                     }
                     .focusEffectDisabled()
-                    .transition(.opacity)
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 16)
-            .padding(.bottom, 12)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 0.5) }
+            .padding(.horizontal, 24)
+            .frame(height: 54)
+            .overlay(alignment: .bottom) { Rectangle().fill(SettingsPalette.divider).frame(height: 0.75) }
 
-            ScrollView(.vertical, showsIndicators: true) {
-                ZStack(alignment: .topLeading) {
-                    switch selectedCategory {
-                    case .appearance: SettingsAppearancePane().transition(paneTransition)
-                    case .plugins: SettingsPluginsPane(pluginRuntime: pluginRuntime).transition(paneTransition)
-                    case .localMCP: SettingsLocalMCPPane(pluginRuntime: pluginRuntime).transition(paneTransition)
-                    case .behavior: behaviorPane.transition(paneTransition)
-                    case .display: displayPane.transition(paneTransition)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(.horizontal, 22)
-                .padding(.top, 14)
-                .padding(.bottom, 22)
-            }
-            .clipped()
-        }
-    }
-
-    private var behaviorPane: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            SettingsSection(title: "Interaction") {
-                SettingsGroupBox {
-                    SettingsRow(title: "Expand on hover", subtitle: "Off requires clicking or pressing ⌥N") {
-                        Toggle("", isOn: $hoverToExpand).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                    }
-                    SettingsSliderRow(title: "Hover delay", value: $hoverDelayMs, range: 80...600, step: 20, unit: "ms")
-                        .disabled(!hoverToExpand)
-                        .opacity(hoverToExpand ? 1 : 0.42)
-                    SettingsSliderRow(title: "Collapse grace", value: $collapseDelayMs, range: 120...800, step: 20, unit: "ms")
-                        .disabled(!hoverToExpand)
-                        .opacity(hoverToExpand ? 1 : 0.42)
-                    SettingsRow(
-                        title: "HUD keyboard & Accessibility",
-                        subtitle: axTrusted
-                            ? "⌥N, Space, Enter (Direct Paste), ←/→ & ⌘⌫ active"
-                            : "Grant Accessibility for global ⌥N and Direct Paste (Enter)"
-                    ) {
-                        if axTrusted {
-                            Text("Trusted")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(MagnetiteColor.equalizerGreen)
-                        } else {
-                            SoftPillButton(title: "Enable…") {
-                                GlobalShortcutManager.requestAccessibilityPermission()
-                            }
-                            .focusEffectDisabled()
+            if selectedCategory == .appearance {
+                SettingsAppearancePane()
+            } else {
+                ScrollView(.vertical, showsIndicators: true) {
+                    Group {
+                        switch selectedCategory {
+                        case .appearance: EmptyView()
+                        case .plugins: SettingsPluginsPane(pluginRuntime: pluginRuntime)
+                        case .behavior: SettingsBehaviorPane(launchAtLogin: $launchAtLogin, axTrusted: axTrusted)
+                        case .display: SettingsDisplayPane()
+                        case .localMCP: SettingsLocalMCPPane(pluginRuntime: pluginRuntime)
+                        case .updates: SettingsUpdatesSection(updateManager: updateManager)
                         }
                     }
-                    SettingsRow(title: "Two-finger swipe to skip", isLast: true) {
-                        Toggle("", isOn: $twoFingerSwipe).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 18)
+                    .padding(.bottom, 28)
                 }
-            }
-
-            SettingsSection(title: "System") {
-                SettingsGroupBox {
-                    SettingsRow(title: "Launch at login") {
-                        Toggle("", isOn: $launchAtLogin)
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                            .focusEffectDisabled()
-                            .onChange(of: launchAtLogin) { _, enabled in
-                                if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
-                            }
-                    }
-                    SettingsRow(title: "Close Spotlight on outside click") {
-                        Toggle("", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                    }
-                    SettingsRow(title: "Mirror system Now Playing") {
-                        Toggle("", isOn: $mirrorExternal).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                    }
-                    SettingsRow(title: "Anonymous diagnostics", isLast: true) {
-                        Toggle("", isOn: $telemetryOptIn).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                    }
-                }
-            }
-
-            SettingsUpdatesSection(updateManager: updateManager)
-        }
-    }
-
-    private var displayPane: some View {
-        SettingsSection(
-            title: "Monitor & Placement",
-            footnote: "Pill alignment applies when using Floating Pill style."
-        ) {
-            SettingsGroupBox {
-                SettingsMenuRow(
-                    title: "Active display",
-                    selection: $displayPlacement,
-                    options: [("primary", "Primary"), ("cursor", "Follow cursor"), ("builtin", "Built-in")]
-                )
-                SettingsRow(title: "Pill alignment", subtitle: notchStyle == "pill" ? nil : "Only applies when Floating Pill style is active") {
-                    SettingsIconSegmentedControl(
-                        selection: $pillAlignment,
-                        options: [
-                            ("left", "Left", "sidebar.left"),
-                            ("center", "Center", "rectangle.center.inset.filled"),
-                            ("right", "Right", "sidebar.right")
-                        ]
-                    )
-                    .disabled(notchStyle != "pill")
-                    .opacity(notchStyle == "pill" ? 1 : 0.42)
-                }
-                SettingsRow(title: "Hide in full-screen") {
-                    Toggle("", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                }
-                SettingsRow(
-                    title: "Hide during screen sharing",
-                    subtitle: "Keeps the notch private on Zoom, Meet, and recordings",
-                    isLast: true
-                ) {
-                    Toggle("", isOn: $hideInScreenShare).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
-                }
+                .id(selectedCategory)
             }
         }
-        .onChange(of: displayPlacement) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
-        .onChange(of: pillAlignment) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
-        .onChange(of: hideInFullScreen) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
-        .onChange(of: hideInScreenShare) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
     }
 }

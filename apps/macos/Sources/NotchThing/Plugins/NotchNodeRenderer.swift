@@ -128,15 +128,7 @@ public struct NotchNodeRenderer: View {
             .background(Color.white.opacity(0.08), in: Capsule())
 
         case let .progress(value, color, _, _):
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.14))
-                    Capsule()
-                        .fill(resolvedColor(color ?? .green))
-                        .frame(width: geo.size.width * CGFloat(max(0, min(1, value))))
-                }
-            }
-            .frame(height: 4)
+            NotchAnimatedProgressBar(value: value, color: resolvedColor(color ?? .green))
 
         case let .ring(value, label, color, size):
             let dim = CGFloat(size ?? 64)
@@ -316,12 +308,14 @@ public struct NotchNodeRenderer: View {
                 onAction: onAction
             )
 
-        case let .hoverRow(spacing, content, trailing, actions):
+        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON):
             NotchHoverRowView(
                 spacing: CGFloat(spacing ?? 10),
                 content: content,
                 trailing: trailing,
                 actions: actions,
+                tapActionId: tapActionId,
+                tapPayloadJSON: tapPayloadJSON,
                 onAction: onAction
             )
         }

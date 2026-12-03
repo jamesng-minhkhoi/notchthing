@@ -147,12 +147,14 @@ struct PulsingBadgeDot: View {
     }
 }
 
-/// Generic visionOS Fluid Float row with soft glass hover pill and 3px blur-dissolve action reveal.
+/// Generic visionOS Fluid Float row with soft glass hover pill, 3px blur-dissolve action reveal, and optional row tap.
 struct NotchHoverRowView: View {
     let spacing: CGFloat
     let content: [NotchNode]
     let trailing: NotchNode?
     let actions: [NotchNode]
+    let tapActionId: String?
+    let tapPayloadJSON: String?
     let onAction: (String, String?) -> Void
 
     @State private var isHovered = false
@@ -207,6 +209,63 @@ struct NotchHoverRowView: View {
         .animation(reduceMotion ? .none : .spring(duration: 0.52, bounce: 0.08), value: isHovered)
         .onHover { hovering in
             isHovered = hovering
+        }
+        .onTapGesture {
+            if let tapActionId, !tapActionId.isEmpty {
+                onAction(tapActionId, tapPayloadJSON)
+            }
+        }
+    }
+}
+
+/// VisionOS-style animated progress bar (`0 -> value` smooth spring fill + subtle one-shot specular sheen).
+struct NotchAnimatedProgressBar: View {
+    let value: Double
+    let color: Color
+
+    @State private var displayedValue: Double = 0
+    @State private var sheenOffset: CGFloat = -1.2
+
+    private var clamped: Double { max(0, min(1, value)) }
+    private var reduceMotion: Bool { MagnetiteMotion.reduceMotion }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.10))
+                Capsule()
+                    .fill(color)
+                    .overlay {
+                        if !reduceMotion {
+                            LinearGradient(
+                                colors: [.clear, Color.white.opacity(0.40), .clear],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                            .frame(width: max(24, geo.size.width * 0.35))
+                            .offset(x: sheenOffset * geo.size.width)
+                        }
+                    }
+                    .clipShape(Capsule())
+                    .frame(width: geo.size.width * CGFloat(displayedValue))
+            }
+        }
+        .frame(height: 4)
+        .onAppear { animateFill() }
+        .onChange(of: clamped) { _, _ in animateFill() }
+    }
+
+    private func animateFill() {
+        if reduceMotion {
+            displayedValue = clamped
+            return
+        }
+        withAnimation(.spring(duration: 0.74, bounce: 0.04)) {
+            displayedValue = clamped
+        }
+        sheenOffset = -1.2
+        withAnimation(.easeOut(duration: 0.90).delay(0.16)) {
+            sheenOffset = 1.4
         }
     }
 }

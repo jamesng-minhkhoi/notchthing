@@ -1,84 +1,100 @@
 import SwiftUI
 
-/// Consumer-friendly mini MacBook notch preview where clicking the Left or Right side
-/// lets everyday users pin any app — or hover an app row below to preview it live.
+/// Fixed-height MacBook notch preview where clicking the Left or Right slot opens
+/// a native macOS floating popover menu (zero card-in-card, zero chip wrapping).
 struct SettingsNotchPreviewCard: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let hoveredEntry: RegistryEntry?
 
-    @State private var editingSide: NotchPreviewSide?
+    @State private var leftPopoverOpen = false
+    @State private var rightPopoverOpen = false
 
     enum NotchPreviewSide: String {
         case left = "left"
         case right = "right"
     }
 
-    private var activeApps: [(id: String, name: String, icon: String, color: Color)] {
-        var list: [(id: String, name: String, icon: String, color: Color)] = []
+    private struct SlotApp: Identifiable {
+        let id: String
+        let name: String
+        let fullName: String
+        let icon: String
+        let color: Color
+    }
+
+    private var activePlugins: [SlotApp] {
+        var list: [SlotApp] = []
         if pluginRuntime.musicEnabled {
-            list.append((
+            list.append(SlotApp(
                 id: PluginRuntimeCoordinator.musicPluginId,
                 name: "Music",
+                fullName: "Music Stash",
                 icon: "music.note",
-                color: Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
+                color: Self.accentColor(for: PluginRuntimeCoordinator.musicPluginId)
             ))
         }
         for manifest in pluginRuntime.host.manifests {
-            let tint = SettingsNotchPreviewCard.accentColor(for: manifest.id)
-            list.append((id: manifest.id, name: manifest.shortName, icon: manifest.icon, color: tint))
+            list.append(SlotApp(
+                id: manifest.id,
+                name: manifest.shortName,
+                fullName: manifest.name,
+                icon: manifest.icon,
+                color: Self.accentColor(for: manifest.id)
+            ))
         }
         return list
     }
 
-    private func resolvedApp(for side: NotchPreviewSide) -> (id: String, name: String, icon: String, color: Color)? {
+    private func resolvedPlugin(for side: NotchPreviewSide) -> SlotApp? {
         if let hovered = hoveredEntry {
             let manifest = pluginRuntime.host.manifests.first(where: { $0.id == hovered.id })
-            return (
+            return SlotApp(
                 id: hovered.id,
                 name: manifest?.shortName ?? hovered.name,
+                fullName: hovered.name,
                 icon: manifest?.icon ?? "puzzlepiece.extension.fill",
                 color: Self.accentColor(for: hovered.id)
             )
         }
         let host = pluginRuntime.host
         let pinnedId = side == .left ? host.pinnedLeftPluginId : host.pinnedRightPluginId
-        if let pinnedId, let match = activeApps.first(where: { $0.id == pinnedId }) {
+        if let pinnedId, let match = activePlugins.first(where: { $0.id == pinnedId }) {
             return match
         }
-        return side == .left ? activeApps.first : (activeApps.dropFirst().first ?? activeApps.first)
+        return side == .left ? activePlugins.first : (activePlugins.dropFirst().first ?? activePlugins.first)
     }
 
     var body: some View {
-        let leftApp = resolvedApp(for: .left)
-        let rightApp = resolvedApp(for: .right)
+        let leftPlugin = resolvedPlugin(for: .left)
+        let rightPlugin = resolvedPlugin(for: .right)
 
         VStack(spacing: 12) {
-            // Simulated macOS menu bar + centered clickable notch
             VStack(spacing: 0) {
                 HStack {
                     Text("  Finder  File  Edit")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.42))
+                        .foregroundStyle(Color.white.opacity(0.45))
                     Spacer()
                     Text("94%  Now")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.42))
+                        .foregroundStyle(Color.white.opacity(0.45))
                 }
                 .padding(.horizontal, 14)
-                .padding(.top, 7)
+                .frame(height: 22)
+                .background(Color.black.opacity(0.34))
 
                 HStack(spacing: 0) {
-                    slotButton(side: .left, app: leftApp)
+                    slotButton(side: .left, plugin: leftPlugin, isPresented: $leftPopoverOpen)
                     HStack {
                         Circle()
                             .fill(Color(red: 28 / 255, green: 36 / 255, blue: 54 / 255))
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5))
                             .frame(width: 7, height: 7)
                     }
-                    .frame(width: 86, height: 22)
-                    slotButton(side: .right, app: rightApp)
+                    .frame(width: 78, height: 22)
+                    slotButton(side: .right, plugin: rightPlugin, isPresented: $rightPopoverOpen)
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 9)
                 .frame(height: 36)
                 .background(Color.black)
                 .clipShape(NotchMorphShape(topEarRadius: 8, topCornerRadius: 0, bottomRadius: 14))
@@ -90,99 +106,122 @@ struct SettingsNotchPreviewCard: View {
                 .padding(.top, -19)
             }
 
-            if let side = editingSide {
-                inlineSlotPicker(for: side)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            }
-
             captionText
                 .font(.system(size: 11.5))
-                .foregroundStyle(Color.white.opacity(0.72))
-                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.white.opacity(0.58))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(height: 18)
                 .padding(.horizontal, 16)
         }
-        .padding(.bottom, 14)
+        .padding(.bottom, 13)
         .frame(maxWidth: .infinity)
         .background(
             LinearGradient(
-                colors: [Color(red: 27 / 255, green: 34 / 255, blue: 54 / 255), Color(red: 16 / 255, green: 19 / 255, blue: 30 / 255)],
+                colors: [Color(red: 22 / 255, green: 27 / 255, blue: 42 / 255), Color(red: 14 / 255, green: 17 / 255, blue: 27 / 255)],
                 startPoint: .top,
                 endPoint: .bottom
             ),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
         )
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.09), lineWidth: 1)
         )
-        .animation(MagnetiteMotion.morph, value: editingSide)
-        .animation(MagnetiteMotion.morph, value: hoveredEntry?.id)
+        .animation(MagnetiteMotion.primitive, value: hoveredEntry?.id)
     }
 
-    private func slotButton(side: NotchPreviewSide, app: (id: String, name: String, icon: String, color: Color)?) -> some View {
-        let isEditing = editingSide == side
-        return Button {
-            withAnimation(MagnetiteMotion.morph) {
-                editingSide = (editingSide == side) ? nil : side
-            }
+    private func slotButton(side: NotchPreviewSide, plugin: SlotApp?, isPresented: Binding<Bool>) -> some View {
+        Button {
+            isPresented.wrappedValue.toggle()
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: app?.icon ?? "circle.fill")
-                    .font(.system(size: 10.5, weight: .semibold))
-                Text(app?.name ?? "Auto")
+                Image(systemName: plugin?.icon ?? "circle.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(plugin?.name ?? "Auto")
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .opacity(0.55)
             }
-            .foregroundStyle(app?.color ?? Color.white.opacity(0.8))
+            .foregroundStyle(plugin?.color ?? Color.white.opacity(0.82))
             .padding(.horizontal, 9)
-            .padding(.vertical, 4)
+            .padding(.vertical, 4.5)
             .background(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isEditing ? Color.accentColor.opacity(0.28) : Color.white.opacity(0.06))
+                    .fill(isPresented.wrappedValue ? Color.white.opacity(0.15) : Color.white.opacity(0.07))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(isEditing ? Color.accentColor : Color.clear, lineWidth: 1)
+                    .strokeBorder(isPresented.wrappedValue ? Color.white.opacity(0.45) : Color.clear, lineWidth: 1)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
         .focusEffectDisabled()
-        .help("Click to choose what appears on the \(side.rawValue) side")
+        .popover(isPresented: isPresented, arrowEdge: .bottom) {
+            slotPopoverContent(for: side, isPresented: isPresented)
+        }
     }
 
-    private func inlineSlotPicker(for side: NotchPreviewSide) -> some View {
+    private func slotPopoverContent(for side: NotchPreviewSide, isPresented: Binding<Bool>) -> some View {
         let currentId = side == .left ? pluginRuntime.host.pinnedLeftPluginId : pluginRuntime.host.pinnedRightPluginId
-        return HStack(spacing: 6) {
-            Text(side == .left ? "Left side:" : "Right side:")
-                .font(.system(size: 11, weight: .medium))
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(side == .left ? "LEFT NOTCH SLOT" : "RIGHT NOTCH SLOT")
+                .font(.system(size: 10, weight: .semibold))
+                .tracking(0.5)
                 .foregroundStyle(MagnetiteColor.textMuted)
-            pickerChip(title: "Automatic", icon: nil, selected: currentId == nil) {
+                .padding(.horizontal, 8)
+                .padding(.top, 6)
+                .padding(.bottom, 4)
+
+            popoverRow(title: "Automatic", icon: "sparkles", color: MagnetiteColor.textSecondary, selected: currentId == nil) {
                 assignSlot(side: side, pluginId: nil)
+                isPresented.wrappedValue = false
             }
-            ForEach(activeApps, id: \.id) { app in
-                pickerChip(title: app.name, icon: app.icon, selected: currentId == app.id) {
-                    assignSlot(side: side, pluginId: app.id)
+
+            Rectangle()
+                .fill(SettingsPalette.divider)
+                .frame(height: 0.75)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+
+            ForEach(activePlugins) { plugin in
+                popoverRow(title: plugin.fullName, icon: plugin.icon, color: plugin.color, selected: currentId == plugin.id) {
+                    assignSlot(side: side, pluginId: plugin.id)
+                    isPresented.wrappedValue = false
                 }
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(Color(red: 28 / 255, green: 28 / 255, blue: 38 / 255), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+        .padding(6)
+        .frame(width: 210)
+        .preferredColorScheme(.dark)
     }
 
-    private func pickerChip(title: String, icon: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func popoverRow(title: String, icon: String, color: Color, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                if let icon {
-                    Image(systemName: icon).font(.system(size: 10, weight: .semibold))
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(color)
+                    .frame(width: 18, height: 18)
+                    .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                Text(title)
+                    .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .lineLimit(1)
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(.white)
                 }
-                Text(title).font(.system(size: 11, weight: selected ? .semibold : .medium))
             }
-            .foregroundStyle(selected ? .white : Color.white.opacity(0.78))
             .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(selected ? Color.accentColor : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .padding(.vertical, 5.5)
+            .background(selected ? Color.white.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
@@ -194,17 +233,18 @@ struct SettingsNotchPreviewCard: View {
         } else {
             pluginRuntime.host.pinnedRightPluginId = pluginId
         }
-        editingSide = nil
     }
 
     @ViewBuilder
     private var captionText: some View {
         if let hovered = hoveredEntry {
             Text("Previewing \(hovered.name) — \(hovered.description)")
-        } else if let side = editingSide {
-            Text("Pick which app you want pinned to the \(side.rawValue) side of your notch.")
+        } else if leftPopoverOpen {
+            Text("Choose which plugin is pinned to the left side of your notch.")
+        } else if rightPopoverOpen {
+            Text("Choose which plugin is pinned to the right side of your notch.")
         } else {
-            Text("Click the left or right side of the notch above to pin an app — or hover any app below to preview it.")
+            Text("Click either side of the notch to pin a plugin, or hover a plugin below to preview.")
         }
     }
 

@@ -23,32 +23,31 @@ struct SettingsPluginsPane: View {
 
     private var modeHelperText: String {
         switch pluginRuntime.host.collapsedMode {
-        case .smartPriority: return "Automatically shows whichever app is active right now"
-        case .autoCycle: return "Gently takes turns every few seconds when multiple apps are running"
-        case .userPinned: return "Always shows the apps you pinned to the left and right sides above"
+        case .smartPriority: return "Automatically shows whichever plugin is active right now"
+        case .autoCycle: return "Cycles between active plugins every few seconds"
+        case .userPinned: return "Always shows the plugins pinned to the left and right sides above"
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 20) {
             SettingsNotchPreviewCard(pluginRuntime: pluginRuntime, hoveredEntry: hoveredEntry)
 
-            SettingsSection(title: "When more than one app is active") {
+            SettingsSection(title: "Collapsed Notch") {
                 SettingsGroupBox {
                     SettingsRow(
-                        title: "What appears in the notch",
+                        title: "When multiple plugins are active",
                         subtitle: modeHelperText,
                         isLast: true
                     ) {
-                        Picker("", selection: Bindable(pluginRuntime.host).collapsedMode) {
-                            Text("Automatic").tag(CollapsedSlotMode.smartPriority)
-                            Text("Rotate").tag(CollapsedSlotMode.autoCycle)
-                            Text("Pinned").tag(CollapsedSlotMode.userPinned)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .frame(width: 224)
-                        .focusEffectDisabled()
+                        SettingsSegmentedControl(
+                            selection: Bindable(pluginRuntime.host).collapsedMode,
+                            options: [
+                                (CollapsedSlotMode.smartPriority, "Automatic"),
+                                (CollapsedSlotMode.autoCycle, "Rotate"),
+                                (CollapsedSlotMode.userPinned, "Pinned")
+                            ]
+                        )
                     }
                 }
             }
@@ -56,7 +55,7 @@ struct SettingsPluginsPane: View {
             if !axTrusted {
                 SettingsGroupBox {
                     SettingsRow(
-                        title: "Keyboard shortcuts & Direct Paste",
+                        title: "Global shortcuts & Direct Paste",
                         subtitle: "Allow macOS Accessibility access so ⌥N and Direct Paste (Enter) work in any app",
                         isLast: true
                     ) {
@@ -68,36 +67,43 @@ struct SettingsPluginsPane: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    Text(showStore ? "Get More Apps" : "Your Apps")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
+                    Text((showStore ? "All Plugins" : "Active Plugins").uppercased())
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(0.55)
+                        .foregroundStyle(MagnetiteColor.textMuted)
+                        .padding(.leading, 2)
                     Spacer()
                     if showStore {
-                        TextField("Search apps…", text: $searchText)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 170)
-                            .focusEffectDisabled()
-                    }
-                    Button {
-                        withAnimation(MagnetiteMotion.morph) {
-                            showStore.toggle()
-                            if !showStore { searchText = "" }
+                        HStack(spacing: 6) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(MagnetiteColor.textMuted)
+                            TextField("Search plugins…", text: $searchText)
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(MagnetiteColor.textPrimary)
+                                .focusEffectDisabled()
                         }
-                    } label: {
-                        Text(showStore ? "Done" : "+ Get More Apps")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(showStore ? Color.white : Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255))
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 5)
-                            .background(
-                                (showStore ? Color.white.opacity(0.14) : Color(red: 10 / 255, green: 132 / 255, blue: 1.0).opacity(0.16)),
-                                in: Capsule()
-                            )
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .frame(width: 150)
+                        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
                     }
-                    .buttonStyle(.plain)
-                    .focusEffectDisabled()
+                    SettingsSegmentedControl(
+                        selection: Binding(
+                            get: { showStore },
+                            set: { next in
+                                withAnimation(MagnetiteMotion.snap) {
+                                    showStore = next
+                                    if !next { searchText = "" }
+                                }
+                            }
+                        ),
+                        options: [(false, "Active"), (true, "All Plugins")]
+                    )
                 }
 
                 if let err = pluginRuntime.installError {
@@ -108,11 +114,11 @@ struct SettingsPluginsPane: View {
 
                 SettingsGroupBox {
                     if displayedEntries.isEmpty {
-                        Text(showStore ? "No matching apps found." : "Turn on apps from \"+ Get More Apps\" to customize your notch.")
+                        Text(showStore ? "No matching plugins found." : "Switch to \"All Plugins\" to enable plugins for your notch.")
                             .font(.system(size: 12))
                             .foregroundStyle(MagnetiteColor.textMuted)
                             .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 20)
+                            .padding(.vertical, 22)
                     } else {
                         ForEach(Array(displayedEntries.enumerated()), id: \.element.id) { idx, entry in
                             pluginRow(entry, isLast: idx == displayedEntries.count - 1)
@@ -152,6 +158,7 @@ struct SettingsPluginsPane: View {
             || !(installedManifest?.permissions ?? []).isEmpty
         let hasUpdate = pluginRuntime.hasUpdate(for: entry)
         let isInstalling = pluginRuntime.installingPluginId == entry.id
+        let isHovered = hoveredEntry?.id == entry.id
         let badgeMeta = Self.iconStyle(for: entry.id)
 
         return VStack(spacing: 0) {
@@ -162,6 +169,10 @@ struct SettingsPluginsPane: View {
                         Image(systemName: installedManifest?.icon ?? badgeMeta.symbol)
                             .font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(.white)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
                     )
                     .frame(width: 32, height: 32)
 
@@ -180,7 +191,7 @@ struct SettingsPluginsPane: View {
                 if isInstalling {
                     ProgressView().controlSize(.small)
                 } else {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 10) {
                         if enabled && hasUpdate {
                             PrimaryPillButton(title: "Update") {
                                 Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions) }
@@ -191,15 +202,21 @@ struct SettingsPluginsPane: View {
                             Button {
                                 configuringManifest = manifest
                             } label: {
-                                Text("Options…")
+                                Text("Options")
                                     .font(.system(size: 11.5, weight: .medium))
-                                    .foregroundStyle(Color.white.opacity(0.82))
+                                    .foregroundStyle(Color.white.opacity(0.84))
                                     .padding(.horizontal, 10)
-                                    .padding(.vertical, 4)
-                                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                    .padding(.vertical, 4.5)
+                                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.75))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
                             .focusEffectDisabled()
+                            .opacity(isHovered ? 1 : 0)
+                            .blur(radius: isHovered || MagnetiteMotion.reduceMotion ? 0 : 3)
+                            .offset(x: isHovered || MagnetiteMotion.reduceMotion ? 0 : 4)
+                            .allowsHitTesting(isHovered)
+                            .animation(.spring(duration: 0.36, bounce: 0.08), value: isHovered)
                         }
                         Toggle("", isOn: Binding(
                             get: { enabled },
@@ -219,13 +236,19 @@ struct SettingsPluginsPane: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
+            .background(isHovered ? SettingsPalette.rowHover : Color.clear)
             .contentShape(Rectangle())
             .onHover { hovering in
-                hoveredEntry = hovering ? entry : (hoveredEntry?.id == entry.id ? nil : hoveredEntry)
+                withAnimation(.easeOut(duration: 0.14)) {
+                    hoveredEntry = hovering ? entry : (hoveredEntry?.id == entry.id ? nil : hoveredEntry)
+                }
             }
 
             if !isLast {
-                Divider().overlay(Color.white.opacity(0.07)).padding(.leading, 58)
+                Rectangle()
+                    .fill(SettingsPalette.divider)
+                    .frame(height: 0.75)
+                    .padding(.leading, 58)
             }
         }
     }
@@ -256,20 +279,16 @@ struct SettingsPluginsPane: View {
             Text("Enable \"\(entry.name)\"?")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(MagnetiteColor.textPrimary)
-            Text("Review capabilities declared in manifest.json. You can toggle individual permissions anytime.")
+            Text("Review permissions requested by this plugin. You can change them anytime in Options.")
                 .font(.system(size: 12))
                 .foregroundStyle(MagnetiteColor.textSecondary)
-            VStack(spacing: 6) {
-                ForEach(entry.permissions, id: \.self) { perm in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(perm.displayTitle)
-                                .font(.system(size: 12, weight: .medium))
-                            Text(perm.rawValue)
-                                .font(.system(size: 10, design: .monospaced))
-                                .foregroundStyle(MagnetiteColor.textMuted)
-                        }
-                        Spacer()
+            SettingsGroupBox {
+                ForEach(Array(entry.permissions.enumerated()), id: \.element) { idx, perm in
+                    SettingsRow(
+                        title: perm.displayTitle,
+                        subtitle: perm.rawValue,
+                        isLast: idx == entry.permissions.count - 1
+                    ) {
                         Toggle("", isOn: Binding(
                             get: { approvedInstallPermissions.contains(perm) },
                             set: { on in
@@ -278,15 +297,14 @@ struct SettingsPluginsPane: View {
                         ))
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .focusEffectDisabled()
                     }
-                    .padding(8)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
             HStack {
                 Spacer()
                 SoftPillButton(title: "Cancel") { pendingInstall = nil }
-                PrimaryPillButton(title: "Approve & Enable") {
+                PrimaryPillButton(title: "Enable") {
                     let granted = entry.permissions.filter { approvedInstallPermissions.contains($0) }
                     Task {
                         await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: granted)
@@ -296,8 +314,8 @@ struct SettingsPluginsPane: View {
             }
         }
         .padding(20)
-        .frame(width: 360)
-        .background(Color(red: 20 / 255, green: 20 / 255, blue: 26 / 255))
+        .frame(width: 380)
+        .background(SettingsPalette.windowBg)
         .preferredColorScheme(.dark)
         .onAppear { approvedInstallPermissions = Set(entry.permissions) }
     }

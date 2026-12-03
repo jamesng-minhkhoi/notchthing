@@ -791,5 +791,38 @@ struct PluginRuntimeTests {
         #expect(usageTreeJSON.contains("3 sessions today"))
         #expect(!usageTreeJSON.contains("\"type\":\"progress\""))
         #expect(!usageTreeJSON.contains("Stripe_Subscription"))
+        #expect(usageTreeJSON.contains("\"label\":\"Activity\""))
+
+        // Clicking the row toggles inline session details (does not open heatmap)
+        host.dispatchAction(pluginId: manifest.id, actionId: "toggle_expand", payloadJSON: #"{"id":"usage-claude"}"#)
+        let expandedJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(expandedJSON.contains("Streak"))
+        #expect(!expandedJSON.contains("\"type\":\"heatmap\""))
+
+        // Clicking Activity opens the 26-week heatmap detail view with chevron.left back button
+        host.dispatchAction(pluginId: manifest.id, actionId: "open_activity", payloadJSON: #"{"brand":"claude"}"#)
+        let detailJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(detailJSON.contains("\"type\":\"heatmap\""))
+        #expect(detailJSON.contains("chevron.left"))
+        #expect(detailJSON.contains("Activity · Last 26 weeks"))
+    }
+
+    @Test("Habit Tracker supports detail dive-in, inline rename, and centered dot pager without chevrons")
+    func habitTrackerDetailAndRename() throws {
+        let host = PluginHostManager()
+        let dir = repoPluginsDir().appendingPathComponent("habit-tracker")
+        let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
+
+        let cardsJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(!cardsJSON.contains("chevron.left"))
+        #expect(!cardsJSON.contains("chevron.right"))
+
+        host.dispatchAction(pluginId: manifest.id, actionId: "open_detail", payloadJSON: #"{"index":0}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "start_rename")
+        host.dispatchAction(pluginId: manifest.id, actionId: "rename_draft", payloadJSON: #"{"value":"Read 30 min"}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "save_rename")
+        let renamedJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(renamedJSON.contains("Read 30 min"))
+        #expect(renamedJSON.contains("chevron.left"))
     }
 }

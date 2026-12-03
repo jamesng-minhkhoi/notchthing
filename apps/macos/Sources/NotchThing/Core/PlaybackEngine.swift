@@ -30,10 +30,12 @@ final class PlaybackEngine: NSObject {
     var onTrackEnded: (() -> Void)?
     var onDurationLearned: ((UUID, Double) -> Void)?
     private var webTimerTask: Task<Void, Never>?
+    private var idleTeardownTask: Task<Void, Never>?
     private var sleepTimerTask: Task<Void, Never>?
     var webHostPanel: NSPanel?
     var webDelegate: WebPlaybackDelegate?
     private(set) var webView: WKWebView?
+    private var webViewWasReclaimedWhilePaused = false
     let enableSystemAdapters: Bool
 
     var supportsSpeedControl: Bool {
@@ -60,7 +62,13 @@ final class PlaybackEngine: NSObject {
     }
 
     func play(_ track: TrackRecord) {
+        idleTeardownTask?.cancel()
+        idleTeardownTask = nil
+        webViewWasReclaimedWhilePaused = false
         stopCurrentAdapters()
+        if track.source == .local {
+            teardownWebView()
+        }
         playbackGeneration += 1
         didNotifyTrackEnd = false
         currentTrack = track
@@ -115,9 +123,19 @@ final class PlaybackEngine: NSObject {
         webView?.evaluateJavaScript("document.querySelector('video')?.pause();")
         status = .paused
         updateNowPlayingInfo()
+        scheduleIdleWebViewTeardown()
     }
 
     func resume() {
+        idleTeardownTask?.cancel()
+        idleTeardownTask = nil
+        if webViewWasReclaimedWhilePaused, let track = currentTrack, track.source == .youtube {
+            let resumeAt = elapsedSeconds
+            webViewWasReclaimedWhilePaused = false
+            playYouTubeEmbed(track, startAt: resumeAt)
+            updateNowPlayingInfo()
+            return
+        }
         avPlayer?.play()
         avPlayer?.rate = Float(playbackSpeed)
         webView?.evaluateJavaScript("document.querySelector('video')?.play();")
@@ -129,8 +147,11 @@ final class PlaybackEngine: NSObject {
     }
 
     func stop() {
+        idleTeardownTask?.cancel()
+        idleTeardownTask = nil
+        webViewWasReclaimedWhilePaused = false
         stopCurrentAdapters()
-        webView?.loadHTMLString("", baseURL: nil)
+        teardownWebView()
         playbackGeneration += 1
         status = .stopped
         elapsedSeconds = 0
@@ -166,6 +187,7 @@ final class PlaybackEngine: NSObject {
         if view != .video, let webView {
             attachWebViewToHostPanelIfNeeded(webView)
         }
+        applyYouTubeQualityCap(forVideoVisible: view == .video)
     }
 
     func setSleepTimer(minutes: Int?) {
@@ -209,7 +231,10 @@ final class PlaybackEngine: NSObject {
             return webView
         }
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.suppressesIncrementalRendering = true
+        installMemorySavingContentRules(on: config.userContentController)
         let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 320, height: 220), configuration: config)
         let safariUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
             + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
@@ -220,6 +245,31 @@ final class PlaybackEngine: NSObject {
         self.webView = wv
         attachWebViewToHostPanelIfNeeded(wv)
         return wv
+    }
+
+    func teardownWebView() {
+        webTimerTask?.cancel()
+        webTimerTask = nil
+        guard let wv = webView else { return }
+        wv.stopLoading()
+        wv.navigationDelegate = nil
+        wv.configuration.userContentController.removeAllContentRuleLists()
+        wv.removeFromSuperview()
+        webHostPanel?.orderOut(nil)
+        webView = nil
+        webDelegate = nil
+        TraceLog.write("WKWebView", "teardownWebView reclaimed WebKit process")
+    }
+
+    private func scheduleIdleWebViewTeardown() {
+        idleTeardownTask?.cancel()
+        guard webView != nil else { return }
+        idleTeardownTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60))
+            guard let self, !Task.isCancelled, self.status == .paused else { return }
+            self.webViewWasReclaimedWhilePaused = true
+            self.teardownWebView()
+        }
     }
 
     func markPlaying() {
@@ -273,7 +323,7 @@ extension PlaybackEngine {
         guard webView != nil else { return }
         webTimerTask = Task { [weak self] in
             while let self, !Task.isCancelled, self.status == .playing {
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .seconds(1))
                 self.pollWebMediaState()
             }
         }

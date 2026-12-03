@@ -249,6 +249,8 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         spacing: Double?,
         content: [NotchNode],
         trailing: NotchNode?,
-        actions: [NotchNode]
+        actions: [NotchNode],
+        tapActionId: String? = nil,
+        tapPayloadJSON: String? = nil
     )
 }

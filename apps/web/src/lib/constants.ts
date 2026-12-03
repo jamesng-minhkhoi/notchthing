@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.2";
+export const LATEST_VERSION = "2.4.3";
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
 
@@ -124,6 +124,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.3",
+    date: "December 2026",
+    title: "Redesigned Settings, 43% Lower YouTube RAM & 26-Week Activity Heatmaps",
+    highlights: [
+      "Redesigned macOS Settings with an Obsidian Sequoia shell, pinned live Appearance preview, native floating notch-slot popovers, consistent Plugins terminology, and a dedicated Updates tab with inline appcast checking and 1-click Sparkle 2 install.",
+      "Optimized Music Stash YouTube playback memory by 43% (-205 MB active RAM) via non-persistent WebKit storage, content rule blocking, DOM cleanup, smart quality capping (240p audio-only / 360p video), and automatic WebView teardown when idle.",
+      "Upgraded Agent Monitor with real 26-week activity heatmaps across Claude Code, Codex, Cursor, and Antigravity, animated progress bars, and hover-revealed Activity drill-in.",
+      "Polished Habit Tracker with centered dot pagination, hover-revealed + button, click-to-dive detail view, and inline habit renaming.",
+      "Fixed wide screenshot overflow in Pocket so ultrawide images clip cleanly inside Mosaic and Deck tiles.",
+    ],
+  },
   {
     version: "v2.4.2",
     date: "December 2026",

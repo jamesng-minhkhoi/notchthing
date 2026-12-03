@@ -59,10 +59,12 @@ struct VisualItemTileBody: View {
                   item.kind == "image" || item.kind == "pdf" || item.kind == "file" {
             let url = URL(fileURLWithPath: path)
             ZStack(alignment: .bottomLeading) {
-                Image(nsImage: FileShelfStore.thumbnail(for: url))
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Color.clear
+                    .overlay {
+                        Image(nsImage: FileShelfStore.thumbnail(for: url))
+                            .resizable()
+                            .scaledToFill()
+                    }
                     .clipped()
                 LinearGradient(
                     colors: [.clear, Color.black.opacity(0.82)],
@@ -76,6 +78,8 @@ struct VisualItemTileBody: View {
                     .padding(.horizontal, compact ? 5 : 8)
                     .padding(.bottom, compact ? 3 : 5)
             }
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .clipped()
         } else if item.kind == "url" {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
@@ -156,9 +160,10 @@ struct NotchVisualMosaicView: View {
     private func tileCard(item: VisualItem, index: Int) -> some View {
         let isHovered = hoveredID == item.id
         let radius: CGFloat = compact ? 9 : 12
+        let reduceMotion = MagnetiteMotion.reduceMotion
         return ZStack(alignment: .topTrailing) {
             VisualItemTileBody(item: item, compact: compact)
-                .frame(maxWidth: .infinity)
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .frame(height: compact ? 54 : 78)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
@@ -174,8 +179,8 @@ struct NotchVisualMosaicView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
 
-            if !compact && isHovered {
-                HStack(spacing: 4) {
+            if !compact && (pinActionId != nil || removeActionId != nil) {
+                HStack(spacing: 3) {
                     if let pinActionId {
                         miniCircleBtn(
                             icon: item.pinned == true ? "pin.fill" : "pin",
@@ -188,9 +193,22 @@ struct NotchVisualMosaicView: View {
                         }
                     }
                 }
+                .padding(3)
+                .background(
+                    Capsule()
+                        .fill(Color(red: 10 / 255, green: 10 / 255, blue: 14 / 255).opacity(0.82))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.7))
+                )
                 .padding(5)
+                .opacity(isHovered ? 1 : 0)
+                .blur(radius: isHovered || reduceMotion ? 0 : 3)
+                .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
+                .allowsHitTesting(isHovered)
+                .animation(reduceMotion ? .none : .spring(duration: 0.40, bounce: 0.08), value: isHovered)
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .clipped()
         .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .onHover { hovering in
             hoveredID = hovering ? item.id : (hoveredID == item.id ? nil : hoveredID)
@@ -276,9 +294,10 @@ struct NotchVisualDeckView: View {
 
     private func deckFrontCard(item: VisualItem, index: Int) -> some View {
         let radius: CGFloat = compact ? 11 : 14
+        let reduceMotion = MagnetiteMotion.reduceMotion
         return ZStack(alignment: .topTrailing) {
             VisualItemTileBody(item: item, compact: compact)
-                .frame(maxWidth: .infinity)
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .frame(height: compact ? 104 : 136)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
@@ -286,8 +305,8 @@ struct NotchVisualDeckView: View {
                         .strokeBorder(Color.white.opacity(isHovered ? 0.30 : 0.16), lineWidth: 0.75)
                 )
 
-            if !compact && isHovered {
-                HStack(spacing: 4) {
+            if !compact && (pinActionId != nil || removeActionId != nil) {
+                HStack(spacing: 3) {
                     if let pinActionId {
                         deckBtn(
                             icon: item.pinned == true ? "pin.fill" : "pin",
@@ -300,9 +319,22 @@ struct NotchVisualDeckView: View {
                         }
                     }
                 }
+                .padding(3)
+                .background(
+                    Capsule()
+                        .fill(Color(red: 10 / 255, green: 10 / 255, blue: 14 / 255).opacity(0.82))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.7))
+                )
                 .padding(7)
+                .opacity(isHovered ? 1 : 0)
+                .blur(radius: isHovered || reduceMotion ? 0 : 3)
+                .scaleEffect(isHovered || reduceMotion ? 1.0 : 0.92)
+                .allowsHitTesting(isHovered)
+                .animation(reduceMotion ? .none : .spring(duration: 0.40, bounce: 0.08), value: isHovered)
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .clipped()
         .onHover { isHovered = $0 }
         .onTapGesture {
             if let actionId { onAction(actionId, #"{"index":\#(index)}"#) }
