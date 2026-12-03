@@ -1,9 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { NotchProvider } from "@/components/NotchContext";
 import { MacOSHeaderNotch } from "@/components/MacOSHeaderNotch";
 import { Footer } from "@/components/Footer";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -13,7 +20,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fafaf9",
+  themeColor: "#f5f5f5",
 };
 
 export const metadata: Metadata = {
@@ -45,8 +52,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased selection:bg-[#111114] selection:text-white">
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-screen font-sans antialiased selection:bg-[#111114] selection:text-white">
         <NotchProvider>
           <MacOSHeaderNotch />
           <main>{children}</main>

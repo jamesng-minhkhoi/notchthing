@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #fafaf9;
+  --bg-canvas: #f5f5f5;
   --bg-subtle: #ededf0;
   --surface-card: #ffffff;
-  --border-hairline: rgba(0, 0, 0, 0.07);
-  --border-strong: rgba(0, 0, 0, 0.14);
+  --border-hairline: rgba(0, 0, 0, 0.05);
+  --border-strong: rgba(0, 0, 0, 0.12);
   --ink-primary: #171717;
-  --ink-secondary: #737373;
-  --ink-muted: #a3a3a3;
+  --ink-secondary: #525252;
+  --ink-muted: #737373;
   --notch-oled: #050507;
   --accent-green: #30d158;
   --accent-blue: #3b82f6;
+  --silk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
 }
@@ -29,7 +32,7 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   padding-bottom: env(safe-area-inset-bottom);
@@ -53,15 +56,53 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile hardware surface system */
+/* Clean borderless card system aligned with getkeeby.com + Apple restraint */
 .tactile-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.03),
-    0 6px 18px rgba(0, 0, 0, 0.045),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
+
+.clean-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.apple-press {
+  transition: transform 240ms var(--silk-ease), filter 160ms ease, background 180ms ease;
+}
+.apple-press:active {
+  transform: scale(0.96);
+  transition: transform 80ms var(--press-ease);
+}
+
+@keyframes silkBlurIn {
+  from { opacity: 0; filter: blur(2.5px); }
+  to { opacity: 1; filter: blur(0px); }
+}
+@keyframes studioCardIn {
+  from { opacity: 0; filter: blur(4px); transform: scale(0.96); }
+  to { opacity: 1; filter: blur(0px); transform: scale(1); }
+}
+@keyframes spinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes spinCCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+.silk-swap { animation: silkBlurIn 340ms var(--silk-ease); }
+.orbit-spin { animation: spinCW 0.9s linear infinite; transform-origin: center; }
+.spin-ccw { animation: spinCCW 420ms var(--silk-ease); }
+
+.studio-grid.animate-cards .studio-card {
+  animation: studioCardIn 380ms var(--silk-ease) backwards;
+}
+.studio-grid.animate-cards .studio-card:nth-child(2) { animation-delay: 40ms; }
+.studio-grid.animate-cards .studio-card:nth-child(3) { animation-delay: 80ms; }
+.studio-grid.animate-cards .studio-card:nth-child(4) { animation-delay: 120ms; }
 
 .tactile-inset {
   background: linear-gradient(180deg, #f3f3f7 0%, #f7f7fa 100%);
@@ -207,8 +248,10 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eq-bar {
+  .eq-bar, .orbit-spin, .spin-ccw, .silk-swap, .studio-grid.animate-cards .studio-card {
     animation: none !important;
+  }
+  .eq-bar {
     transform: scaleY(0.65);
   }
 }

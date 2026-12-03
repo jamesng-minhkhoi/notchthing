@@ -3,7 +3,7 @@ import { GITHUB_URL, SITE_NAME } from "@/lib/constants";
 
 export function Footer() {
   return (
-    <footer className="bg-[#fafaf9]">
+    <footer className="bg-[#f5f5f5]">
       <div className="mx-auto flex max-w-[820px] flex-col items-center justify-between gap-4 px-6 py-8 text-[12.5px] text-[#a3a3a3] sm:flex-row">
         <div className="flex items-center gap-2">
           <span className="font-medium text-[#171717]">{SITE_NAME}</span>

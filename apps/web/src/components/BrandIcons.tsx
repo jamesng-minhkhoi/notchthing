@@ -31,3 +31,196 @@ export function SoundCloudBrandIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** Exact brand marks translated from NotchBrandAndStatusGlyphs.swift */
+export function AntigravityGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <clipPath id="ntAgClip">
+          <path d="M19.70 20.44C20.76 21.24 22.36 20.71 20.90 19.23C16.50 14.95 17.43 3.16 11.98 3.16C6.53 3.16 7.46 14.95 3.07 19.23C1.47 20.84 3.20 21.24 4.27 20.44C8.39 17.63 8.12 12.67 11.98 12.67C15.84 12.67 15.57 17.63 19.70 20.44Z" />
+        </clipPath>
+        <radialGradient id="ntAgG" cx="32%" cy="34%" r="28%">
+          <stop offset="0%" stopColor="#34A853" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#34A853" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="ntAgY" cx="42%" cy="13%" r="28%">
+          <stop offset="0%" stopColor="#FBC02D" />
+          <stop offset="100%" stopColor="#FBC02D" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="ntAgR" cx="67%" cy="19%" r="40%">
+          <stop offset="0%" stopColor="#FA5246" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#FA5246" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g clipPath="url(#ntAgClip)">
+        <rect width="24" height="24" fill="#3186FF" />
+        <rect width="24" height="24" fill="url(#ntAgG)" />
+        <rect width="24" height="24" fill="url(#ntAgY)" />
+        <rect width="24" height="24" fill="url(#ntAgR)" />
+      </g>
+    </svg>
+  );
+}
+
+export function ClaudeGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <g stroke="#D97757" strokeWidth="1.75" strokeLinecap="round">
+        <line x1="12" y1="12" x2="21.2" y2="12" />
+        <line x1="12" y1="12" x2="18.7" y2="15.6" />
+        <line x1="12" y1="12" x2="16.6" y2="20.0" />
+        <line x1="12" y1="12" x2="11.7" y2="19.6" />
+        <line x1="12" y1="12" x2="7.4" y2="20.0" />
+        <line x1="12" y1="12" x2="5.4" y2="15.8" />
+        <line x1="12" y1="12" x2="2.8" y2="12" />
+        <line x1="12" y1="12" x2="5.3" y2="8.4" />
+        <line x1="12" y1="12" x2="7.4" y2="4.0" />
+        <line x1="12" y1="12" x2="12.3" y2="4.4" />
+        <line x1="12" y1="12" x2="16.6" y2="4.0" />
+        <line x1="12" y1="12" x2="18.6" y2="8.2" />
+      </g>
+      <circle cx="12" cy="12" r="2.2" fill="#D97757" />
+    </svg>
+  );
+}
+
+export function CodexGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <g transform="translate(12,12)" stroke="#F5F5F7" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        {[0, 60, 120, 180, 240, 300].map((deg) => (
+          <path key={deg} d="M2.3 -1.33V4.95A3.55 3.55 0 0 1 -4.8 4.95L-4.8 2.35" transform={`rotate(${deg})`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Shared NotchMorphShape SVG Bezier builder (mirrors NotchMorphShape.swift:23-87). */
+export function buildNotchMorphPath(
+  w: number,
+  h: number,
+  ear: number,
+  tr: number,
+  br: number,
+  closeTop: boolean,
+  inset = 0,
+): string {
+  const ty = inset;
+  const by = Math.max(ty, h - inset);
+  const innerH = Math.max(0, by - ty);
+  const e = Math.min(Math.max(0, ear), w * 0.25, innerH * 0.45);
+  const lx = e + inset;
+  const rx = Math.max(lx, w - e - inset);
+  const spanW = Math.max(0, rx - lx);
+  const topR = Math.min(Math.max(0, tr), spanW * 0.5, innerH * 0.5);
+  const botR = Math.min(Math.max(0, br), spanW * 0.5, Math.max(0, innerH - e - topR));
+
+  const sX = lx + topR - e;
+  const ltY = ty + e + topR;
+  const reX = rx - topR + e;
+
+  let d = `M ${sX.toFixed(2)} ${ty.toFixed(2)} `;
+  if (e > 0.01 || topR > 0.01) {
+    d += `C ${(lx + topR * 0.42 - e * 0.38).toFixed(2)} ${ty.toFixed(2)}, ${lx.toFixed(2)} ${(ty + e * 0.35 + topR * 0.42).toFixed(2)}, ${lx.toFixed(2)} ${ltY.toFixed(2)} `;
+  }
+  d += `L ${lx.toFixed(2)} ${(by - botR).toFixed(2)} `;
+  if (botR > 0.01) {
+    d += `C ${lx.toFixed(2)} ${(by - botR * 0.42).toFixed(2)}, ${(lx + botR * 0.42).toFixed(2)} ${by.toFixed(2)}, ${(lx + botR).toFixed(2)} ${by.toFixed(2)} `;
+  }
+  d += `L ${(rx - botR).toFixed(2)} ${by.toFixed(2)} `;
+  if (botR > 0.01) {
+    d += `C ${(rx - botR * 0.42).toFixed(2)} ${by.toFixed(2)}, ${rx.toFixed(2)} ${(by - botR * 0.42).toFixed(2)}, ${rx.toFixed(2)} ${(by - botR).toFixed(2)} `;
+  }
+  d += `L ${rx.toFixed(2)} ${ltY.toFixed(2)} `;
+  if (e > 0.01 || topR > 0.01) {
+    d += `C ${rx.toFixed(2)} ${(ty + e * 0.35 + topR * 0.42).toFixed(2)}, ${(rx - topR * 0.42 + e * 0.38).toFixed(2)} ${ty.toFixed(2)}, ${reX.toFixed(2)} ${ty.toFixed(2)} `;
+  }
+  return closeTop || tr > 0.5 ? `${d}Z` : d;
+}
+
+export type HudTab = "overview" | "music" | "focus" | "agents" | "custom";
+export type HudShape = "notch" | "pill";
+
+export interface MorphMetrics {
+  w: number;
+  h: number;
+  ear: number;
+  tr: number;
+  br: number;
+  topOffset: number;
+  padTop: number;
+  padH: number;
+  padBot: number;
+  camOpacity: number;
+}
+
+export const HUD_RIM_COLORS: Record<HudTab, string> = {
+  overview: "rgba(255,255,255,0.16)",
+  music: "rgba(48,209,88,0.34)",
+  focus: "rgba(255,159,10,0.40)",
+  agents: "rgba(90,200,250,0.38)",
+  custom: "rgba(48,209,88,0.40)",
+};
+
+export function cubicBezierY(x: number, x1: number, y1: number, x2: number, y2: number): number {
+  let t = x;
+  for (let i = 0; i < 6; i++) {
+    const cx = 3 * t * (1 - t) * (1 - t) * x1 + 3 * t * t * (1 - t) * x2 + t * t * t;
+    const dx = 3 * (1 - t) * (1 - t) * x1 + 6 * t * (1 - t) * (x2 - x1) + 3 * t * t * (1 - x2);
+    if (Math.abs(dx) < 1e-5) break;
+    t = Math.min(1, Math.max(0, t - (cx - x) / dx));
+  }
+  return 3 * t * (1 - t) * (1 - t) * y1 + 3 * t * t * (1 - t) * y2 + t * t * t;
+}
+
+export function getHudTargetMetrics(tab: HudTab, shape: HudShape, collapsed: boolean): MorphMetrics {
+  const isPill = shape === "pill";
+  if (collapsed) {
+    return {
+      w: isPill ? 210 : 236,
+      h: isPill ? 34 : 32,
+      ear: isPill ? 0 : 7,
+      tr: isPill ? 17 : 0,
+      br: isPill ? 17 : 10,
+      topOffset: isPill ? 10 : 0,
+      padTop: 0,
+      padH: isPill ? 14 : 20,
+      padBot: 0,
+      camOpacity: isPill ? 0 : 1,
+    };
+  }
+  if (tab === "overview") {
+    return {
+      w: 744,
+      h: 232,
+      ear: isPill ? 0 : 11,
+      tr: isPill ? 22 : 0,
+      br: isPill ? 22 : 24,
+      topOffset: isPill ? 10 : 0,
+      padTop: isPill ? 10 : 6,
+      padH: 24,
+      padBot: 14,
+      camOpacity: isPill ? 0 : 1,
+    };
+  }
+  const heights: Record<Exclude<HudTab, "overview">, number> = {
+    music: 238,
+    focus: 238,
+    agents: 232,
+    custom: 214,
+  };
+  return {
+    w: 454,
+    h: heights[tab] - (isPill ? 26 : 0),
+    ear: isPill ? 0 : 11,
+    tr: isPill ? 22 : 0,
+    br: isPill ? 22 : 24,
+    topOffset: isPill ? 10 : 0,
+    padTop: isPill ? 12 : 38,
+    padH: 26,
+    padBot: 16,
+    camOpacity: isPill ? 0 : 1,
+  };
+}
