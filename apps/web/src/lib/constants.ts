@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.5";
+export const LATEST_VERSION = "2.4.6";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.6",
+    date: "December 2026",
+    title: "Horizontal Hub Offset, Hover Trigger Zone & Hardened Sandbox/Sparkle Updates",
+    highlights: [
+      "Added configurable Horizontal Hub Offset and Hover Trigger Zone controls in Settings → Behavior & Displays so you can fine-tune notch/pill positioning and hover sensitivity.",
+      "Aligned collapsed and expanded HUD outlines and moved the Equalizer toggle cleanly into Music Stash Options.",
+      "Hardened plugin sandbox and Local MCP server, fixed Sparkle 2 appcast evaluation & update reliability, and improved concurrency, audio playback, and HUD stability.",
+    ],
+  },
   {
     version: "v2.4.5",
     date: "December 2026",

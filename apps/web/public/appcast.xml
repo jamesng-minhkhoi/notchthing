@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.4.6</title>
+      <sparkle:version>2.4.6</sparkle:version>
+      <sparkle:shortVersionString>2.4.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 04 Dec 2026 17:35:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.4.6 — Horizontal Hub Offset, Hover Trigger Zone &amp; Hardened Sandbox/Sparkle Updates</h3>
+        <ul>
+          <li>Added configurable Horizontal Hub Offset and Hover Trigger Zone controls in Settings for fine-tuning notch/pill positioning and hover sensitivity.</li>
+          <li>Aligned collapsed and expanded HUD outlines and moved the Equalizer toggle cleanly into Music Stash Options.</li>
+          <li>Hardened plugin sandbox and Local MCP server, fixed Sparkle 2 appcast evaluation &amp; update reliability, and improved concurrency, playback, and HUD stability.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.6/NotchThing-2.4.6-arm64.zip"
+        sparkle:edSignature="BnDpXSOJakqAUX8o5LM2BcLq4vT111Z4TgztAZqQAcG1KrIgD03fPKf/5B1A7XeOvtQgkB62+/GgMOJ7XbDbCg=="
+        length="3652138"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.5</title>
       <sparkle:version>2.4.5</sparkle:version>
       <sparkle:shortVersionString>2.4.5</sparkle:shortVersionString>
