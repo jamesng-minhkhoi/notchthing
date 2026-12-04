@@ -47,6 +47,6 @@
 ## 3. Timing, Gestures & Accessibility Gates
 
 - **Hover Intent:** `300ms` dwell (exact notch/pill shape only, opt-out via `nmp.hoverToExpand`); **Drag-Over:** `0ms` instant expand; **Collapse Grace:** `280ms` (disabled when pinned or hover-off); **Folder Hold Reveal:** `500ms`.
-- **Two-Finger Swipe:** `deltaX > 24pt` triggers track skip once per gesture.
+- **Two-Finger Swipe (`nmp.twoFingerSwipe`):** Trackpad swipes are phased `.scrollWheel` events (`TrackpadSwipeModifier`), never `DragGesture` (mouse-button drags only). Hover-gated, axis-locked (`|dx| > 1.5·|dy|`), momentum ignored. Player: `deltaX > 24pt` skips one track per gesture. Overview: cards follow fingers 1:1 (edge rubber-band `×0.35`), commit to neighbour page past `55pt` with `MagnetiteMotion.morph`; Reduce Motion crossfades instead.
 - **Reduce Motion (`accessibilityDisplayShouldReduceMotion`):** Degrades all elastic springs, smoky dissolves, particle bursts, and per-char pops to `150ms` opacity crossfades (`easeOut`).
 - **Frame Budget (`device`):** 60fps (120fps ProMotion) across all 18 transitions, `< 2%` idle CPU.

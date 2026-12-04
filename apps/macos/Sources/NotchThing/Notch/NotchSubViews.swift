@@ -200,13 +200,18 @@ struct NotchPlayerStageView: View {
                 )
             }
         }
+        .contentShape(Rectangle())
+        .trackpadSwipe(enabled: twoFingerSwipe) { dx in skipIfSwiped(dx) }
         .gesture(
             DragGesture(minimumDistance: 24)
-                .onEnded { val in
-                    guard twoFingerSwipe, abs(val.translation.width) > 24 else { return }
-                    onSwipeSkip(val.translation.width < 0)
-                }
+                .onEnded { val in skipIfSwiped(val.translation.width) }
         )
+    }
+
+    /// One track skip per gesture once the swipe passes 24pt.
+    private func skipIfSwiped(_ dx: CGFloat) {
+        guard twoFingerSwipe, abs(dx) > 24 else { return }
+        onSwipeSkip(dx < 0)
     }
 }
 

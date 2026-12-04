@@ -5,15 +5,19 @@ struct NotchStudioWorkspaceView: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let playback: PlaybackEngine
     let liveTrack: TrackRecord?
+    let swipeEnabled: Bool
     let onSwipeSkip: (Bool) -> Void
     let onSelectPlugin: (String) -> Void
 
     @State private var appeared = false
     @State private var currentPage = 0
     @State private var dragOffset: CGFloat = 0
+    @State private var pageWidth: CGFloat = 0
 
     private static let cardHeight: CGFloat = 172
     private static let cardsPerPage = 4
+    private static let pageGap: CGFloat = 8
+    private static let commitDistance: CGFloat = 55
 
     private enum OverviewCardItem: Identifiable {
         case music
@@ -34,79 +38,61 @@ struct NotchStudioWorkspaceView: View {
 
         let totalPages = max(1, (allItems.count + Self.cardsPerPage - 1) / Self.cardsPerPage)
         let safePage = min(currentPage, totalPages - 1)
-        let start = safePage * Self.cardsPerPage
-        let end = min(allItems.count, start + Self.cardsPerPage)
-        let pageItems = start < end ? Array(allItems[start..<end]) : []
+        let reduceMotion = MagnetiteMotion.reduceMotion
 
         VStack(spacing: 8) {
-            HStack(alignment: .top, spacing: 8) {
-                if pageItems.isEmpty {
-                    StudioOLEDCard(height: 112, staggerIndex: 0, appeared: appeared) {
-                        emptyStudioContent
-                    }
-                    .frame(maxWidth: .infinity)
-                } else {
-                    ForEach(Array(pageItems.enumerated()), id: \.element.id) { idx, item in
-                        switch item {
-                        case .music:
-                            StudioOLEDCard(height: Self.cardHeight, staggerIndex: idx, appeared: appeared) {
-                                musicCardContent
-                            }
-                            .frame(minWidth: 196, maxWidth: .infinity)
-                        case .plugin(let manifest):
-                            StudioOLEDCard(height: Self.cardHeight, staggerIndex: idx, appeared: appeared) {
-                                pluginCardContent(manifest)
-                            }
-                            .frame(minWidth: 142, maxWidth: .infinity)
-                        }
-                    }
+            ZStack(alignment: .top) {
+                // Render current + adjacent pages so the neighbour slides in under the fingers.
+                ForEach(max(0, safePage - 1)...min(totalPages - 1, safePage + 1), id: \.self) { page in
+                    let isCurrent = page == safePage
+                    pageRow(Array(allItems.dropFirst(page * Self.cardsPerPage).prefix(Self.cardsPerPage)))
+                        .offset(x: reduceMotion ? 0 : CGFloat(page - safePage) * (pageWidth + Self.pageGap) + dragOffset)
+                        .opacity(reduceMotion && !isCurrent ? 0 : 1)
+                        .allowsHitTesting(isCurrent)
+                        .accessibilityHidden(!isCurrent)
                 }
             }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 2)
-            .offset(x: dragOffset)
+            .background(GeometryReader { geo in
+                Color.clear
+                    .onAppear { pageWidth = geo.size.width }
+                    .onChange(of: geo.size.width) { _, width in pageWidth = width }
+            })
             .clipped()
             .contentShape(Rectangle())
-            .gesture(
+            .trackpadSwipe(
+                enabled: swipeEnabled && totalPages > 1,
+                onChange: { dx in followSwipe(dx, page: safePage, totalPages: totalPages) },
+                onEnd: { dx in commitSwipe(dx, page: safePage, totalPages: totalPages) }
+            )
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 16)
                     .onChanged { val in
-                        guard totalPages > 1 else { return }
-                        let dx = val.translation.width
-                        let atEdge = (safePage == 0 && dx > 0) || (safePage == totalPages - 1 && dx < 0)
-                        dragOffset = atEdge ? dx * 0.35 : dx
+                        guard swipeEnabled, totalPages > 1 else { return }
+                        followSwipe(val.translation.width, page: safePage, totalPages: totalPages)
                     }
                     .onEnded { val in
-                        guard totalPages > 1 else { return }
-                        withAnimation(MagnetiteMotion.morph) {
-                            if val.translation.width < -55 && safePage < totalPages - 1 {
-                                currentPage = safePage + 1
-                            } else if val.translation.width > 55 && safePage > 0 {
-                                currentPage = safePage - 1
-                            }
-                            dragOffset = 0
-                        }
+                        guard swipeEnabled, totalPages > 1 else { return }
+                        commitSwipe(val.translation.width, page: safePage, totalPages: totalPages)
                     }
             )
 
             if totalPages > 1 {
-                HStack(spacing: 10) {
-                    pagerArrow(systemName: "chevron.left", label: "Previous page", disabled: safePage == 0) {
-                        withAnimation(MagnetiteMotion.morph) { currentPage = max(0, safePage - 1) }
-                    }
-                    HStack(spacing: 6) {
-                        ForEach(0..<totalPages, id: \.self) { idx in
+                HStack(spacing: 0) {
+                    ForEach(0..<totalPages, id: \.self) { idx in
+                        Button {
+                            withAnimation(MagnetiteMotion.morph) { currentPage = idx }
+                        } label: {
                             Capsule(style: .continuous)
                                 .fill(Color.white.opacity(idx == safePage ? 0.92 : 0.24))
                                 .frame(width: idx == safePage ? 16 : 5, height: 5)
-                                .accessibilityLabel("Page \(idx + 1) of \(totalPages)")
-                                .accessibilityAddTraits(idx == safePage ? [.isButton, .isSelected] : .isButton)
-                                .onTapGesture {
-                                    withAnimation(MagnetiteMotion.morph) { currentPage = idx }
-                                }
+                                .padding(.horizontal, 3)
+                                .frame(height: 20)
+                                .contentShape(Rectangle())
                         }
-                    }
-                    pagerArrow(systemName: "chevron.right", label: "Next page", disabled: safePage >= totalPages - 1) {
-                        withAnimation(MagnetiteMotion.morph) { currentPage = min(totalPages - 1, safePage + 1) }
+                        .buttonStyle(.plain)
+                        .focusEffectDisabled()
+                        .accessibilityLabel("Page \(idx + 1) of \(totalPages)")
+                        .accessibilityAddTraits(idx == safePage ? .isSelected : [])
                     }
                 }
                 .frame(height: 20)
@@ -127,18 +113,52 @@ struct NotchStudioWorkspaceView: View {
         }
     }
 
-    private func pagerArrow(systemName: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(Color.white.opacity(disabled ? 0.22 : 0.78))
-                .frame(width: 20, height: 20)
-                .background(Color.white.opacity(disabled ? 0.04 : 0.09), in: Circle())
+    @ViewBuilder
+    private func pageRow(_ pageItems: [OverviewCardItem]) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            if pageItems.isEmpty {
+                StudioOLEDCard(height: 112, staggerIndex: 0, appeared: appeared) {
+                    emptyStudioContent
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                ForEach(Array(pageItems.enumerated()), id: \.element.id) { idx, item in
+                    switch item {
+                    case .music:
+                        StudioOLEDCard(height: Self.cardHeight, staggerIndex: idx, appeared: appeared) {
+                            musicCardContent
+                        }
+                        .frame(minWidth: 196, maxWidth: .infinity)
+                    case .plugin(let manifest):
+                        StudioOLEDCard(height: Self.cardHeight, staggerIndex: idx, appeared: appeared) {
+                            pluginCardContent(manifest)
+                        }
+                        .frame(minWidth: 142, maxWidth: .infinity)
+                    }
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(disabled)
-        .accessibilityLabel(label)
-        .focusEffectDisabled()
+        .padding(.vertical, 4)
+        .padding(.horizontal, 2)
+    }
+
+    /// Cards track the fingers 1:1, rubber-banding (x0.35) past the first/last page.
+    private func followSwipe(_ dx: CGFloat, page: Int, totalPages: Int) {
+        guard !MagnetiteMotion.reduceMotion else { return }
+        let atEdge = (page == 0 && dx > 0) || (page == totalPages - 1 && dx < 0)
+        dragOffset = atEdge ? dx * 0.35 : dx
+    }
+
+    /// Past 55pt the pager settles on the neighbour page; otherwise it springs back.
+    private func commitSwipe(_ dx: CGFloat, page: Int, totalPages: Int) {
+        withAnimation(MagnetiteMotion.morph) {
+            if dx < -Self.commitDistance && page < totalPages - 1 {
+                currentPage = page + 1
+            } else if dx > Self.commitDistance && page > 0 {
+                currentPage = page - 1
+            }
+            dragOffset = 0
+        }
     }
 
     private var musicCardContent: some View {

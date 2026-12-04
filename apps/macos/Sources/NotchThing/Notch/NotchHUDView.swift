@@ -228,6 +228,7 @@ struct NotchHUDView: View {
                         pluginRuntime: pluginRuntime,
                         playback: playback,
                         liveTrack: liveTrack,
+                        swipeEnabled: twoFingerSwipe,
                         onSwipeSkip: onSwipeSkip,
                         onSelectPlugin: { id in
                             withAnimation(MagnetiteMotion.morph) { pluginRuntime.activeTabId = id }

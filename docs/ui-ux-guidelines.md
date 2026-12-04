@@ -22,7 +22,7 @@ Binding UI/UX engineering rules learned from real macOS 14.2+ / hardware-notch r
 ## 4. Uniform Clamped Overview Cards (`172pt`) & Drag Pagination
 - **Hard-clamp inside the card:** Apply `.frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading).clipped()` *inside* `StudioOLEDCard` before `.clipShape(...)` so tall dynamic plugin lists (e.g., 6+ AI Agents) never overflow the HUD bottom.
 - **Vertical overflow inside cards:** Wrap dynamic plugin nodes in `ViewThatFits(in: .vertical)` → `ScrollView(.vertical, showsIndicators: false)`.
-- **NEVER use `LazyVGrid`** inside a borderless auto-sizing `NSHostingView` (`NSPanel`) — triggers AppKit `__NSWindowGetDisplayCycleObserverForLayout` `SIGABRT`. Use non-lazy `HStack`/`VStack` rows with horizontal drag pagination (`cardsPerPage = 4`).
+- **NEVER use `LazyVGrid`** inside a borderless auto-sizing `NSHostingView` (`NSPanel`) — triggers AppKit `__NSWindowGetDisplayCycleObserverForLayout` `SIGABRT`. Use non-lazy `HStack`/`VStack` rows with horizontal swipe pagination (`cardsPerPage = 4`): two-finger trackpad swipe + click-drag via `.trackpadSwipe`, current ± 1 page rendered side by side, clickable page dots (no ‹ › arrow buttons).
 
 ## 5. Unified Single-Container Morph & Calm Hardware Physics
 - **Single continuous silhouette:** Never branch `if isExpanded ... else if useNotchStyle ... else ...` into separate `.background`/`.clipShape` trees. Drive one `NotchMorphShape` (`topEarRadius`, `topCornerRadius`, `bottomRadius`) via `NotchMorphMetrics.resolve(...)`.
