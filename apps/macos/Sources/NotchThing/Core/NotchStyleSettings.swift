@@ -19,6 +19,8 @@ enum NotchSettingsKey {
     static let collapseDelayMs = "nmp.collapseDelayMs"     // Double: 120...800 (default 280)
     static let displayPlacement = "nmp.displayPlacement"   // "primary" | "cursor" | "builtin"
     static let pillAlignment = "nmp.pillAlignment"         // "left" | "center" | "right"
+    static let horizontalOffset = "nmp.horizontalOffset"   // Double: -360...360 (default 0)
+    static let hoverZone = "nmp.hoverZone"                 // "full" | "compact" | "topEdge"
     static let hideInFullScreen = "nmp.hideInFullScreen"   // Bool (default true)
     static let hideInScreenShare = "nmp.hideInScreenShare" // Bool (default true)
     static let hudGlowStyle = "nmp.hudGlowStyle"           // "halo" | "obsidian" | "glass" | "stealth"
@@ -41,6 +43,8 @@ enum NotchSettingsDefaults {
     static let collapseDelayMs: Double = 280
     static let displayPlacement = "primary"
     static let pillAlignment = "center"
+    static let horizontalOffset: Double = 0
+    static let hoverZone = "compact"
     static let hideInFullScreen = true
     static let hideInScreenShare = false
     static let hudGlowStyle = "obsidian"
@@ -74,7 +78,15 @@ enum NotchSettingsDefaults {
         defaults.set(hudLayoutMode, forKey: NotchSettingsKey.hudLayoutMode)
         defaults.set(statusSignalStyle, forKey: NotchSettingsKey.statusSignalStyle)
         defaults.set(auraColorOverride, forKey: NotchSettingsKey.auraColorOverride)
+        defaults.set(horizontalOffset, forKey: NotchSettingsKey.horizontalOffset)
+        defaults.set(hoverZone, forKey: NotchSettingsKey.hoverZone)
         NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)
+    }
+
+    static let tintedEqualizerColor = Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255)
+
+    static func equalizerTint(for style: String) -> Color {
+        style == "tinted" ? tintedEqualizerColor : MagnetiteColor.equalizerGreen
     }
 
     static func rimColor(for style: String) -> Color {
@@ -96,5 +108,62 @@ enum NotchSettingsDefaults {
             guard isPill else { return MagnetiteColor.notch }
             return opaque ? MagnetiteColor.pillOpaque : MagnetiteColor.pill
         }
+    }
+}
+
+enum NotchHoverZone: String {
+    case full
+    case compact
+    case topEdge
+}
+
+/// Shared layout & hover hit-zone geometry (DRY single source of truth for NotchPanelController & NotchHUDView).
+enum NotchLayoutGeometry {
+    static func useNotchStyle(notchStyle: String, hasHardwareNotch: Bool) -> Bool {
+        switch notchStyle {
+        case "notch": return true
+        case "pill": return false
+        default: return hasHardwareNotch
+        }
+    }
+
+    static func desiredPanelWidth(layoutMode: String, expandedWidth: CGFloat) -> CGFloat {
+        layoutMode == "studio" ? 800 : max(520, expandedWidth + 90)
+    }
+
+    static func panelX(
+        screenFrame: CGRect,
+        panelWidth: CGFloat,
+        pillAlignment: String?,
+        horizontalOffset: CGFloat
+    ) -> CGFloat {
+        guard let pillAlignment else { return screenFrame.midX - panelWidth / 2 }
+        let baseX: CGFloat = switch pillAlignment {
+        case "left": screenFrame.minX + 16
+        case "right": screenFrame.maxX - panelWidth - 16
+        default: screenFrame.midX - panelWidth / 2
+        }
+        let minX = screenFrame.minX + 12
+        let maxX = max(minX, screenFrame.maxX - panelWidth - 12)
+        return min(maxX, max(minX, baseX + horizontalOffset))
+    }
+
+    static func hoverZoneContains(
+        point: CGPoint,
+        bounds: CGSize,
+        zone: NotchHoverZone,
+        applyHorizontalInset: Bool
+    ) -> Bool {
+        guard bounds.width > 0, bounds.height > 0 else { return true }
+        let limits: (maxY: CGFloat, insetRatio: CGFloat)
+        switch zone {
+        case .full: return true
+        case .compact: limits = (max(10, bounds.height - 9), 0.16)
+        case .topEdge: limits = (min(12, bounds.height * 0.45), 0.14)
+        }
+        guard point.y >= 0 && point.y <= limits.maxY else { return false }
+        guard applyHorizontalInset else { return true }
+        let insetX = bounds.width * limits.insetRatio
+        return point.x >= insetX && point.x <= bounds.width - insetX
     }
 }

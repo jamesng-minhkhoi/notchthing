@@ -8,6 +8,7 @@ struct SettingsBehaviorPane: View {
     @AppStorage("nmp.closeSpotlightOnOutsideClick") private var closeSpotlightOnOutsideClick = true
     @AppStorage(NotchSettingsKey.hoverDelayMs) private var hoverDelayMs = NotchSettingsDefaults.hoverDelayMs
     @AppStorage(NotchSettingsKey.collapseDelayMs) private var collapseDelayMs = NotchSettingsDefaults.collapseDelayMs
+    @AppStorage(NotchSettingsKey.hoverZone) private var hoverZone = NotchSettingsDefaults.hoverZone
 
     @Binding var launchAtLogin: Bool
     let axTrusted: Bool
@@ -19,10 +20,35 @@ struct SettingsBehaviorPane: View {
                     SettingsRow(title: "Expand on hover", subtitle: "When off, click the notch or press ⌥N to open") {
                         Toggle("", isOn: $hoverToExpand).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
-                    SettingsSliderRow(title: "Hover delay", value: $hoverDelayMs, range: 80...600, step: 20, unit: "ms", defaultValue: NotchSettingsDefaults.hoverDelayMs)
+                    SettingsSliderRow(
+                        title: "Hover delay",
+                        value: $hoverDelayMs,
+                        range: 80...600,
+                        step: 20,
+                        unit: "ms",
+                        defaultValue: NotchSettingsDefaults.hoverDelayMs
+                    )
                         .disabled(!hoverToExpand)
                         .opacity(hoverToExpand ? 1 : 0.42)
-                    SettingsSliderRow(title: "Collapse delay", value: $collapseDelayMs, range: 120...800, step: 20, unit: "ms", defaultValue: NotchSettingsDefaults.collapseDelayMs)
+                    SettingsRow(
+                        title: "Hover trigger area",
+                        subtitle: "Shrink collapsed hitbox to avoid browser tab hits"
+                    ) {
+                        SettingsSegmentedControl(
+                            selection: $hoverZone,
+                            options: [("full", "Full"), ("compact", "Compact"), ("topEdge", "Top Edge")]
+                        )
+                    }
+                    .disabled(!hoverToExpand)
+                    .opacity(hoverToExpand ? 1 : 0.42)
+                    SettingsSliderRow(
+                        title: "Collapse delay",
+                        value: $collapseDelayMs,
+                        range: 120...800,
+                        step: 20,
+                        unit: "ms",
+                        defaultValue: NotchSettingsDefaults.collapseDelayMs
+                    )
                         .disabled(!hoverToExpand)
                         .opacity(hoverToExpand ? 1 : 0.42)
                     SettingsRow(title: "Two-finger swipe to skip", subtitle: "Swipe left or right on the notch to switch tracks or tabs") {
@@ -64,10 +90,17 @@ struct SettingsBehaviorPane: View {
                                 if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
                             }
                     }
-                    SettingsRow(title: "Close quick search on outside click", subtitle: "Dismisses the quick search palette when clicking another window") {
+                    SettingsRow(
+                        title: "Close quick search on outside click",
+                        subtitle: "Dismisses the quick search palette when clicking another window"
+                    ) {
                         Toggle("", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
-                    SettingsRow(title: "Mirror system Now Playing", subtitle: "Show audio playing from Apple Music, Spotify, or browsers", isLast: true) {
+                    SettingsRow(
+                        title: "Mirror system Now Playing",
+                        subtitle: "Show audio playing from Apple Music, Spotify, or browsers",
+                        isLast: true
+                    ) {
                         Toggle("", isOn: $mirrorExternal).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
                     }
                 }
@@ -80,6 +113,7 @@ struct SettingsDisplayPane: View {
     @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
     @AppStorage(NotchSettingsKey.displayPlacement) private var displayPlacement = NotchSettingsDefaults.displayPlacement
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
+    @AppStorage(NotchSettingsKey.horizontalOffset) private var horizontalOffset = NotchSettingsDefaults.horizontalOffset
     @AppStorage(NotchSettingsKey.hideInFullScreen) private var hideInFullScreen = NotchSettingsDefaults.hideInFullScreen
     @AppStorage(NotchSettingsKey.hideInScreenShare) private var hideInScreenShare = NotchSettingsDefaults.hideInScreenShare
 
@@ -119,8 +153,7 @@ struct SettingsDisplayPane: View {
                         title: "Floating pill alignment",
                         subtitle: notchStyle == "pill"
                             ? "Choose where the floating pill sits along the top edge"
-                            : "Only available when Collapsed Style is set to Floating Pill",
-                        isLast: true
+                            : "Only available when Collapsed Style is set to Floating Pill"
                     ) {
                         SettingsSegmentedControl(
                             selection: $pillAlignment,
@@ -129,6 +162,20 @@ struct SettingsDisplayPane: View {
                         .disabled(notchStyle != "pill")
                         .opacity(notchStyle == "pill" ? 1 : 0.42)
                     }
+                    SettingsSliderRow(
+                        title: "Horizontal offset",
+                        isLast: true,
+                        value: $horizontalOffset,
+                        range: -360...360,
+                        step: 8,
+                        unit: "pt",
+                        defaultValue: NotchSettingsDefaults.horizontalOffset,
+                        subtitle: notchStyle == "notch"
+                            ? "Disabled in Notch Hug mode to keep the hardware camera centered"
+                            : "Shifts Floating Pill and external displays left or right"
+                    )
+                    .disabled(notchStyle == "notch")
+                    .opacity(notchStyle == "notch" ? 0.42 : 1)
                 }
             }
 
@@ -149,6 +196,7 @@ struct SettingsDisplayPane: View {
         }
         .onChange(of: displayPlacement) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: pillAlignment) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
+        .onChange(of: horizontalOffset) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: hideInFullScreen) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
         .onChange(of: hideInScreenShare) { _, _ in NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil) }
     }

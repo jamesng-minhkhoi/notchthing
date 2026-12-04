@@ -348,21 +348,23 @@ final class NotchPanelController: NSObject {
             forKey: NotchSettingsKey.hudLayoutMode,
             fallback: NotchSettingsDefaults.hudLayoutMode
         )
-        let desiredWidth: CGFloat = layoutMode == "studio" ? 800 : max(520, expandedWidth + 90)
+        let desiredWidth = NotchLayoutGeometry.desiredPanelWidth(layoutMode: layoutMode, expandedWidth: expandedWidth)
         let width: CGFloat = min(screen.frame.width - 32, desiredWidth)
         let height: CGFloat = 330
 
         let style = NotchSettingsDefaults.string(forKey: NotchSettingsKey.notchStyle, fallback: NotchSettingsDefaults.notchStyle)
-        let isPill = (style == "pill") || (style == "auto" && !hasNotch)
+        let isPill = !NotchLayoutGeometry.useNotchStyle(notchStyle: style, hasHardwareNotch: hasNotch)
         let align = NotchSettingsDefaults.string(forKey: NotchSettingsKey.pillAlignment, fallback: NotchSettingsDefaults.pillAlignment)
-        let x: CGFloat
-        if isPill && align == "left" {
-            x = screen.frame.minX + 16
-        } else if isPill && align == "right" {
-            x = screen.frame.maxX - width - 16
-        } else {
-            x = screen.frame.midX - width / 2
-        }
+        let hOffset = CGFloat(NotchSettingsDefaults.double(
+            forKey: NotchSettingsKey.horizontalOffset,
+            fallback: NotchSettingsDefaults.horizontalOffset
+        ))
+        let x = NotchLayoutGeometry.panelX(
+            screenFrame: screen.frame,
+            panelWidth: width,
+            pillAlignment: isPill ? align : nil,
+            horizontalOffset: hOffset
+        )
         let hasMenuBar = (screen.frame.maxY - screen.visibleFrame.maxY) > 0
         let topAnchorY = (isPill && hasMenuBar) ? screen.visibleFrame.maxY : screen.frame.maxY
         let y = topAnchorY - height

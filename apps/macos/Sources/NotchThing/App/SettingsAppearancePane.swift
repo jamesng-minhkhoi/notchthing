@@ -6,6 +6,7 @@ struct SettingsAppearancePane: View {
     @AppStorage(NotchSettingsKey.collapsedHeight) private var collapsedHeight = NotchSettingsDefaults.collapsedHeight
     @AppStorage(NotchSettingsKey.cornerRadius) private var cornerRadius = NotchSettingsDefaults.cornerRadius
     @AppStorage(NotchSettingsKey.pillTopOffset) private var pillTopOffset = NotchSettingsDefaults.pillTopOffset
+    @AppStorage(NotchSettingsKey.horizontalOffset) private var horizontalOffset = NotchSettingsDefaults.horizontalOffset
     @AppStorage(NotchSettingsKey.expandedWidth) private var expandedWidth = NotchSettingsDefaults.expandedWidth
     @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
@@ -370,12 +371,14 @@ struct SettingsAppearancePane: View {
             }
         }
         .padding(.top, previewIsPill ? pillTopOffset : 0)
+        .offset(x: previewIsPill ? max(-96, min(96, horizontalOffset * 0.28)) : 0)
         .opacity(idleMode == "dim" ? 0.62 : (idleMode == "hide" ? 0.25 : 1.0))
         .animation(MagnetiteMotion.primitive, value: notchStyle)
         .animation(MagnetiteMotion.primitive, value: collapsedWidth)
         .animation(MagnetiteMotion.primitive, value: collapsedHeight)
         .animation(MagnetiteMotion.primitive, value: cornerRadius)
         .animation(MagnetiteMotion.primitive, value: pillTopOffset)
+        .animation(MagnetiteMotion.primitive, value: horizontalOffset)
     }
 
     private var expandedPreviewSample: some View {

@@ -112,4 +112,54 @@ struct NotchUIContractTests {
         #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "subtle", hudGlowStyle: "obsidian") == 1)
         #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: true, rimStyle: "none", hudGlowStyle: "obsidian") == 1.5)
     }
+
+    @Test("NotchLayoutGeometry translates Floating Pill horizontally and clamps within screen bounds")
+    func horizontalTranslationAndClamping() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let centered = NotchLayoutGeometry.panelX(
+            screenFrame: screen, panelWidth: 800, pillAlignment: "center", horizontalOffset: 0
+        )
+        #expect(centered == 356)
+
+        let shiftedRight = NotchLayoutGeometry.panelX(
+            screenFrame: screen, panelWidth: 800, pillAlignment: "center", horizontalOffset: 200
+        )
+        #expect(shiftedRight == 556)
+
+        let clampedRight = NotchLayoutGeometry.panelX(
+            screenFrame: screen, panelWidth: 800, pillAlignment: "center", horizontalOffset: 600
+        )
+        #expect(clampedRight == 700)
+
+        let hardwareNotchLocked = NotchLayoutGeometry.panelX(
+            screenFrame: screen, panelWidth: 800, pillAlignment: nil, horizontalOffset: 240
+        )
+        #expect(hardwareNotchLocked == 356)
+    }
+
+    @Test("NotchLayoutGeometry hoverZoneContains excludes bottom rim in compact and topEdge modes")
+    func hoverZoneContainment() {
+        let pillSize = CGSize(width: 200, height: 30)
+        #expect(NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 100, y: 27), bounds: pillSize, zone: .full, applyHorizontalInset: true
+        ))
+        #expect(!NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 100, y: 26), bounds: pillSize, zone: .compact, applyHorizontalInset: true
+        ))
+        #expect(!NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 10, y: 10), bounds: pillSize, zone: .compact, applyHorizontalInset: true
+        ))
+        #expect(NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 10, y: 10), bounds: pillSize, zone: .compact, applyHorizontalInset: false
+        ))
+        #expect(NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 100, y: 10), bounds: pillSize, zone: .compact, applyHorizontalInset: true
+        ))
+        #expect(!NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 100, y: 16), bounds: pillSize, zone: .topEdge, applyHorizontalInset: true
+        ))
+        #expect(NotchLayoutGeometry.hoverZoneContains(
+            point: CGPoint(x: 100, y: 6), bounds: pillSize, zone: .topEdge, applyHorizontalInset: true
+        ))
+    }
 }

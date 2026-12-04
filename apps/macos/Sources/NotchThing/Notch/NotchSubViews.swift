@@ -130,6 +130,86 @@ struct DetachedMiniPlayerView: View {
     }
 }
 
+struct NotchPlayerStageView: View {
+    let playback: PlaybackEngine
+    let library: LibraryStore
+    let liveTrack: TrackRecord?
+    let title: String
+    let subtitle: String
+    let eqStyle: String
+    let equalizerTint: Color
+    let twoFingerSwipe: Bool
+    let morphNS: Namespace.ID
+    let onSwipeSkip: (Bool) -> Void
+    let onDetachMiniPlayer: () -> Void
+    let onOpenSpotlight: () -> Void
+
+    var body: some View {
+        VStack(spacing: MagnetiteSpace.s3) {
+            HStack(spacing: 14) {
+                NotchArtworkTile(size: 64, radius: MagnetiteRadius.art, artworkURLString: liveTrack?.artworkURLString)
+                    .matchedGeometryEffect(id: "art", in: morphNS)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(MagnetiteFont.trackTitle)
+                        .foregroundStyle(MagnetiteColor.textPrimary)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(MagnetiteFont.trackArtist)
+                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if playback.isAdPlaying && playback.canSkipAd {
+                    PrimaryPillButton(title: "Skip Ad ⏭") { playback.skipYouTubeAd() }
+                } else {
+                    if playback.isPlaying && playback.durationSeconds == 0 && liveTrack?.source == .youtube {
+                        ProgressView().controlSize(.mini).tint(MagnetiteColor.textSecondary)
+                    }
+                    if eqStyle != "off" {
+                        FourBarEqualizer(isPlaying: playback.isPlaying, tint: equalizerTint)
+                            .matchedGeometryEffect(id: "eq", in: morphNS)
+                    }
+                }
+            }
+
+            PrecisionPillScrub(
+                elapsed: playback.elapsedSeconds,
+                duration: playback.durationSeconds,
+                isAd: playback.isAdPlaying,
+                onSeek: { if !playback.isAdPlaying { playback.seek(to: $0) } }
+            )
+
+            HStack {
+                HStack(spacing: MagnetiteSpace.s2) {
+                    IconHaloButton(systemName: "backward.fill", label: "Previous Track") { onSwipeSkip(false) }
+                    IconHaloButton(
+                        systemName: playback.isPlaying ? "pause.fill" : "play.fill",
+                        label: playback.isPlaying ? "Pause" : "Play",
+                        size: 18
+                    ) { playback.togglePlayPause() }
+                    IconHaloButton(systemName: "forward.fill", label: "Next Track") { onSwipeSkip(true) }
+                }
+                Spacer()
+                NotchPlayerAuxControls(
+                    playback: playback,
+                    library: library,
+                    liveTrack: liveTrack,
+                    onDetachMiniPlayer: onDetachMiniPlayer,
+                    onOpenSpotlight: onOpenSpotlight
+                )
+            }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { val in
+                    guard twoFingerSwipe, abs(val.translation.width) > 24 else { return }
+                    onSwipeSkip(val.translation.width < 0)
+                }
+        )
+    }
+}
+
 struct NotchPlayerAuxControls: View {
     let playback: PlaybackEngine
     let library: LibraryStore

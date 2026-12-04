@@ -169,9 +169,10 @@ struct SettingsSliderRow: View {
     let step: Double
     let unit: String
     var defaultValue: Double?
+    var subtitle: String?
 
     var body: some View {
-        SettingsRow(title: title, isLast: isLast) {
+        SettingsRow(title: title, subtitle: subtitle, isLast: isLast) {
             HStack(spacing: 10) {
                 Slider(value: $value, in: range, step: step)
                     .frame(width: 148)

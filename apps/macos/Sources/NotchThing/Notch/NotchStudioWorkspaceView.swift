@@ -143,9 +143,7 @@ struct NotchStudioWorkspaceView: View {
 
     private var musicCardContent: some View {
         let eqStyle = pluginRuntime.musicEqualizerStyle
-        let eqTint = eqStyle == "tinted"
-            ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255)
-            : MagnetiteColor.equalizerGreen
+        let eqTint = NotchSettingsDefaults.equalizerTint(for: eqStyle)
         return VStack(alignment: .leading, spacing: 10) {
             Button {
                 onSelectPlugin(PluginRuntimeCoordinator.musicPluginId)

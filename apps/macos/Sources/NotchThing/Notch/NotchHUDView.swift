@@ -28,6 +28,7 @@ struct NotchHUDView: View {
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
+    @AppStorage(NotchSettingsKey.hoverZone) private var hoverZone = NotchSettingsDefaults.hoverZone
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
@@ -35,6 +36,7 @@ struct NotchHUDView: View {
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
     @State private var errorShakeOffset: CGFloat = 0
     @State private var isTabStripExpanded = false
+    @State private var isHoverZoneActive = false
 
     private var outerHorizontalAlignment: HorizontalAlignment {
         guard !useNotchStyle else { return .center }
@@ -66,7 +68,10 @@ struct NotchHUDView: View {
             unifiedMorphHUD
             Spacer(minLength: 0)
         }
-        .frame(width: hudLayoutMode == "studio" ? 800 : max(520, expandedWidth + 90), alignment: outerFrameAlignment)
+        .frame(
+            width: NotchLayoutGeometry.desiredPanelWidth(layoutMode: hudLayoutMode, expandedWidth: expandedWidth),
+            alignment: outerFrameAlignment
+        )
         .animation(MagnetiteMotion.morph, value: useNotchStyle)
         .animation(MagnetiteMotion.morph, value: pillAlignment)
         .focusEffectDisabled()
@@ -141,7 +146,9 @@ struct NotchHUDView: View {
         let strokeColor = windowState.isDraggingOver
             ? expandedRimColor
             : (expanded ? (aura != .clear ? aura : expandedRimColor) : collapsedRimColor)
-        let shadowColor: Color = expanded ? (hudGlowStyle == "halo" ? aura.opacity(0.75) : .black.opacity(0.55)) : (pill ? .black.opacity(0.35) : .clear)
+        let shadowColor: Color = expanded
+            ? (hudGlowStyle == "halo" ? aura.opacity(0.75) : .black.opacity(0.55))
+            : (pill ? .black.opacity(0.35) : .clear)
 
         return ZStack(alignment: .top) {
             if expanded {
@@ -178,12 +185,18 @@ struct NotchHUDView: View {
                 .stroke(strokeColor, lineWidth: rimWidth)
             }
         }
+        .contentShape(morphShape)
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            handleContinuousHover(phase: phase, expanded: expanded, isPill: pill, metrics: metrics)
+        }
         .padding(.top, metrics.topOffset)
         .opacity(expanded ? 1.0 : collapsedIdleOpacity)
         .offset(x: errorShakeOffset)
-        .shadow(color: shadowColor, radius: expanded ? (hudGlowStyle == "halo" ? 20 : 18) : (pill ? 10 : 0), y: expanded ? 8 : (pill ? 4 : 0))
-        .contentShape(morphShape)
-        .onHover(perform: onHoverChanged)
+        .shadow(
+            color: shadowColor,
+            radius: expanded ? (hudGlowStyle == "halo" ? 20 : 18) : (pill ? 10 : 0),
+            y: expanded ? 8 : (pill ? 4 : 0)
+        )
         .onExitCommand(perform: onCollapse)
         .animation(expanded ? MagnetiteMotion.expand : MagnetiteMotion.collapse, value: expanded)
         .animation(MagnetiteMotion.sequoiaSilk, value: useNotchStyle)
@@ -247,67 +260,19 @@ struct NotchHUDView: View {
     }
 
     private var playerStage: some View {
-        VStack(spacing: MagnetiteSpace.s3) {
-            HStack(spacing: 14) {
-                NotchArtworkTile(size: 64, radius: MagnetiteRadius.art, artworkURLString: liveTrack?.artworkURLString)
-                    .matchedGeometryEffect(id: "art", in: morphNS)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(resolvedTitle(fallback: "Drop a link or audio file"))
-                        .font(MagnetiteFont.trackTitle)
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                        .lineLimit(1)
-                    Text(subtitleText)
-                        .font(MagnetiteFont.trackArtist)
-                        .foregroundStyle(MagnetiteColor.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                if playback.isAdPlaying && playback.canSkipAd {
-                    PrimaryPillButton(title: "Skip Ad ⏭") { playback.skipYouTubeAd() }
-                } else {
-                    if playback.isPlaying && playback.durationSeconds == 0 && liveTrack?.source == .youtube {
-                        ProgressView().controlSize(.mini).tint(MagnetiteColor.textSecondary)
-                    }
-                    if eqStyle != "off" {
-                        FourBarEqualizer(isPlaying: playback.isPlaying, tint: equalizerTint)
-                            .matchedGeometryEffect(id: "eq", in: morphNS)
-                    }
-                }
-            }
-
-            PrecisionPillScrub(
-                elapsed: playback.elapsedSeconds,
-                duration: playback.durationSeconds,
-                isAd: playback.isAdPlaying,
-                onSeek: { if !playback.isAdPlaying { playback.seek(to: $0) } }
-            )
-
-            HStack {
-                HStack(spacing: MagnetiteSpace.s2) {
-                    IconHaloButton(systemName: "backward.fill", label: "Previous Track") { onSwipeSkip(false) }
-                    IconHaloButton(
-                        systemName: playback.isPlaying ? "pause.fill" : "play.fill",
-                        label: playback.isPlaying ? "Pause" : "Play",
-                        size: 18
-                    ) { playback.togglePlayPause() }
-                    IconHaloButton(systemName: "forward.fill", label: "Next Track") { onSwipeSkip(true) }
-                }
-                Spacer()
-                NotchPlayerAuxControls(
-                    playback: playback,
-                    library: library,
-                    liveTrack: liveTrack,
-                    onDetachMiniPlayer: onDetachMiniPlayer,
-                    onOpenSpotlight: onOpenSpotlight
-                )
-            }
-        }
-        .gesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { val in
-                    guard twoFingerSwipe, abs(val.translation.width) > 24 else { return }
-                    onSwipeSkip(val.translation.width < 0)
-                }
+        NotchPlayerStageView(
+            playback: playback,
+            library: library,
+            liveTrack: liveTrack,
+            title: resolvedTitle(fallback: "Drop a link or audio file"),
+            subtitle: subtitleText,
+            eqStyle: eqStyle,
+            equalizerTint: equalizerTint,
+            twoFingerSwipe: twoFingerSwipe,
+            morphNS: morphNS,
+            onSwipeSkip: onSwipeSkip,
+            onDetachMiniPlayer: onDetachMiniPlayer,
+            onOpenSpotlight: onOpenSpotlight
         )
     }
 }
@@ -325,10 +290,24 @@ private extension NotchHUDView {
     }
 
     var useNotchStyle: Bool {
-        switch notchStyle {
-        case "notch": return true
-        case "pill": return false
-        default: return windowState.hasHardwareNotch
+        NotchLayoutGeometry.useNotchStyle(notchStyle: notchStyle, hasHardwareNotch: windowState.hasHardwareNotch)
+    }
+
+    func handleContinuousHover(phase: HoverPhase, expanded: Bool, isPill: Bool, metrics: NotchMorphMetrics) {
+        let active: Bool = switch phase {
+        case .active(let location):
+            expanded || NotchLayoutGeometry.hoverZoneContains(
+                point: location,
+                bounds: CGSize(width: metrics.targetWidth ?? collapsedWidth, height: metrics.targetHeight ?? collapsedHeight),
+                zone: NotchHoverZone(rawValue: hoverZone) ?? .compact,
+                applyHorizontalInset: isPill
+            )
+        case .ended:
+            false
+        }
+        if active != isHoverZoneActive {
+            isHoverZoneActive = active
+            onHoverChanged(active)
         }
     }
 
@@ -381,7 +360,7 @@ private extension NotchHUDView {
     }
 
     private var equalizerTint: Color {
-        eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.equalizerGreen
+        NotchSettingsDefaults.equalizerTint(for: eqStyle)
     }
 
     private var collapsedIdleOpacity: Double {
@@ -407,15 +386,30 @@ private extension NotchHUDView {
     var dedicatedSubViewStage: some View {
         ZStack {
             if let toastTitle = windowState.toastMessage {
-                NotchToastBanner(title: toastTitle, subtitle: windowState.toastSubtitle, track: windowState.toastTrack, kind: windowState.toastKind, showPlayAction: windowState.toastShowPlayAction, onPlay: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track) }, onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }).transition(subviewTransition)
+                NotchToastBanner(
+                    title: toastTitle,
+                    subtitle: windowState.toastSubtitle,
+                    track: windowState.toastTrack,
+                    kind: windowState.toastKind,
+                    showPlayAction: windowState.toastShowPlayAction,
+                    onPlay: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track) },
+                    onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }
+                ).transition(subviewTransition)
             } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
-                NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: pluginRuntime.activeTabId).transition(subviewTransition)
+                NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: pluginRuntime.activeTabId)
+                    .transition(subviewTransition)
             } else if playback.activeSubView == .lyrics {
-                NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+                NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) {
+                    withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
+                }.transition(subviewTransition)
             } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
-                NotchVideoSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+                NotchVideoSubView(playback: playback) {
+                    withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
+                }.transition(subviewTransition)
             } else if playback.activeSubView == .output {
-                NotchOutputSubView(playback: playback) { withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) } }.transition(subviewTransition)
+                NotchOutputSubView(playback: playback) {
+                    withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
+                }.transition(subviewTransition)
             } else {
                 playerStage.transition(subviewTransition)
             }
