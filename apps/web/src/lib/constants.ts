@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.6";
+export const LATEST_VERSION = "2.4.7";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.7",
+    date: "December 2026",
+    title: "Two-Finger Swipe Overview Paging & Plugin Polish",
+    highlights: [
+      "Two-finger trackpad swipe now pages the Overview: cards follow your fingers and settle on the next page, with clickable page dots instead of arrow buttons.",
+      "The \"Two-finger swipe to skip\" setting now really skips tracks on a trackpad swipe in the player.",
+      "Steadier heatmap hover, Agents account moved to row 2, new plugin context menus, and a confirm step before deleting a habit.",
+    ],
+  },
   {
     version: "v2.4.6",
     date: "December 2026",
