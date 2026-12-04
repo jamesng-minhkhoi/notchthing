@@ -188,6 +188,8 @@ public final class PluginHostManager {
         onActionDispatched?(pluginId, actionId)
     }
 
+    public func bumpRenderRevision() { renderRevision += 1 }
+
     public func tickAll() {
         var anyMutated = false
         for instance in instances.values {

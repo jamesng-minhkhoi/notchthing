@@ -14,7 +14,6 @@ enum NotchSettingsKey {
     static let expandedWidth = "nmp.expandedWidth"         // Double: 370 | 410 | 450 (default 410)
     static let surfaceMaterial = "nmp.surfaceMaterial"     // "oled" | "glass" | "frosted"
     static let rimStyle = "nmp.rimStyle"                   // "none" | "subtle" | "crisp"
-    static let eqStyle = "nmp.eqStyle"                     // "mono" | "tinted" | "off"
     static let idleMode = "nmp.idleMode"                   // "show" | "dim" | "hide"
     static let hoverDelayMs = "nmp.hoverDelayMs"           // Double: 80...600 (default 300)
     static let collapseDelayMs = "nmp.collapseDelayMs"     // Double: 120...800 (default 280)
@@ -37,7 +36,6 @@ enum NotchSettingsDefaults {
     static let expandedWidth: Double = 410
     static let surfaceMaterial = "oled"
     static let rimStyle = "none"
-    static let eqStyle = "mono"
     static let idleMode = "show"
     static let hoverDelayMs: Double = 300
     static let collapseDelayMs: Double = 280
@@ -71,7 +69,6 @@ enum NotchSettingsDefaults {
         defaults.set(expandedWidth, forKey: NotchSettingsKey.expandedWidth)
         defaults.set(surfaceMaterial, forKey: NotchSettingsKey.surfaceMaterial)
         defaults.set(rimStyle, forKey: NotchSettingsKey.rimStyle)
-        defaults.set(eqStyle, forKey: NotchSettingsKey.eqStyle)
         defaults.set(idleMode, forKey: NotchSettingsKey.idleMode)
         defaults.set(hudGlowStyle, forKey: NotchSettingsKey.hudGlowStyle)
         defaults.set(hudLayoutMode, forKey: NotchSettingsKey.hudLayoutMode)

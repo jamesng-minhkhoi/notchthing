@@ -26,7 +26,6 @@ struct NotchHUDView: View {
     @AppStorage(NotchSettingsKey.expandedWidth) private var expandedWidth = NotchSettingsDefaults.expandedWidth
     @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
-    @AppStorage(NotchSettingsKey.eqStyle) private var eqStyle = NotchSettingsDefaults.eqStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
@@ -133,8 +132,15 @@ struct NotchHUDView: View {
             statusSignalStyle: statusSignalStyle,
             auraColorOverride: auraColorOverride
         )
-        let rimWidth: CGFloat = windowState.isDraggingOver ? 1.5 : (expanded && aura != .clear ? 1.0 : (rimStyle == "none" ? 0 : 1))
-        let strokeColor: Color = windowState.isDraggingOver ? expandedRimColor : (expanded ? (aura != .clear ? aura : expandedRimColor) : collapsedRimColor)
+        let rimWidth = NotchAuraStyle.rimWidth(
+            expanded: expanded,
+            isDraggingOver: windowState.isDraggingOver,
+            rimStyle: rimStyle,
+            hudGlowStyle: hudGlowStyle
+        )
+        let strokeColor = windowState.isDraggingOver
+            ? expandedRimColor
+            : (expanded ? (aura != .clear ? aura : expandedRimColor) : collapsedRimColor)
         let shadowColor: Color = expanded ? (hudGlowStyle == "halo" ? aura.opacity(0.75) : .black.opacity(0.55)) : (pill ? .black.opacity(0.35) : .clear)
 
         return ZStack(alignment: .top) {
@@ -353,7 +359,7 @@ private extension NotchHUDView {
 
             if let rightNode = pluginSlot?.right, !playback.isPlaying {
                 NotchNodeRenderer(node: rightNode) { _, _ in }
-            } else if playback.isPlaying || (pluginRuntime.musicEnabled && eqStyle != "off") || (isPill && eqStyle != "off") {
+            } else if (playback.isPlaying || pluginRuntime.musicEnabled) && eqStyle != "off" {
                 FourBarEqualizer(
                     isPlaying: playback.isPlaying,
                     isDimmed: !isPill && playback.status == .mirroringExternal,
@@ -368,6 +374,10 @@ private extension NotchHUDView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(MagnetiteMotion.expand) { windowState.isExpanded = true } }
+    }
+
+    private var eqStyle: String {
+        pluginRuntime.musicEqualizerStyle
     }
 
     private var equalizerTint: Color {

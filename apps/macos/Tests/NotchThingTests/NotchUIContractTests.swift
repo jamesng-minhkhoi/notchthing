@@ -101,4 +101,15 @@ struct NotchUIContractTests {
         #expect(notchPath.boundingRect.width > 200)
         #expect(pillPath.boundingRect.height >= 33)
     }
+
+    @Test("HUD rimWidth keeps Border Off consistent across collapsed and expanded states")
+    func hudRimWidthConsistentAcrossStates() {
+        #expect(NotchAuraStyle.rimWidth(expanded: false, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "obsidian") == 0)
+        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "obsidian") == 0)
+        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "halo") == 0)
+        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "glass") == 1)
+        #expect(NotchAuraStyle.rimWidth(expanded: false, isDraggingOver: false, rimStyle: "subtle", hudGlowStyle: "obsidian") == 1)
+        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "subtle", hudGlowStyle: "obsidian") == 1)
+        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: true, rimStyle: "none", hudGlowStyle: "obsidian") == 1.5)
+    }
 }

@@ -142,7 +142,11 @@ struct NotchStudioWorkspaceView: View {
     }
 
     private var musicCardContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let eqStyle = pluginRuntime.musicEqualizerStyle
+        let eqTint = eqStyle == "tinted"
+            ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255)
+            : MagnetiteColor.equalizerGreen
+        return VStack(alignment: .leading, spacing: 10) {
             Button {
                 onSelectPlugin(PluginRuntimeCoordinator.musicPluginId)
             } label: {
@@ -151,7 +155,9 @@ struct NotchStudioWorkspaceView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(MagnetiteColor.textPrimary)
                     Spacer()
-                    FourBarEqualizer(isPlaying: playback.isPlaying, tint: MagnetiteColor.equalizerGreen)
+                    if eqStyle != "off" {
+                        FourBarEqualizer(isPlaying: playback.isPlaying, tint: eqTint)
+                    }
                 }
                 .contentShape(Rectangle())
             }

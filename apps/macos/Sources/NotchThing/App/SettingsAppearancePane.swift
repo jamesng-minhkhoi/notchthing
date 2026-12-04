@@ -9,7 +9,6 @@ struct SettingsAppearancePane: View {
     @AppStorage(NotchSettingsKey.expandedWidth) private var expandedWidth = NotchSettingsDefaults.expandedWidth
     @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
-    @AppStorage(NotchSettingsKey.eqStyle) private var eqStyle = NotchSettingsDefaults.eqStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
@@ -207,13 +206,6 @@ struct SettingsAppearancePane: View {
                     glowSwatches
                 }
 
-                SettingsRow(title: "Equalizer") {
-                    SettingsSegmentedControl(
-                        selection: $eqStyle,
-                        options: [("mono", "Green"), ("tinted", "Album tint"), ("off", "Off")]
-                    )
-                }
-
                 SettingsRow(title: "When idle", isLast: true) {
                     SettingsSegmentedControl(
                         selection: $idleMode,
@@ -347,7 +339,6 @@ struct SettingsAppearancePane: View {
     private var collapsedPreviewSample: some View {
         let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
         let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: previewIsPill)
-        let eqTint = eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.equalizerGreen
         let radius = previewIsPill ? min(cornerRadius * 1.4, collapsedHeight / 2) : cornerRadius
 
         return HStack(spacing: 8) {
@@ -358,7 +349,7 @@ struct SettingsAppearancePane: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(MagnetiteColor.textPrimary)
                 .lineLimit(1)
-            if eqStyle != "off" { FourBarEqualizer(isPlaying: true, tint: eqTint) }
+            FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
         }
         .padding(.horizontal, previewIsPill ? 10 : 17)
         .frame(width: previewIsPill ? collapsedWidth : collapsedWidth + 14, height: collapsedHeight)
@@ -390,7 +381,6 @@ struct SettingsAppearancePane: View {
     private var expandedPreviewSample: some View {
         let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
         let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: false)
-        let eqTint = eqStyle == "tinted" ? Color(red: 103 / 255, green: 183 / 255, blue: 209 / 255) : MagnetiteColor.equalizerGreen
 
         return VStack(spacing: 8) {
             HStack(spacing: 10) {
@@ -407,7 +397,7 @@ struct SettingsAppearancePane: View {
                         .foregroundStyle(MagnetiteColor.textSecondary)
                 }
                 Spacer()
-                if eqStyle != "off" { FourBarEqualizer(isPlaying: true, tint: eqTint) }
+                FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
             }
             Capsule(style: .continuous)
                 .fill(Color.white.opacity(0.14))

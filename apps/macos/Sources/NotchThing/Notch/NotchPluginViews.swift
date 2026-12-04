@@ -12,10 +12,21 @@ enum NotchAuraStyle {
         if auraColorOverride != "auto", let manualToken = NotchColorToken(rawValue: auraColorOverride) {
             return color(for: manualToken).opacity(hudGlowStyle == "halo" ? 0.52 : 0.24)
         }
-        if hudGlowStyle == "obsidian" { return Color.white.opacity(0.14) }
+        if hudGlowStyle == "obsidian" { return .clear }
         let token = pluginRuntime.host.activeAccentColor(for: pluginRuntime.activeTabId)
             ?? pluginRuntime.host.resolveCollapsedSlots()?.accentColor
         return color(for: token).opacity(hudGlowStyle == "halo" ? 0.52 : 0.24)
+    }
+
+    static func rimWidth(
+        expanded: Bool,
+        isDraggingOver: Bool,
+        rimStyle: String,
+        hudGlowStyle: String
+    ) -> CGFloat {
+        if isDraggingOver { return 1.5 }
+        if rimStyle != "none" { return 1.0 }
+        return (expanded && hudGlowStyle == "glass") ? 1.0 : 0
     }
 
     static func color(for token: NotchColorToken?) -> Color {

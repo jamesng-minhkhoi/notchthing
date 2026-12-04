@@ -205,6 +205,54 @@ public enum BuiltInPluginCatalog {
         officialBuiltInIDs.contains(id)
     }
 
+    public static let musicManifest = PluginManifest(
+        id: "com.notchthing.music",
+        name: "Music Stash",
+        shortName: "Music",
+        icon: "music.note",
+        version: "1.0.0",
+        minHostVersion: "2.0.0",
+        author: "notchthing",
+        repository: "jamesng-minhkhoi/notchthing",
+        description: "Drop YouTube, Spotify, SoundCloud links or local audio straight into your notch.",
+        entry: "",
+        permissions: [.files],
+        allowedDomains: nil,
+        processMatch: nil,
+        dropTypes: [.url, .audio],
+        preferences: [
+            PluginPreferenceSpec(
+                key: "eqStyle",
+                title: "Equalizer",
+                description: "4-bar indicator style while playing",
+                type: "select",
+                defaultValue: .string("mono"),
+                options: ["mono", "tinted", "off"],
+                optionLabels: ["mono": "Green", "tinted": "Album tint", "off": "Off"]
+            )
+        ],
+        commands: nil,
+        collapsed: nil,
+        mcpTools: nil
+    )
+
+    /// Resolves Music Stash's equalizer style from plugin storage, migrating any legacy global `nmp.eqStyle` once.
+    public static func resolveEqualizerStyle(
+        storageStore: PluginStorageStore,
+        defaults: UserDefaults = .standard
+    ) -> String {
+        let pluginId = musicManifest.id
+        if let legacy = defaults.string(forKey: "nmp.eqStyle") {
+            if storageStore.getValue(pluginId: pluginId, key: "eqStyle") == nil {
+                storageStore.setPreference(pluginId: pluginId, key: "eqStyle", value: .string(legacy))
+            }
+            defaults.removeObject(forKey: "nmp.eqStyle")
+        }
+        let prefs = storageStore.allPreferences(pluginId: pluginId, specs: musicManifest.preferences ?? [])
+        if case .string(let value) = prefs["eqStyle"] { return value }
+        return "mono"
+    }
+
     public static let fallbackEntries: [RegistryEntry] = [
         RegistryEntry(
             id: "com.notchthing.music",

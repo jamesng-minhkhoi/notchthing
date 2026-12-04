@@ -118,4 +118,26 @@ struct HostAuditRegressionTests {
         #expect(resolved?.official == true)
         #expect(resolved?.latestVersion == official.latestVersion)
     }
+
+    @Test("Music Stash owns equalizer preference via PluginStorageStore and migrates legacy nmp.eqStyle")
+    func musicEqualizerOwnedByPluginOptions() throws {
+        let eqSpec = BuiltInPluginCatalog.musicManifest.preferences?.first { $0.key == "eqStyle" }
+        #expect(eqSpec?.options == ["mono", "tinted", "off"])
+
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("nt-eq-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+
+        let storage = PluginStorageStore(baseDirectory: base)
+        let suiteName = "nt.eq.test.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set("tinted", forKey: "nmp.eqStyle")
+        #expect(BuiltInPluginCatalog.resolveEqualizerStyle(storageStore: storage, defaults: defaults) == "tinted")
+        #expect(defaults.string(forKey: "nmp.eqStyle") == nil)
+
+        storage.setPreference(pluginId: BuiltInPluginCatalog.musicManifest.id, key: "eqStyle", value: .string("off"))
+        #expect(BuiltInPluginCatalog.resolveEqualizerStyle(storageStore: storage, defaults: defaults) == "off")
+    }
 }

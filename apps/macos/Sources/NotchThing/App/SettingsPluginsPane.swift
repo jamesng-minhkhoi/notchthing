@@ -217,7 +217,7 @@ struct SettingsPluginsPane: View {
         }
         .sheet(item: $configuringManifest) { manifest in
             PluginPreferencesSheet(manifest: manifest, storageStore: pluginRuntime.host.storageStore, permissionStore: pluginRuntime.host.permissionStore) {
-                pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: "preferences_changed")
+                pluginRuntime.notifyPreferencesChanged(pluginId: manifest.id)
             }
         }
         .alert("Add Community Registry?", isPresented: Binding(get: { pendingRegistryPrompt != nil }, set: { if !$0 { pendingRegistryPrompt = nil } }), presenting: pendingRegistryPrompt) { prompt in
@@ -258,7 +258,7 @@ struct SettingsPluginsPane: View {
 
     private func pluginRow(_ entry: RegistryEntry, isLast: Bool) -> some View {
         let enabled = pluginRuntime.isPluginEnabled(entry.id)
-        let installedManifest = pluginRuntime.host.manifests.first(where: { $0.id == entry.id })
+        let installedManifest = pluginRuntime.manifestForOptions(entry: entry)
         let hasConfig = !(installedManifest?.preferences ?? []).isEmpty
             || !(installedManifest?.commands ?? []).isEmpty
             || !(installedManifest?.permissions ?? []).isEmpty
