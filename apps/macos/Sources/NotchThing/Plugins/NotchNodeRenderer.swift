@@ -222,7 +222,7 @@ public struct NotchNodeRenderer: View {
             }
             .frame(height: 12)
 
-        case let .button(label, icon, style, actionId, payloadJSON, color, size, active, disabled, a11yLabel, a11yHint):
+        case let .button(label, icon, style, actionId, payloadJSON, color, size, active, disabled, a11yLabel, a11yHint, menuItems):
             NotchNodeButtonView(
                 label: label,
                 icon: icon,
@@ -233,6 +233,8 @@ public struct NotchNodeRenderer: View {
                 disabled: disabled,
                 a11yLabel: a11yLabel,
                 a11yHint: a11yHint,
+                menuItems: menuItems,
+                onMenuAction: onAction,
                 resolveColor: resolvedColor
             ) {
                 onAction(actionId, payloadJSON)
@@ -310,7 +312,7 @@ public struct NotchNodeRenderer: View {
                 onAction: onAction
             )
 
-        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON, detail):
+        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON, detail, contextMenu):
             NotchHoverRowView(
                 spacing: CGFloat(spacing ?? 10),
                 content: content,
@@ -319,6 +321,7 @@ public struct NotchNodeRenderer: View {
                 tapActionId: tapActionId,
                 tapPayloadJSON: tapPayloadJSON,
                 detail: detail,
+                contextMenu: contextMenu,
                 onAction: onAction
             )
         }

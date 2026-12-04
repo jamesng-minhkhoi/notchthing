@@ -737,11 +737,32 @@ struct PluginRuntimeTests {
                     a11yHint: nil
                 )
             ],
-            detail: .text(value: "PID 1234 · CPU 2%", size: .xs, weight: nil, color: .muted, mono: true, lines: 1)
+            detail: .text(value: "PID 1234 · CPU 2%", size: .xs, weight: nil, color: .muted, mono: true, lines: 1),
+            contextMenu: [
+                NotchMenuItem(label: "Rename", icon: "pencil", actionId: "rename", payloadJSON: #"{"id":"1"}"#),
+                NotchMenuItem(label: "Delete", icon: "trash", destructive: true, actionId: "delete", payloadJSON: #"{"id":"1"}"#)
+            ]
         )
         let encoded = try JSONEncoder().encode(node)
         let decoded = try JSONDecoder().decode(NotchNode.self, from: encoded)
         #expect(decoded == node)
+
+        let menuBtn = NotchNode.button(
+            label: "",
+            icon: "ellipsis",
+            style: "icon_halo",
+            actionId: "",
+            payloadJSON: nil,
+            color: nil,
+            size: nil,
+            active: nil,
+            disabled: nil,
+            a11yLabel: "Options",
+            a11yHint: nil,
+            menuItems: [NotchMenuItem(label: "Delete", icon: "trash", destructive: true, actionId: "del", payloadJSON: nil)]
+        )
+        let decodedBtn = try JSONDecoder().decode(NotchNode.self, from: try JSONEncoder().encode(menuBtn))
+        #expect(decodedBtn == menuBtn)
 
         let silkStack = NotchNode.vstack(spacing: 8, align: "leading", padding: nil, children: [node], motion: "snappy")
         let decodedStack = try JSONDecoder().decode(NotchNode.self, from: try JSONEncoder().encode(silkStack))
@@ -831,5 +852,23 @@ struct PluginRuntimeTests {
         let renamedJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
         #expect(renamedJSON.contains("Read 30 min"))
         #expect(renamedJSON.contains("chevron.left"))
+        #expect(renamedJSON.contains("\"ellipsis\""))
+        #expect(!renamedJSON.contains("\"delete_habit\""))
+
+        // Safe 2-step delete requires confirmation before removing habit
+        host.dispatchAction(pluginId: manifest.id, actionId: "request_delete_habit", payloadJSON: #"{"index":0}"#)
+        let confirmJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(confirmJSON.contains("Read 30 min"))
+        #expect(confirmJSON.contains("confirm_delete_habit"))
+
+        host.dispatchAction(pluginId: manifest.id, actionId: "cancel_delete_habit")
+        let cancelledJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(cancelledJSON.contains("Read 30 min"))
+        #expect(!cancelledJSON.contains("confirm_delete_habit"))
+
+        host.dispatchAction(pluginId: manifest.id, actionId: "request_delete_habit", payloadJSON: #"{"index":0}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "confirm_delete_habit", payloadJSON: #"{"index":0}"#)
+        let deletedJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
+        #expect(!deletedJSON.contains("Read 30 min"))
     }
 }

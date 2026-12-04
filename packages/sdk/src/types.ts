@@ -95,6 +95,14 @@ export interface PluginPreferenceSpec {
 
 export type NotchMotionPreset = "silk" | "snappy" | "none";
 
+export interface NotchMenuItem {
+  label: string;
+  icon?: string;
+  destructive?: boolean;
+  actionId: string;
+  payload?: Record<string, unknown>;
+}
+
 export type NotchNode =
   | {
       type: "hstack" | "vstack";
@@ -206,6 +214,7 @@ export type NotchNode =
       disabled?: boolean;
       a11yLabel?: string;
       a11yHint?: string;
+      menuItems?: NotchMenuItem[];
     }
   | {
       type: "dropzone";
@@ -269,6 +278,7 @@ export type NotchNode =
       tapActionId?: string;
       tapPayload?: Record<string, unknown>;
       detail?: NotchNode;
+      contextMenu?: NotchMenuItem[];
     };
 
 export interface VisualItem {

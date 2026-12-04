@@ -175,7 +175,7 @@ export const ui = {
 
   button(opts: {
     label?: string;
-    actionId: string;
+    actionId?: string;
     icon?: string;
     style?: ButtonStyle;
     payload?: Record<string, unknown>;
@@ -185,8 +185,9 @@ export const ui = {
     disabled?: boolean;
     a11yLabel?: string;
     a11yHint?: string;
+    menuItems?: import("./types.js").NotchMenuItem[];
   }): NotchNode {
-    return { type: "button", label: opts.label ?? "", ...opts };
+    return { type: "button", label: opts.label ?? "", actionId: opts.actionId ?? "", ...opts };
   },
 
   dropzone(label: string, accepts: DropType[]): NotchNode {
@@ -269,6 +270,7 @@ export const ui = {
     tapActionId?: string;
     tapPayload?: Record<string, unknown>;
     detail?: NotchNode;
+    contextMenu?: import("./types.js").NotchMenuItem[];
   }): NotchNode {
     return {
       type: "hover_row",
@@ -279,6 +281,7 @@ export const ui = {
       tapActionId: opts.tapActionId,
       tapPayload: opts.tapPayload,
       detail: opts.detail,
+      contextMenu: opts.contextMenu,
     };
   },
 };

@@ -321,8 +321,8 @@ export const SDK_API_ITEMS: SdkApiItem[] = [
   },
   {
     category: "interactive",
-    signature: "ui.button({ label, icon, style, color, size, active, disabled, a11yLabel })",
-    description: "13 styles: primary, ghost, subtle, destructive, check, orb, orb_amber, orb_amber_solid, text_active, text_muted, icon_halo (spins arrow.clockwise / bursts checkmark), chip, chip_active.",
+    signature: "ui.button({ label, icon, style, color, size, active, disabled, menuItems, a11yLabel })",
+    description: "13 styles: primary, ghost, subtle, destructive, check, orb, orb_amber, orb_amber_solid, text_active, text_muted, icon_halo (spins arrow.clockwise / bursts checkmark), chip, chip_active; optional menuItems renders a native macOS dropdown Menu.",
     badge: "v2.4.4",
   },
   {
@@ -337,8 +337,8 @@ export const SDK_API_ITEMS: SdkApiItem[] = [
   },
   {
     category: "data",
-    signature: "ui.hoverRow({ content, trailing, actions, tapActionId, tapPayload, detail })",
-    description: "Borderless visionOS Fluid Float row with 3px blur-dissolve hover actions, optional tap, and unified inline detail accordion.",
+    signature: "ui.hoverRow({ content, trailing, actions, tapActionId, tapPayload, detail, contextMenu })",
+    description: "Borderless visionOS Fluid Float row with 3px blur-dissolve hover actions, optional tap highlight (when interactive), inline detail accordion, and right-click contextMenu.",
     badge: "v2.4.4",
   },
   {

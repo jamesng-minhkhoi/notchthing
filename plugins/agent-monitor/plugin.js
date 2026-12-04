@@ -287,9 +287,23 @@ function buildActivityDetail(state) {
       a11yLabel: "Back to agents",
       actionId: "close_activity",
     }),
-    ui.icon(brandToken(brand, style), { color: "primary", size: 12 }),
-    ui.text(name, { size: "sm", weight: "semibold", color: "primary", lines: 1 }),
-    ui.text("· " + plan, { size: "xs", color: "muted", lines: 1 }),
+    ui.vstack({ align: "leading", spacing: 2 }, [
+      ui.hstack({ align: "center", spacing: 6 }, [
+        ui.icon(brandToken(brand, style), { color: "primary", size: 12 }),
+        ui.text(name, { size: "sm", weight: "semibold", color: "primary", lines: 1 }),
+        ui.text("· " + plan, { size: "xs", color: "muted", lines: 1 }),
+      ]),
+      ui.button({
+        label: state.copiedEmail ? "Copied" : email,
+        icon: state.copiedEmail ? "checkmark" : "doc.on.doc",
+        style: "ghost",
+        size: "xs",
+        color: state.copiedEmail ? "green" : undefined,
+        a11yLabel: "Copy account",
+        actionId: "copy_email",
+        payload: { email: email },
+      }),
+    ]),
     ui.spacer(),
     ui.button({
       icon: "arrow.clockwise",
@@ -337,24 +351,12 @@ function buildActivityDetail(state) {
   );
 
   sections.push(
-    ui.hstack({ align: "center", spacing: 8 }, [
-      ui.text("Today " + String(today) + " · Streak " + String(streak) + "d · 30d " + String(month), {
-        size: "xs",
-        mono: true,
-        color: "secondary",
-        lines: 1,
-      }),
-      ui.spacer(),
-      ui.button({
-        label: state.copiedEmail ? "Copied" : email,
-        icon: state.copiedEmail ? "checkmark" : "doc.on.doc",
-        style: "ghost",
-        color: state.copiedEmail ? "green" : undefined,
-        a11yLabel: "Copy account",
-        actionId: "copy_email",
-        payload: { email: email },
-      }),
-    ])
+    ui.text("Today " + String(today) + " · Streak " + String(streak) + "d · 30d " + String(month), {
+      size: "xs",
+      mono: true,
+      color: "secondary",
+      lines: 1,
+    })
   );
 
   return ui.vstack({ align: "leading", spacing: 11 }, sections);

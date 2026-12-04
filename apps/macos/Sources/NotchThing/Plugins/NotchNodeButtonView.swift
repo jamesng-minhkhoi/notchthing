@@ -11,6 +11,8 @@ struct NotchNodeButtonView: View {
     let disabled: Bool?
     let a11yLabel: String?
     let a11yHint: String?
+    var menuItems: [NotchMenuItem]?
+    var onMenuAction: ((String, String?) -> Void)?
     let resolveColor: (NotchColorToken) -> Color
     let onTap: () -> Void
 
@@ -34,6 +36,18 @@ struct NotchNodeButtonView: View {
                 let tint = resolveColor(color ?? NotchColorToken(rawValue: legacyKey) ?? .green)
                 let dim: CGFloat = (size == .xs || label == "sm") ? 20 : ((size == .sm || label == "md") ? 22 : 28)
                 NotchCheckButton(checked: isOn, tint: tint, size: dim, accessibilityLabel: icon ?? label, action: onTap)
+            } else if let menuItems, !menuItems.isEmpty {
+                Menu {
+                    notchMenuButtons(items: menuItems) { actionId, payloadJSON in
+                        onMenuAction?(actionId, payloadJSON)
+                    }
+                } label: {
+                    buttonLabel
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .focusEffectDisabled()
             } else {
                 Button(action: onTap) {
                     buttonLabel
@@ -151,31 +165,53 @@ struct NotchNodeButtonView: View {
     private var defaultPillLabel: some View {
         let tint = color.map(resolveColor)
         let isPrimary = style == "primary"
+        let isGhost = style == "ghost"
+        let isXS = size == .xs
         let bgColor: Color = {
             if let tint { return tint.opacity(0.2) }
             if isPrimary { return Color.white }
-            if style == "ghost" { return Color.clear }
+            if isGhost { return Color.clear }
             return Color.white.opacity(0.12)
         }()
         let fgColor: Color = {
             if let tint { return tint }
-            return isPrimary ? Color.black : Color.white
+            return isPrimary ? Color.black : (isGhost ? Color.white.opacity(0.72) : Color.white)
         }()
 
         return HStack(spacing: 4) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: isXS ? 10 : 11, weight: .semibold))
                     .contentTransition(MagnetiteMotion.reduceMotion ? .identity : .symbolEffect(.replace))
             }
             Text(label)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.system(size: isXS ? 10.5 : 11.5, weight: isXS ? .medium : .semibold, design: isXS ? .monospaced : .default))
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 5)
+        .padding(.horizontal, isGhost ? 4 : 12)
+        .padding(.vertical, isGhost ? 2 : 5)
         .background(bgColor, in: Capsule())
         .foregroundStyle(fgColor)
         .animation(MagnetiteMotion.sequoiaSilk, value: label)
         .animation(MagnetiteMotion.sequoiaSilk, value: color)
+    }
+}
+
+@ViewBuilder
+func notchMenuButtons(
+    items: [NotchMenuItem],
+    onAction: @escaping (String, String?) -> Void
+) -> some View {
+    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+        Button(role: item.destructive == true ? .destructive : nil) {
+            onAction(item.actionId, item.payloadJSON)
+        } label: {
+            if let icon = item.icon {
+                Label(item.label, systemImage: icon)
+            } else {
+                Text(item.label)
+            }
+        }
     }
 }

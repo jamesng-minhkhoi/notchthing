@@ -157,12 +157,14 @@ struct NotchHoverRowView: View {
     let tapActionId: String?
     let tapPayloadJSON: String?
     let detail: NotchNode?
+    var contextMenu: [NotchMenuItem]?
     let onAction: (String, String?) -> Void
 
     @State private var isHovered = false
 
     private var reduceMotion: Bool { MagnetiteMotion.reduceMotion }
     private var isExpanded: Bool { detail != nil }
+    private var isInteractiveRow: Bool { !(tapActionId ?? "").isEmpty || isExpanded }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -227,7 +229,7 @@ struct NotchHoverRowView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(Color.white.opacity(isExpanded ? 0.068 : (isHovered ? 0.055 : 0)))
+                .fill(Color.white.opacity(isExpanded ? 0.068 : (isHovered && isInteractiveRow ? 0.055 : 0)))
         )
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -239,6 +241,11 @@ struct NotchHoverRowView: View {
         .onTapGesture {
             if let tapActionId, !tapActionId.isEmpty {
                 onAction(tapActionId, tapPayloadJSON)
+            }
+        }
+        .contextMenu {
+            if let menu = contextMenu, !menu.isEmpty {
+                notchMenuButtons(items: menu, onAction: onAction)
             }
         }
     }

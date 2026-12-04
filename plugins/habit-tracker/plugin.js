@@ -94,15 +94,20 @@ function nextHabitId() {
   return "h-" + Date.now() + "-" + (++habitSeq);
 }
 
-function resolveDetailIndex(hs, state) {
-  if (state.detailHabitId) {
+function resolveTargetIndex(hs, p) {
+  if (!p) return -1;
+  if (p.id) {
     for (var i = 0; i < hs.length; i++) {
-      if (hs[i].id === state.detailHabitId) return i;
+      if (hs[i].id === p.id) return i;
     }
     return -1;
   }
-  if (typeof state.detailIndex === "number" && hs[state.detailIndex]) {
-    return state.detailIndex;
+  return (typeof p.index === "number" && hs[p.index]) ? p.index : -1;
+}
+
+function resolveDetailIndex(hs, state) {
+  if (state.detailHabitId || typeof state.detailIndex === "number") {
+    return resolveTargetIndex(hs, { id: state.detailHabitId, index: state.detailIndex });
   }
   return -1;
 }
@@ -126,6 +131,22 @@ function checkBtn(habit, index, isOn, size) {
   });
 }
 
+function habitMenuItems(habit, index) {
+  return [
+    { label: "Rename Habit", icon: "pencil", actionId: "start_rename", payload: { id: habit.id, index: index } },
+    { label: "Delete Habit…", icon: "trash", destructive: true, actionId: "request_delete_habit", payload: { id: habit.id, index: index } }
+  ];
+}
+
+function deleteConfirmRow(habit, index) {
+  return ui.hstack({ align: "center", spacing: 6 }, [
+    ui.text("Delete \"" + habit.name + "\"?", { size: "xs", weight: "medium", color: "red", lines: 1 }),
+    ui.spacer(),
+    ui.button({ label: "Cancel", style: "subtle", size: "xs", actionId: "cancel_delete_habit" }),
+    ui.button({ label: "Delete", style: "destructive", size: "xs", actionId: "confirm_delete_habit", payload: { id: habit.id, index: index } })
+  ]);
+}
+
 definePlugin({
   initialState: {
     habits: defaultHabits(),
@@ -136,6 +157,7 @@ definePlugin({
     detailHabitId: null,
     editingName: false,
     renameDraft: "",
+    confirmDeleteId: null,
     adding: false,
     draftName: "",
     draftColorIdx: 0
@@ -250,30 +272,33 @@ definePlugin({
           })
         ]);
       } else {
-        detailHeader = ui.hoverRow({
-          spacing: 8,
-          tapActionId: "start_rename",
-          content: [
-            ui.button({ icon: "chevron.left", style: "icon_halo", a11yLabel: "Back to habits", actionId: "close_detail" }),
-            ui.icon(dh.icon || "checkmark.circle.fill", { color: dh.color || "green", size: 24, tiled: true }),
-            ui.text(dh.name, { size: "sm", weight: "semibold", color: "primary", lines: 1 }),
-            ui.text(completionPct(dh, 28) + "% (4w)", { size: "xs", mono: true, color: "muted", lines: 1 })
-          ],
-          actions: [
-            ui.button({ icon: "pencil", style: "icon_halo", a11yLabel: "Rename habit", actionId: "start_rename" }),
-            ui.button({ icon: "xmark", style: "icon_halo", a11yLabel: "Delete habit", actionId: "delete_habit", payload: { id: dh.id, index: dIdx } })
-          ]
-        });
+        detailHeader = ui.hstack({ align: "center", spacing: 8 }, [
+          ui.button({ icon: "chevron.left", style: "icon_halo", a11yLabel: "Back to habits", actionId: "close_detail" }),
+          ui.icon(dh.icon || "checkmark.circle.fill", { color: dh.color || "green", size: 24, tiled: true }),
+          ui.text(dh.name, { size: "sm", weight: "semibold", color: "primary", lines: 1 }),
+          ui.text("· " + completionPct(dh, 28) + "% (4w)", { size: "xs", mono: true, color: "muted", lines: 1 }),
+          ui.spacer(),
+          ui.button({
+            icon: "ellipsis",
+            style: "icon_halo",
+            a11yLabel: "Habit options",
+            menuItems: habitMenuItems(dh, dIdx)
+          })
+        ]);
       }
-      return ui.vstack({ align: "leading", spacing: 10 }, [
-        detailHeader,
+      var detailParts = [detailHeader];
+      if (s.confirmDeleteId === dh.id) {
+        detailParts.push(deleteConfirmRow(dh, dIdx));
+      }
+      detailParts.push(
         ui.heatmap(dg.cells, { rows: 7, color: dh.color || "green", cellSize: 10, spacing: 2.5, todayIndex: dg.todayIndex, cellLabels: dg.labels }),
         ui.hstack({ align: "center", spacing: 8 }, [
           ui.text(calcStreak(dh) + "-day streak · " + completionPct(dh, 28) + "% (4w)", { size: "xs", mono: true, color: "secondary", lines: 1 }),
           ui.spacer(),
           checkBtn(dh, dIdx, dOn, "md")
         ])
-      ]);
+      );
+      return ui.vstack({ align: "leading", spacing: 10 }, detailParts);
     }
 
     var cardsBtn = ui.button({ icon: "square.grid.2x2", style: "icon_halo", active: mode === "cards", a11yLabel: "Cards view", actionId: "set_mode", payload: { mode: "cards" } });
@@ -329,6 +354,7 @@ definePlugin({
           spacing: 8,
           tapActionId: "open_detail",
           tapPayload: { id: item.id, index: i },
+          contextMenu: habitMenuItems(item, i),
           content: [
             ui.icon(item.icon || "checkmark.circle.fill", { color: item.color || "green", size: 28, tiled: true }),
             ui.vstack({ align: "leading", spacing: 1 }, [
@@ -345,6 +371,9 @@ definePlugin({
             checkBtn(item, i, itemOn, "md")
           ]
         }));
+        if (s.confirmDeleteId === item.id) {
+          rows.push(deleteConfirmRow(item, i));
+        }
       }
       return ui.vstack({ align: "leading", spacing: 4 }, rows);
     }
@@ -388,6 +417,7 @@ definePlugin({
       spacing: 10,
       tapActionId: "open_detail",
       tapPayload: { id: h.id, index: page },
+      contextMenu: habitMenuItems(h, page),
       content: [
         ui.icon(h.icon || "checkmark.circle.fill", { color: h.color || "green", size: 30, tiled: true }),
         ui.vstack({ align: "leading", spacing: 1 }, [
@@ -398,6 +428,9 @@ definePlugin({
       trailing: checkBtn(h, page, isOn, "md"),
       actions: [checkBtn(h, page, isOn, "md")]
     }));
+    if (s.confirmDeleteId === h.id) {
+      rows.push(deleteConfirmRow(h, page));
+    }
     rows.push(ui.heatmap(g.cells, { rows: 7, color: h.color || "green", cellSize: 10, spacing: 2.5, todayIndex: g.todayIndex, cellLabels: g.labels }));
     rows.push(ui.hstack({ align: "center", spacing: 8 }, [
       ui.spacer(),
@@ -410,31 +443,24 @@ definePlugin({
   onAction: function (id, p, ctx) {
     var hs = (ctx.state.habits || []).slice();
     if (id === "set_mode" && p && p.mode) {
-      saveAndSet(ctx, { viewMode: p.mode, detailIndex: null, detailHabitId: null, editingName: false });
+      saveAndSet(ctx, { viewMode: p.mode, detailIndex: null, detailHabitId: null, editingName: false, confirmDeleteId: null });
       return;
     }
     if (id === "open_detail" && p) {
-      var openIdx = -1;
-      if (p.id) {
-        for (var oi = 0; oi < hs.length; oi++) {
-          if (hs[oi].id === p.id) { openIdx = oi; break; }
-        }
-      } else if (typeof p.index === "number" && hs[p.index]) {
-        openIdx = p.index;
-      }
+      var openIdx = resolveTargetIndex(hs, p);
       if (openIdx >= 0 && hs[openIdx]) {
-        ctx.setState({ detailIndex: openIdx, detailHabitId: hs[openIdx].id, editingName: false, renameDraft: hs[openIdx].name });
+        ctx.setState({ detailIndex: openIdx, detailHabitId: hs[openIdx].id, editingName: false, confirmDeleteId: null, renameDraft: hs[openIdx].name });
       }
       return;
     }
     if (id === "close_detail") {
-      ctx.setState({ detailIndex: null, detailHabitId: null, editingName: false, renameDraft: "" });
+      ctx.setState({ detailIndex: null, detailHabitId: null, editingName: false, confirmDeleteId: null, renameDraft: "" });
       return;
     }
     if (id === "start_rename") {
-      var idx = resolveDetailIndex(hs, ctx.state);
+      var idx = p && (p.id || typeof p.index === "number") ? resolveTargetIndex(hs, p) : resolveDetailIndex(hs, ctx.state);
       if (idx >= 0 && hs[idx]) {
-        ctx.setState({ editingName: true, renameDraft: hs[idx].name });
+        ctx.setState({ detailIndex: idx, detailHabitId: hs[idx].id, editingName: true, confirmDeleteId: null, renameDraft: hs[idx].name });
       }
       return;
     }
@@ -455,19 +481,23 @@ definePlugin({
       }
       return;
     }
-    if (id === "delete_habit" && p) {
-      var delIdx = -1;
-      if (p.id) {
-        for (var di = 0; di < hs.length; di++) {
-          if (hs[di].id === p.id) { delIdx = di; break; }
-        }
-      } else if (typeof p.index === "number" && hs[p.index]) {
-        delIdx = p.index;
+    if (id === "request_delete_habit" && p) {
+      var reqIdx = resolveTargetIndex(hs, p);
+      if (reqIdx >= 0 && hs[reqIdx]) {
+        ctx.setState({ confirmDeleteId: hs[reqIdx].id, editingName: false });
       }
+      return;
+    }
+    if (id === "cancel_delete_habit") {
+      ctx.setState({ confirmDeleteId: null });
+      return;
+    }
+    if ((id === "confirm_delete_habit" || id === "delete_habit") && p) {
+      var delIdx = resolveTargetIndex(hs, p);
       if (delIdx >= 0) {
         hs.splice(delIdx, 1);
         var nextPage = Math.max(0, Math.min(hs.length - 1, ctx.state.page || 0));
-        saveAndSet(ctx, { habits: hs, detailIndex: null, detailHabitId: null, editingName: false, page: nextPage, selected: nextPage });
+        saveAndSet(ctx, { habits: hs, detailIndex: null, detailHabitId: null, editingName: false, confirmDeleteId: null, page: nextPage, selected: nextPage });
       }
       return;
     }

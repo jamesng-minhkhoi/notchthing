@@ -20,7 +20,7 @@ extension NotchNode {
         case files, removeActionId, clearActionId, emptyTitle, emptySubtitle
         case count, activeIndex, dotColors
         case items, compact, pinActionId, stepActionId
-        case content, trailing, actions, tapActionId, tapPayload, detail
+        case content, trailing, actions, tapActionId, tapPayload, detail, menuItems, contextMenu
     }
 
     public init(from decoder: Decoder) throws {
@@ -186,11 +186,7 @@ extension NotchNode {
                 emptySubtitle: try c.decodeIfPresent(String.self, forKey: .emptySubtitle)
             )
         case "hover_row":
-            var tapPayloadJSON: String?
-            if let rawPayload = try c.decodeIfPresent([String: AnyCodableValue].self, forKey: .tapPayload),
-               let data = try? JSONEncoder().encode(rawPayload) {
-                tapPayloadJSON = String(data: data, encoding: .utf8)
-            }
+            let tapPayloadJSON = try Self.decodePayloadJSON(from: c, forKey: .tapPayload)
             self = .hoverRow(
                 spacing: try c.decodeIfPresent(Double.self, forKey: .spacing),
                 content: try c.decodeIfPresent([NotchNode].self, forKey: .content) ?? [],
@@ -198,31 +194,35 @@ extension NotchNode {
                 actions: try c.decodeIfPresent([NotchNode].self, forKey: .actions) ?? [],
                 tapActionId: try c.decodeIfPresent(String.self, forKey: .tapActionId),
                 tapPayloadJSON: tapPayloadJSON,
-                detail: try c.decodeIfPresent(NotchNode.self, forKey: .detail)
+                detail: try c.decodeIfPresent(NotchNode.self, forKey: .detail),
+                contextMenu: try c.decodeIfPresent([NotchMenuItem].self, forKey: .contextMenu)
             )
         default:
             self = .text(value: "", size: .xs, weight: nil, color: .muted, mono: nil, lines: 1)
         }
     }
 
+    private static func decodePayloadJSON(from c: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys) throws -> String? {
+        guard let rawPayload = try c.decodeIfPresent([String: AnyCodableValue].self, forKey: key),
+              let data = try? JSONEncoder().encode(rawPayload) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     private static func decodeButton(from c: KeyedDecodingContainer<CodingKeys>) throws -> NotchNode {
-        var payloadJSON: String?
-        if let rawPayload = try c.decodeIfPresent([String: AnyCodableValue].self, forKey: .payload),
-           let data = try? JSONEncoder().encode(rawPayload) {
-            payloadJSON = String(data: data, encoding: .utf8)
-        }
+        let payloadJSON = try decodePayloadJSON(from: c, forKey: .payload)
         return .button(
             label: try c.decodeIfPresent(String.self, forKey: .label) ?? "",
             icon: try c.decodeIfPresent(String.self, forKey: .icon),
             style: try c.decodeIfPresent(String.self, forKey: .style),
-            actionId: try c.decode(String.self, forKey: .actionId),
+            actionId: try c.decodeIfPresent(String.self, forKey: .actionId) ?? "",
             payloadJSON: payloadJSON,
             color: try c.decodeIfPresent(NotchColorToken.self, forKey: .color),
             size: try c.decodeIfPresent(NotchTextSize.self, forKey: .size),
             active: try c.decodeIfPresent(Bool.self, forKey: .active),
             disabled: try c.decodeIfPresent(Bool.self, forKey: .disabled),
             a11yLabel: try c.decodeIfPresent(String.self, forKey: .a11yLabel),
-            a11yHint: try c.decodeIfPresent(String.self, forKey: .a11yHint)
+            a11yHint: try c.decodeIfPresent(String.self, forKey: .a11yHint),
+            menuItems: try c.decodeIfPresent([NotchMenuItem].self, forKey: .menuItems)
         )
     }
 
@@ -318,7 +318,7 @@ extension NotchNode {
             try c.encode("waveform", forKey: .type)
             try c.encode(active, forKey: .active)
             try c.encodeIfPresent(color, forKey: .color)
-        case let .button(label, icon, style, actionId, _, color, size, active, disabled, a11yLabel, a11yHint):
+        case let .button(label, icon, style, actionId, _, color, size, active, disabled, a11yLabel, a11yHint, menuItems):
             try c.encode("button", forKey: .type)
             try c.encode(label, forKey: .label)
             try c.encodeIfPresent(icon, forKey: .icon)
@@ -330,6 +330,7 @@ extension NotchNode {
             try c.encodeIfPresent(disabled, forKey: .disabled)
             try c.encodeIfPresent(a11yLabel, forKey: .a11yLabel)
             try c.encodeIfPresent(a11yHint, forKey: .a11yHint)
+            try c.encodeIfPresent(menuItems, forKey: .menuItems)
         case let .dropzone(label, accepts):
             try c.encode("dropzone", forKey: .type)
             try c.encode(label, forKey: .label)
@@ -377,7 +378,7 @@ extension NotchNode {
             try c.encodeIfPresent(removeActionId, forKey: .removeActionId)
             try c.encodeIfPresent(emptyTitle, forKey: .emptyTitle)
             try c.encodeIfPresent(emptySubtitle, forKey: .emptySubtitle)
-        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON, detail):
+        case let .hoverRow(spacing, content, trailing, actions, tapActionId, tapPayloadJSON, detail, contextMenu):
             try c.encode("hover_row", forKey: .type)
             try c.encodeIfPresent(spacing, forKey: .spacing)
             try c.encode(content, forKey: .content)
@@ -385,11 +386,45 @@ extension NotchNode {
             try c.encode(actions, forKey: .actions)
             try c.encodeIfPresent(tapActionId, forKey: .tapActionId)
             try c.encodeIfPresent(detail, forKey: .detail)
+            try c.encodeIfPresent(contextMenu, forKey: .contextMenu)
             if let tapPayloadJSON,
                let data = tapPayloadJSON.data(using: .utf8),
                let decoded = try? JSONDecoder().decode([String: AnyCodableValue].self, from: data) {
                 try c.encode(decoded, forKey: .tapPayload)
             }
+        }
+    }
+}
+
+extension NotchMenuItem {
+    private enum MenuKeys: String, CodingKey {
+        case label, icon, destructive, actionId, payload
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: MenuKeys.self)
+        label = try c.decode(String.self, forKey: .label)
+        icon = try c.decodeIfPresent(String.self, forKey: .icon)
+        destructive = try c.decodeIfPresent(Bool.self, forKey: .destructive)
+        actionId = try c.decode(String.self, forKey: .actionId)
+        if let rawPayload = try c.decodeIfPresent([String: AnyCodableValue].self, forKey: .payload),
+           let data = try? JSONEncoder().encode(rawPayload) {
+            payloadJSON = String(data: data, encoding: .utf8)
+        } else {
+            payloadJSON = nil
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: MenuKeys.self)
+        try c.encode(label, forKey: .label)
+        try c.encodeIfPresent(icon, forKey: .icon)
+        try c.encodeIfPresent(destructive, forKey: .destructive)
+        try c.encode(actionId, forKey: .actionId)
+        if let payloadJSON,
+           let data = payloadJSON.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([String: AnyCodableValue].self, from: data) {
+            try c.encode(decoded, forKey: .payload)
         }
     }
 }

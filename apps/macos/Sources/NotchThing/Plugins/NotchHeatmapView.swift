@@ -22,7 +22,15 @@ struct NotchHeatmapView: View {
         let rowCount = max(1, rows)
         let colCount = max(1, Int(ceil(Double(cells.count) / Double(rowCount))))
         let maxValue = cells.max() ?? 1
+        let labels = cellLabels ?? []
+        let hasLabels = labels.contains { !$0.isEmpty }
         let activeLabelIdx = hoveredIndex ?? pinnedIndex
+        let activeLabel: String? = {
+            guard let idx = activeLabelIdx, idx >= 0, idx < labels.count, !labels[idx].isEmpty else {
+                return nil
+            }
+            return labels[idx]
+        }()
 
         VStack(alignment: .leading, spacing: 5) {
             if colCount >= 14 {
@@ -39,18 +47,19 @@ struct NotchHeatmapView: View {
                 heatmapGrid(colCount: colCount, rowCount: rowCount, maxValue: maxValue, resolvedCell: cellSize)
             }
 
-            if let idx = activeLabelIdx,
-               let labels = cellLabels,
-               idx >= 0,
-               idx < labels.count,
-               !labels[idx].isEmpty {
-                Text(labels[idx])
+            if hasLabels {
+                Text(activeLabel ?? "Hover a cell to inspect · Click to pin")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(hoveredIndex != nil ? Color.white.opacity(0.88) : MagnetiteColor.textSecondary)
-                    .transition(.opacity)
+                    .foregroundStyle(
+                        activeLabel == nil
+                            ? MagnetiteColor.textMuted
+                            : (hoveredIndex != nil ? Color.white.opacity(0.90) : MagnetiteColor.textSecondary)
+                    )
+                    .lineLimit(1)
+                    .frame(height: 15, alignment: .leading)
+                    .animation(reduceMotion ? .none : .easeOut(duration: 0.14), value: activeLabel)
             }
         }
-        .animation(reduceMotion ? .none : .easeOut(duration: 0.16), value: activeLabelIdx)
         .onAppear {
             guard !bloomed else { return }
             bloomed = true
@@ -59,28 +68,36 @@ struct NotchHeatmapView: View {
 
     private func heatmapGrid(colCount: Int, rowCount: Int, maxValue: Int, resolvedCell: CGFloat) -> some View {
         let radius = max(2, resolvedCell * 0.28)
-        return HStack(spacing: spacing) {
+        let pad = spacing / 2
+        return HStack(spacing: 0) {
             ForEach(0..<colCount, id: \.self) { col in
-                VStack(spacing: spacing) {
+                VStack(spacing: 0) {
                     ForEach(0..<rowCount, id: \.self) { row in
                         let idx = col * rowCount + row
                         if idx < cells.count {
                             cellView(
-                                value: cells[idx],
-                                maxValue: maxValue,
-                                index: idx,
-                                col: col,
-                                row: row,
-                                rowCount: rowCount,
-                                resolvedCell: resolvedCell,
-                                radius: radius
+                                spec: HeatmapCellSpec(
+                                    index: idx,
+                                    col: col,
+                                    row: row,
+                                    rowCount: rowCount,
+                                    maxValue: maxValue,
+                                    resolvedCell: resolvedCell,
+                                    radius: radius
+                                )
                             )
                         } else {
-                            Color.clear.frame(width: resolvedCell, height: resolvedCell)
+                            Color.clear
+                                .frame(width: resolvedCell, height: resolvedCell)
+                                .padding(pad)
                         }
                     }
                 }
             }
+        }
+        .padding(-pad)
+        .onHover { hovering in
+            if !hovering { hoveredIndex = nil }
         }
     }
 
@@ -100,67 +117,65 @@ struct NotchHeatmapView: View {
         return abs(hCol - col) + abs(hRow - row) == 1
     }
 
-    @ViewBuilder
-    private func cellView(
-        value: Int,
-        maxValue: Int,
-        index: Int,
-        col: Int,
-        row: Int,
-        rowCount: Int,
-        resolvedCell: CGFloat,
-        radius: CGFloat
-    ) -> some View {
-        let isFuture = value < 0
-        let isDone = value > 0
-        let isToday = todayIndex == index
-        let isHovered = hoveredIndex == index && !isFuture
-        let isPinned = pinnedIndex == index && !isFuture
-        let isAdj = !isHovered && !isFuture && isNeighbor(col: col, row: row, rowCount: rowCount)
-        let targetScale: CGFloat = {
-            if !bloomed && !reduceMotion { return 0.72 }
-            if reduceMotion { return 1.0 }
-            if isHovered { return 1.38 }
-            if isAdj { return 1.14 }
-            return 1.0
-        }()
-        let bloomDelay = reduceMotion ? 0 : min(0.45, Double(col) * 0.012 + Double(row) * 0.008)
+    private struct HeatmapCellSpec {
+        let index: Int
+        let col: Int
+        let row: Int
+        let rowCount: Int
+        let maxValue: Int
+        let resolvedCell: CGFloat
+        let radius: CGFloat
+    }
 
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(fillColor(value: value, maxValue: maxValue))
-            .frame(width: resolvedCell, height: resolvedCell)
+    private func cellScale(isFuture: Bool, isHovered: Bool, isAdj: Bool) -> CGFloat {
+        if reduceMotion { return 1.0 }
+        if !bloomed { return 0.72 }
+        if isFuture { return 1.0 }
+        if isHovered { return 1.38 }
+        return isAdj ? 1.14 : 1.0
+    }
+
+    private func cellBorderOpacity(isPinned: Bool, isToday: Bool, isDone: Bool) -> Double {
+        if isPinned { return 0.88 }
+        if isToday { return isDone ? 0.45 : 0.58 }
+        return 0
+    }
+
+    @ViewBuilder
+    private func cellView(spec: HeatmapCellSpec) -> some View {
+        let value = cells[spec.index]
+        let isFuture = value < 0
+        let isHovered = hoveredIndex == spec.index && !isFuture
+        let isPinned = pinnedIndex == spec.index && !isFuture
+        let isAdj = !isHovered && !isFuture && isNeighbor(col: spec.col, row: spec.row, rowCount: spec.rowCount)
+        let borderAlpha = cellBorderOpacity(isPinned: isPinned, isToday: todayIndex == spec.index, isDone: value > 0)
+        let bloomDelay = reduceMotion ? 0 : min(0.45, Double(spec.col) * 0.012 + Double(spec.row) * 0.008)
+
+        RoundedRectangle(cornerRadius: spec.radius, style: .continuous)
+            .fill(fillColor(value: value, maxValue: spec.maxValue))
+            .frame(width: spec.resolvedCell, height: spec.resolvedCell)
             .overlay {
-                if isPinned {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.88), lineWidth: 1.2)
-                } else if isToday {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(isDone ? 0.45 : 0.58), lineWidth: 1)
+                if borderAlpha > 0 {
+                    RoundedRectangle(cornerRadius: spec.radius, style: .continuous)
+                        .strokeBorder(Color.white.opacity(borderAlpha), lineWidth: isPinned ? 1.2 : 1)
                 }
             }
-            .shadow(color: isHovered && isDone && !reduceMotion ? color.opacity(0.55) : .clear, radius: isHovered ? 5 : 0)
+            .shadow(color: isHovered && value > 0 && !reduceMotion ? color.opacity(0.55) : .clear, radius: isHovered ? 5 : 0)
             .opacity(bloomed || reduceMotion ? 1 : 0)
-            .scaleEffect(targetScale)
+            .scaleEffect(cellScale(isFuture: isFuture, isHovered: isHovered, isAdj: isAdj))
             .zIndex(isHovered ? 2 : (isAdj ? 1 : 0))
-            .animation(
-                reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.06).delay(bloomed ? 0 : bloomDelay),
-                value: bloomed
-            )
-            .animation(
-                reduceMotion ? .none : .spring(duration: 0.34, bounce: 0.08),
-                value: hoveredIndex
-            )
-            .animation(
-                reduceMotion ? .none : .spring(duration: 0.28, bounce: 0.05),
-                value: isPinned
-            )
+            .animation(reduceMotion ? .none : .spring(duration: 0.42, bounce: 0.06).delay(bloomed ? 0 : bloomDelay), value: bloomed)
+            .animation(reduceMotion ? .none : .spring(duration: 0.34, bounce: 0.08), value: hoveredIndex)
+            .animation(reduceMotion ? .none : .spring(duration: 0.28, bounce: 0.05), value: isPinned)
+            .padding(spacing / 2)
+            .contentShape(Rectangle())
             .onHover { hovering in
                 guard !isFuture else { return }
-                hoveredIndex = hovering ? index : (hoveredIndex == index ? nil : hoveredIndex)
+                hoveredIndex = hovering ? spec.index : (hoveredIndex == spec.index ? nil : hoveredIndex)
             }
             .onTapGesture {
                 guard !isFuture else { return }
-                pinnedIndex = (pinnedIndex == index) ? nil : index
+                pinnedIndex = (pinnedIndex == spec.index) ? nil : spec.index
             }
     }
 }

@@ -169,6 +169,28 @@ public enum CollapsedSlotMode: String, Codable, CaseIterable, Sendable {
     case autoCycle = "carousel"
 }
 
+public struct NotchMenuItem: Codable, Equatable, Sendable {
+    public let label: String
+    public let icon: String?
+    public let destructive: Bool?
+    public let actionId: String
+    public let payloadJSON: String?
+
+    public init(
+        label: String,
+        icon: String? = nil,
+        destructive: Bool? = nil,
+        actionId: String,
+        payloadJSON: String? = nil
+    ) {
+        self.label = label
+        self.icon = icon
+        self.destructive = destructive
+        self.actionId = actionId
+        self.payloadJSON = payloadJSON
+    }
+}
+
 public indirect enum NotchNode: Codable, Equatable, Sendable {
     case hstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode], motion: String? = nil)
     case vstack(spacing: Double?, align: String?, padding: Double?, children: [NotchNode], motion: String? = nil)
@@ -204,7 +226,8 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         active: Bool?,
         disabled: Bool?,
         a11yLabel: String?,
-        a11yHint: String?
+        a11yHint: String?,
+        menuItems: [NotchMenuItem]? = nil
     )
     case dropzone(label: String, accepts: [DropType])
     case heatmap(
@@ -252,6 +275,7 @@ public indirect enum NotchNode: Codable, Equatable, Sendable {
         actions: [NotchNode],
         tapActionId: String? = nil,
         tapPayloadJSON: String? = nil,
-        detail: NotchNode? = nil
+        detail: NotchNode? = nil,
+        contextMenu: [NotchMenuItem]? = nil
     )
 }
