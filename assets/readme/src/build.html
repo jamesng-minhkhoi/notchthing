@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="kit.css">
+<style>
+  .frame { height: 416px; padding: 36px 36px 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 22px; }
+  .cmd { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px; border-radius: 20px; background: var(--pill); color: var(--paper); font: 500 12.5px var(--mono); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .cmd b { color: var(--accent); font-weight: 500; }
+  .body { display: grid; grid-template-columns: 1.2fr auto 1fr; gap: 14px; align-items: stretch; }
+  pre { margin: 0; padding: 18px 20px; border-radius: 16px; background: #000; font: 400 12px/1.62 var(--mono); color: #d6d6d3; white-space: pre; }
+  .k { color: var(--accent); } .f { color: #ffb36b; } .n { color: #9fd8a8; } .c { color: #6b6e67; } .s { color: #ecd28b; }
+  .arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 92px; font: 500 10px/1.35 var(--mono); color: var(--muted); text-align: center; }
+  .arrow svg { color: var(--accent); }
+  .out { display: flex; flex-direction: column; gap: 10px; }
+  .slot { flex: none; height: 70px; display: grid; place-items: center; border-radius: 16px; background: var(--panel); box-shadow: var(--hair); position: relative; }
+  .slot .notch { gap: 52px; }
+  .lab { position: absolute; left: 12px; top: 9px; font: 500 9.5px var(--mono); color: var(--dim); }
+  .ov { flex: 1; display: grid; place-items: center; border-radius: 16px; background: var(--panel); box-shadow: var(--hair); position: relative; }
+  .mini { width: 132px; height: 116px; border-radius: 14px; background: #0c0c0e; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.09); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; }
+  .ring { position: relative; width: 58px; height: 58px; }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 14px var(--mono); color: var(--notch-ink); }
+  .orb { width: 24px; height: 24px; border-radius: 12px; background: rgba(255,255,255,.1); color: var(--notch-ink); display: grid; place-items: center; }
+</style></head>
+<body><div class="frame">
+  <div class="head">
+    <h2>Build the rest.<br><span>Plain JavaScript in, native SwiftUI out.</span></h2>
+    <span class="cmd"><b>$</b>npx @notchthing/cli init my-widget</span>
+  </div>
+  <div class="body">
+<pre><span class="k">definePlugin</span>({
+  initialState: { count: <span class="n">3</span> },
+  <span class="f">renderCollapsed</span>: (s) =&gt; ({
+    right: ui.<span class="f">text</span>(<span class="s">`Count: ${s.count}`</span>),
+  }),
+  <span class="f">renderCard</span>: (s) =&gt; ui.<span class="f">vstack</span>({}, [
+    ui.<span class="f">ring</span>(s.count / <span class="n">10</span>, { color: <span class="s">"green"</span> }),
+    ui.<span class="f">orb</span>({ icon: <span class="s">"plus"</span>, actionId: <span class="s">"inc"</span> }),
+  ]),
+  <span class="f">onAction</span>: (id, _, ctx) =&gt; <span class="c">/* count + 1 */</span>
+});</pre>
+    <div class="arrow">
+      <span>sandboxed<br>JS</span>
+      <svg width="54" height="14" viewBox="0 0 54 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 7h50M45 1.5 51 7l-6 5.5"/></svg>
+      <span>native<br>SwiftUI</span>
+    </div>
+    <div class="out">
+      <div class="slot"><span class="lab">collapsed</span><span class="notch"><span class="row"><span style="width:6px;height:6px;border-radius:3px;background:var(--accent)"></span>Counter</span><span class="s" style="color:var(--notch-ink);font:600 10.5px var(--mono)">Count: 3</span></span></div>
+      <div class="ov"><span class="lab">overview card</span>
+        <div class="mini">
+          <div class="ring"><svg viewBox="0 0 58 58" width="58" height="58"><circle cx="29" cy="29" r="24" stroke="rgba(48,209,88,.18)" stroke-width="5" fill="none"/><circle cx="29" cy="29" r="24" stroke="#30d158" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="105.6" transform="rotate(-90 29 29)"/></svg><span>3</span></div>
+          <span class="orb"><i data-g="plus" data-size="12"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="kit.js"></script></body></html>

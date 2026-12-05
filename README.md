@@ -1,150 +1,105 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg">
-    <img alt="NotchThing macOS Notch HUD showing Overview cards for Now Playing, Focus, Agents, and Habits" src="./assets/hero-dark.svg" width="840">
-  </picture>
-
-  <p><strong>An Apple-notarized macOS notch host for music, AI coding agents, focus timers, file drops, and TypeScript plugins.</strong></p>
+  <a href="https://notchthing.vercel.app">
+    <img src="./assets/readme/hero.png" width="880" alt="Turn your Mac's notch into anything. Seven plugins to start. Build the rest. The open notch shows the Overview: Now Playing, a Focus ring at 24:59, AI agents, and a habit heatmap.">
+  </a>
 
   <p>
-    <a href="https://github.com/jamesng-minhkhoi/notchthing/releases/latest"><img src="https://img.shields.io/badge/release-v2.4.4-238636?style=flat-square&labelColor=202020" alt="Release v2.4.4"></a>
-    <a href="#quickstart"><img src="https://img.shields.io/badge/macOS-14.2%2B%20Apple%20Silicon-444444?style=flat-square&labelColor=202020" alt="macOS 14.2+ Apple Silicon"></a>
-    <a href="#security--scope"><img src="https://img.shields.io/badge/Apple-Signed%20%26%20Notarized-444444?style=flat-square&labelColor=202020" alt="Apple Signed and Notarized"></a>
-    <a href="#build-a-plugin"><img src="https://img.shields.io/badge/SDK-%40notchthing%2Fsdk%20v2.1-444444?style=flat-square&labelColor=202020" alt="NotchThing SDK v2.1"></a>
-    <a href="#license"><img src="https://img.shields.io/badge/license-AGPLv3%20%2F%20Commercial-444444?style=flat-square&labelColor=202020" alt="AGPLv3 and Commercial License"></a>
+    <a href="https://notchthing.vercel.app/download"><img src="https://img.shields.io/badge/Download%20for%20Mac-v2.4.10-F2711C?style=for-the-badge&labelColor=10120F&logo=apple&logoColor=ECECEA" alt="Download NotchThing v2.4.10 for Mac"></a>
+    <a href="https://notchthing.vercel.app/plugins"><img src="https://img.shields.io/badge/Browse%20plugins-1A1B18?style=for-the-badge&labelColor=1A1B18" alt="Browse plugins"></a>
   </p>
 
-  <p>
-    <a href="#quickstart">Quickstart</a> ·
-    <a href="#whats-inside">What's Inside</a> ·
-    <a href="#comparison">Comparison</a> ·
-    <a href="#build-a-plugin">Build a Plugin</a> ·
-    <a href="#architecture--verification">Architecture</a> ·
-    <a href="#faq">FAQ</a>
-  </p>
+  <sub>macOS 14.2+ on Apple Silicon · free and open source · signed and notarized<br>
+  <a href="https://notchthing.vercel.app">Website</a> · <a href="https://notchthing.vercel.app/docs">Docs</a> · <a href="https://notchthing.vercel.app/changelog">Changelog</a></sub>
 </div>
 
----
-
-## Quickstart
-
-### Install on macOS (14.2+, Apple Silicon)
-
-1. Download the latest macOS `.dmg` via [notchthing.vercel.app/download/latest](https://notchthing.vercel.app/download/latest) (or [GitHub Releases](https://github.com/jamesng-minhkhoi/notchthing/releases/latest) / [notchthing.vercel.app/download](https://notchthing.vercel.app/download)).
-2. Drag **NotchThing.app** into `Applications` and open it. Signed and notarized by Apple with zero Gatekeeper warnings.
-3. Press `⌥N` anywhere to toggle the notch, or drop audio files and links onto the top bezel.
-
-### Build from Source
-
-```bash
-git clone https://github.com/jamesng-minhkhoi/notchthing.git
-cd notchthing/apps/macos && swift run NotchThing
-```
-
-## What's Inside
+<br>
 
 <p align="center">
-  <img src="./assets/features-strip.svg" width="840" alt="NotchThing built-in modules: Music Stash, AI Agent Monitor, Focus Timer, Habit Tracker, Pocket, Quick Notes, and World Clock">
+  <img src="./assets/readme/plugins.png" width="880" alt="Seven plugins to start, each shown as its collapsed notch: Music Stash, Focus Timer, AI Agent Monitor, Habit Tracker, Pocket, Quick Notes, World Clock, and a slot for your own plugin.">
+</p>
+
+## Install
+
+1. Download the latest `.dmg` from [notchthing.vercel.app/download](https://notchthing.vercel.app/download) or [GitHub Releases](https://github.com/jamesng-minhkhoi/notchthing/releases/latest).
+2. Drag **NotchThing.app** into `Applications` and open it.
+3. The welcome window and a short tour of the notch walk you through setup. After that, hover over the notch or press `⌥N` to open it.
+
+No coding needed. Turn plugins on in **Settings → Plugins** and drag one onto the notch to pin it.
+
+<p align="center">
+  <img src="./assets/readme/layout.png" width="880" alt="Pin anything to either side: Focus on the left of the camera, Claude Code on the right, Music Stash being dragged in. Any display: a Floating Pill set to Left, Center, or Right on screens without a notch.">
 </p>
 
 <details>
-<summary>All 6 Built-in Plugins, Shortcuts &amp; Shell Presets</summary>
+<summary><b>Shortcuts and settings</b></summary>
+<br>
 
-| Module | Capabilities | Key Primitive |
-| :--- | :--- | :--- |
-| `agent-monitor` (**Agents**) | Process scanner + Local MCP `127.0.0.1:41920` + Live/Usage quota bars | `processes`, `mcp` |
-| `focus-timer` (**Focus**) | 15m/25m/45m/60m presets, StandBy dial, auto-pause on `system:sleep` | `ui.ring` |
-| `habit-tracker` (**Habits**) | 26-week heatmap, streaks, Cards / Today List / Heatmap Hero views | `ui.heatmap`, `ui.pager` |
-| `file-shelf` (**Pocket**) | Smart Drop Router with native macOS drag-out thumbnails | `ui.fileTiles` |
-| `quick-notes` (**Notes**) | Persistent scratchpad with one-click clipboard copy | `ctx.storage` |
-| `world-clock` (**Clock**) | Remote time zones with day/night sun &amp; moon icons | `ctx.preferences` |
+| | |
+| :--- | :--- |
+| `⌥N` | Open or close the notch |
+| `⌘K` / `⌥Space` | Quick search |
+| `⌘⇧V` | Paste a link from the clipboard |
+| `Esc` · `⌘,` · `⌘Q` | Collapse · Settings · Quit |
 
-**Shortcuts:** `⌥N` toggle notch · `Esc` collapse · `⌘K` Spotlight library · `⌘⇧V` quick-stash URL · `⌘,` settings · `⌘Q` quit  
-**Shell Presets:** Halo Lumina · Obsidian Precision · Liquid Glass · Stealth Mono
+**Appearance** sets the shell style (Halo Lumina, Obsidian Precision, Liquid Glass, Stealth Mono), surface, border, size, and app icon. **Behavior** sets hover, collapse, and two-finger swipe. **Displays** sets the Floating Pill alignment, horizontal offset, and when to hide. `⌥N` and Direct Paste need Accessibility access, which you can turn on from Settings.
 
 </details>
 
-## Comparison
+<br>
 
-| Feature | Typical Notch Apps | NotchThing (`v2.4.4`) |
-| :--- | :--- | :--- |
-| **Custom Widgets** | Hardcoded built-in tabs | Sandboxed `JavaScriptCore` + `@notchthing/sdk` TypeScript UI |
-| **AI Coding Agents** | Not supported | Passive process detection + Local MCP JSON-RPC 2.0 (`:41920`) |
-| **Non-Notch Macs** | Hidden on external displays | Floating Pill mode (pin left, center, or right) |
-| **OS Permissions** | Screen Recording / Audio Tap | Zero telemetry, 100% local JSON, zero capture prompts |
-
-## Build a Plugin
-
-Scaffold, validate, and preview a plugin in your browser without Xcode:
+<p align="center">
+  <img src="./assets/readme/build.png" width="880" alt="Build the rest. Plain JavaScript in, native SwiftUI out. A definePlugin counter renders as a collapsed notch reading Count: 3 and an Overview card with a green ring.">
+</p>
 
 ```bash
 npx @notchthing/cli init my-widget
-npx @notchthing/cli dev my-widget --preview   # Live browser simulator
-npx @notchthing/cli validate my-widget        # Check manifest & permissions
+npx @notchthing/cli dev my-widget --preview   # live preview in your browser
+npx @notchthing/cli validate my-widget        # check manifest and permissions
 ```
 
-```js
-// Classic ES2022 script executed directly in JavaScriptCore (no import/export)
-definePlugin({
-  initialState: { count: 0 },
-  renderCollapsed: (s) =>
-    s.count > 0 ? { right: ui.text(`Count: ${s.count}`, { mono: true }) } : null,
-  renderCard: (s) =>
-    ui.vstack({ align: "center", spacing: 8 }, [
-      ui.ring(Math.min(1, s.count / 10), { color: "green", size: 62, label: String(s.count) }),
-      ui.orb({ icon: "plus", variant: "neutral", actionId: "inc" }),
-    ]),
-  renderExpanded: (s) =>
-    ui.hstack({ align: "center", spacing: 12 }, [
-      ui.text(String(s.count), { size: "hero", mono: true, color: "green" }),
-      ui.spacer(),
-      ui.orb({ icon: "plus", variant: "amber_solid", actionId: "inc" }),
-    ]),
-  onAction(id, _payload, ctx) {
-    if (id === "inc") ctx.setState({ count: ctx.state.count + 1 });
-  },
-});
-```
+Rather have AI write it? Point Claude Code, Codex, or Cursor at [`/llms.txt`](https://notchthing.vercel.app/llms.txt). The [docs](https://notchthing.vercel.app/docs) cover every `ui.*` primitive, and [notchthing-registry](https://github.com/jamesng-minhkhoi/notchthing-registry) is where you share a plugin.
 
-## Architecture & Verification
+## Built around your checklist
 
-`apps/macos/Sources/` never hardcodes plugin IDs. Plugins run in isolated `JavaScriptCore` contexts (250ms budget) and emit declarative `NotchNode` trees rendered natively in SwiftUI.
+<table>
+  <tr><td>＋ <b>Seven optional defaults.</b> Disable anything for 0% CPU.<br><sub><code>others</code> Hardcoded tabs. Wait months for new widgets.</sub></td></tr>
+  <tr><td>＋ <b>One-click registry</b> with SHA-256 verified plugins.<br><sub><code>others</code> Bundled features you can't swap out.</sub></td></tr>
+  <tr><td>＋ <b>Sandboxed JS/TS SDK</b> with a live browser simulator.<br><sub><code>others</code> Closed source, no plugin SDK or simulator.</sub></td></tr>
+  <tr><td>＋ <b>Local MCP</b> on 127.0.0.1:41920 and /llms.txt built in.<br><sub><code>others</code> No local MCP bridge or agent status protocol.</sub></td></tr>
+</table>
 
-<p align="center">
-  <img src="./assets/architecture-flow.svg" width="840" alt="NotchThing architecture pipeline from TypeScript SDK to JavaScriptCore sandbox to SwiftUI Notch HUD">
-</p>
-
-| Command | What It Runs |
-| :--- | :--- |
-| `./scripts/verify.sh` (`make verify`) | Doc/asset checks, Swift SOLID (`<=450` LOC, no `try!`/`as!`), UI invariants, Swift tests |
-| `make test` | `swift test` in `apps/macos` and `npm test` in `packages/sdk` |
-| `make validate` | Validates every plugin in `plugins/*/` |
-| `make sim PLUGIN=habit-tracker` | Opens a built-in plugin in the browser simulator |
-
-## Security & Scope
-
-- **Sandbox:** Pure ES2022 JS inside isolated `JavaScriptCore` contexts (zero native `.dylib` loading), Keychain storage for `secret` preferences, and SHA-256 checksums for community plugins.
-- **Scope Limits:** Targets macOS 14.2+ on Apple Silicon with 100% local JSON storage. No cloud sync, no Windows/Linux builds, and no system-wide audio capture.
-
-## FAQ
+## Questions, answered plainly
 
 <details>
-<summary>Frequently Asked Questions</summary>
-
-**Does NotchThing work on Macs without a notch?**  
-Yes. It switches to a Floating Pill on external monitors or non-notch Macs (pin left, center, or right in Settings).
-
-**Where is my data stored?**  
-100% locally in your Mac's Application Support folder as plain JSON (with JSON and M3U export). Zero telemetry.
-
-**Does it require Screen Recording or System Audio permissions?**  
-No. NotchThing never asks for Screen Recording or System Audio permissions.
-
+<summary><b>Do I have to know how to code?</b></summary>
+<br>Not at all. Install NotchThing and pick from the built-in defaults or one-click community plugins in Settings. No terminal needed.
 </details>
 
-PRs and plugins are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), or submit plugins to [notchthing-registry](https://github.com/jamesng-minhkhoi/notchthing-registry). Docs live in [`docs/`](docs/prd.md) and [notchthing.vercel.app/docs](https://notchthing.vercel.app/docs).
+<details>
+<summary><b>Does it work on Macs without a notch?</b></summary>
+<br>Yes. NotchThing switches to a Floating Pill on external monitors or non-notch Macs, and you can pin it left, center, or right in Settings.
+</details>
+
+<details>
+<summary><b>Is it safe for work Macs and battery life?</b></summary>
+<br>Official releases are signed and notarized. NotchThing does not request Screen Recording or System Audio permissions, and disabled plugins use 0% CPU.
+</details>
+
+## For contributors
+
+<p align="center">
+  <img src="./assets/readme/architecture.png" width="880" alt="How it fits together: your plugin.js runs in a JavaScriptCore sandbox with only the permissions you grant, returns a declarative NotchNode tree, and the host draws it natively in SwiftUI. Agents push status over local MCP on 127.0.0.1:41920.">
+</p>
+
+| Path | Contents |
+| :--- | :--- |
+| `apps/macos/` | Swift/SwiftUI host, plugin runtime, local MCP server |
+| `plugins/` | The seven official plugins |
+| `packages/sdk/` · `packages/cli/` | `@notchthing/sdk` and `@notchthing/cli` |
+| `apps/web/` | [notchthing.vercel.app](https://notchthing.vercel.app) |
+
+Run `./scripts/verify.sh` before you commit. `make test`, `make validate`, and `make sim PLUGIN=<id>` run the tests, check every plugin, and open one in the browser simulator. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [`docs/`](docs/prd.md). The README illustrations are HTML in [`assets/readme/src/`](assets/readme/src); edit one and run `./render.sh`.
 
 ## License
 
-Dual-licensed under **GNU AGPLv3** ([LICENSE](LICENSE)) and a **Commercial License** (open an issue for proprietary distribution).
+Dual-licensed under **GNU AGPLv3** ([LICENSE](LICENSE)) and a **Commercial License**. For proprietary distribution, open an issue.

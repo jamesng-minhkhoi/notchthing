@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="kit.css">
+<style>
+  .frame { height: 512px; padding: 38px 36px 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .t { height: 172px; padding: 0 16px 16px; display: flex; flex-direction: column; }
+  .stage { flex: none; height: 88px; display: grid; place-items: center; margin-bottom: 8px; }
+  .t .notch { gap: 30px; height: 28px; font-size: 11px; }
+  .t h3 { font-size: 14px; font-weight: 500; letter-spacing: -.015em; }
+  .t p { font-size: 12px; line-height: 1.42; color: var(--muted); margin-top: 3px; }
+  .mine { background: transparent; box-shadow: inset 0 0 0 1px rgba(236,236,234,.12); }
+  .mine .notch { box-shadow: 0 0 0 1px rgba(242,113,28,.45), 0 10px 26px rgba(242,113,28,.18); }
+  .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--accent); }
+  .toggle { width: 28px; height: 16px; border-radius: 8px; background: var(--ink); position: relative; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--paper); }
+</style></head>
+<body><div class="frame">
+  <div class="head">
+    <h2>Seven plugins to start.<br><span>Every one optional. Off means 0% CPU.</span></h2>
+  </div>
+  <div class="grid">
+    <div class="t card"><div class="stage"><span class="notch"><span class="row" style="gap:0"><span class="bars"><b style="height:7px"></b><b style="height:11px"></b><b style="height:5px"></b></span>Weightless</span><span class="s">2:14</span></span></div>
+      <h3>Music Stash</h3><p>Links and local audio, in a library you search with ⌘K.</p></div>
+    <div class="t card"><div class="stage"><span class="notch"><i data-g="timer" data-c="#ff9f0a"></i><span class="s" style="color:var(--amber)">24:59</span></span></div>
+      <h3>Focus Timer</h3><p>15 to 60 minute sessions. Pauses when the lid closes.</p></div>
+    <div class="t card"><div class="stage"><span class="notch"><span class="chip">Claude Code</span><i data-g="wave" data-size="12" data-c="#9c9f97"></i></span></div>
+      <h3>AI Agent Monitor</h3><p>Claude Code, Codex, Cursor and more, live.</p></div>
+    <div class="t card"><div class="stage"><span class="notch"><i data-g="habit" data-c="#30d158"></i><span class="s">2/4</span></span></div>
+      <h3>Habit Tracker</h3><p>Streaks and a 26-week heatmap for each habit.</p></div>
+    <div class="t card"><div class="stage"><span class="notch"><i data-g="tray" data-c="#64d2ff"></i><span class="s" style="color:var(--blue)">3 files</span></span></div>
+      <h3>Pocket</h3><p>Drop files on the notch, drag them back out.</p></div>
+    <div class="t card"><div class="stage"><span class="notch"><i data-g="note" data-size="12" data-c="#ff9f0a"></i><span class="s">6 notes</span></span></div>
+      <h3>Quick Notes</h3><p>A scratchpad with one-click copy and Apple Notes sync.</p></div>
+    <div class="t card"><div class="stage"><span class="notch"><i data-g="globe" data-size="12" data-c="#64d2ff"></i><span class="s">02:42</span></span></div>
+      <h3>World Clock</h3><p>Other time zones, with day and night at a glance.</p></div>
+    <div class="t card mine"><div class="stage"><span class="notch"><span class="row"><span class="dot"></span>My plugin</span><span class="s" style="color:var(--accent)">yours</span></span></div>
+      <h3>Build the rest</h3><p>30 lines of JS, or ask Claude, Codex or Cursor to write it.</p></div>
+  </div>
+</div>
+<script src="kit.js"></script></body></html>

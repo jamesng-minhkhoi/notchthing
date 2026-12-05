@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="kit.css">
+<style>
+  .frame { height: 290px; padding: 14px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+  .p { padding: 14px 14px 20px; display: flex; flex-direction: column; }
+  .screen { position: relative; height: 178px; border-radius: 12px; overflow: hidden; background: #0b0d14 url(dusk.jpg) center 45% / cover; }
+  .screen::after { content: ""; position: absolute; inset: 0; background: rgba(16,18,15,.28); }
+  .menubar { position: absolute; inset: 0 0 auto; height: 22px; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; background: rgba(10,12,16,.35); backdrop-filter: blur(8px); }
+  .menubar span { display: flex; gap: 9px; }
+  .menubar i { display: block; height: 5px; border-radius: 3px; background: rgba(236,236,234,.45); }
+  .z { position: relative; z-index: 3; }
+  /* hardware notch with ears */
+  .hw { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; height: 30px; background: #000; border-radius: 0 0 12px 12px; padding: 0 12px; gap: 0; color: var(--notch-ink); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .ear { display: flex; align-items: center; gap: 6px; }
+  .cam { width: 112px; display: grid; place-items: center; }
+  .cam i { width: 7px; height: 7px; border-radius: 4px; background: #1c2438; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .tags { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 3; width: 340px; display: flex; justify-content: space-between; font: 500 10px var(--mono); color: var(--accent); }
+  .tags span { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tags span::before { content: ""; width: 1px; height: 8px; background: rgba(242,113,28,.6); }
+  .drag { position: absolute; left: 40px; bottom: 26px; z-index: 3; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--tile); color: var(--ink); font-size: 11.5px; font-weight: 500; box-shadow: 0 0 0 1.5px var(--accent), 0 12px 30px rgba(0,0,0,.45); transform: rotate(-3deg); }
+  .cursor { position: absolute; left: 150px; bottom: 14px; z-index: 4; }
+  /* floating pill */
+  .pill { position: absolute; top: 34px; z-index: 3; display: inline-flex; align-items: center; justify-content: space-between; gap: 34px; height: 28px; padding: 0 12px; border-radius: 14px; background: #000; color: var(--notch-ink); font-size: 11px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+  .ghost { position: absolute; top: 34px; z-index: 3; width: 58px; height: 28px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(236,236,234,.32); background: rgba(0,0,0,.12); }
+  .seg { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(16,18,15,.72); font-size: 10.5px; color: var(--muted); }
+  .seg b { padding: 4px 10px; border-radius: 9px; font-weight: 500; }
+  .seg b.on { background: var(--pill); color: var(--paper); }
+  .cap { margin-top: 16px; padding: 0 4px; }
+  .cap h3 { font-size: 15px; font-weight: 500; letter-spacing: -.015em; }
+  .cap p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+</style></head>
+<body><div class="frame">
+  <div class="p card">
+    <div class="screen">
+      <div class="menubar"><span><i style="width:10px"></i><i style="width:34px"></i><i style="width:22px"></i><i style="width:26px"></i></span><span><i style="width:14px"></i><i style="width:14px"></i><i style="width:44px"></i></span></div>
+      <div class="hw">
+        <span class="ear"><i data-g="timer" data-size="12" data-c="#ff9f0a"></i><span class="mono" style="color:#ff9f0a;font-size:10.5px">24:59</span></span>
+        <span class="cam"><i></i></span>
+        <span class="ear"><span class="chip">Claude Code</span></span>
+      </div>
+      <div class="drag"><i data-g="music" data-size="12" data-c="#30d158"></i>Music Stash</div>
+      <svg class="cursor" width="16" height="20" viewBox="0 0 16 20"><path d="M1.5 1.5v14.2l3.9-3.6 2.6 5.9 2.5-1.1-2.6-5.8h5.4z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="cap"><h3>Pin anything to either side.</h3><p>Drag a plugin onto the left or right of the camera.</p></div>
+  </div>
+  <div class="p card">
+    <div class="screen" style="background-position: center 70%">
+      <div class="menubar"><span><i style="width:10px"></i><i style="width:30px"></i><i style="width:20px"></i></span><span><i style="width:14px"></i><i style="width:40px"></i></span></div>
+      <div class="ghost" style="left:16px"></div>
+      <div class="pill" style="left:50%;transform:translateX(-50%)"><span class="row" style="gap:0"><span class="bars"><b style="height:7px"></b><b style="height:11px"></b><b style="height:5px"></b></span>Weightless</span><span class="mono" style="color:var(--muted);font-size:10px">2:14</span></div>
+      <div class="ghost" style="right:16px"></div>
+      <div class="seg"><b>Left</b><b class="on">Center</b><b>Right</b></div>
+    </div>
+    <div class="cap"><h3>Any display.</h3><p>A Floating Pill on screens without a notch.</p></div>
+  </div>
+</div>
+<script src="kit.js"></script></body></html>

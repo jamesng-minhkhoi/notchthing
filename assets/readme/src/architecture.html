@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="kit.css">
+<style>
+  .frame { height: 492px; padding: 36px 36px 0; }
+  .head { margin-bottom: 24px; }
+  .flow { display: grid; grid-template-columns: 1fr 26px 1.25fr 26px 1fr 26px 1fr; align-items: stretch; }
+  .n { padding: 14px 14px 15px; border-radius: 16px; background: var(--panel); box-shadow: var(--hair); }
+  .n .e { font: 500 10px var(--mono); color: var(--muted); }
+  .n h3 { font-size: 14px; font-weight: 500; letter-spacing: -.015em; margin: 8px 0 3px; }
+  .n p { font-size: 11.5px; line-height: 1.42; color: var(--muted); }
+  .n.box { box-shadow: inset 0 0 0 1px rgba(242,113,28,.55); background: rgba(242,113,28,.05); }
+  .n.box .e { color: var(--accent); }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .tags b { font: 500 9.5px var(--mono); color: var(--ink); padding: 3px 6px; border-radius: 6px; background: rgba(236,236,234,.07); }
+  .ar { display: grid; place-items: center; color: var(--accent); }
+  .out { display: grid; place-items: center; background: linear-gradient(180deg, rgba(16,18,15,.15), rgba(16,18,15,.75)), url(dusk.jpg) center 40% / cover; }
+  .out .notch { gap: 26px; box-shadow: none; height: 26px; font-size: 10.5px; }
+    .agents { display: flex; flex-direction: column; gap: 6px; }
+  .agents span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
+  .agents i.d { width: 6px; height: 6px; border-radius: 3px; display: inline-block; }
+  .up { display: grid; place-items: center; color: var(--accent); }
+</style></head>
+<body><div class="frame">
+  <div class="head"><h2>How it fits together.<br><span>The core never knows which plugin it is drawing.</span></h2></div>
+  <div class="flow">
+    <div class="n"><span class="e">plugin.js</span><h3>Your plugin</h3><p>Plain ES2022 or TypeScript, built with @notchthing/sdk.</p></div>
+    <div class="ar"><svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h15M12 1l4 4-4 4"/></svg></div>
+    <div class="n box"><span class="e">sandbox</span><h3>JavaScriptCore</h3><p>One isolated context per plugin, 250 ms budget, only the permissions you grant.</p>
+      <div class="tags"><b>storage</b><b>preferences</b><b>processes</b><b>usage</b><b>mcp</b></div></div>
+    <div class="ar"><svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h15M12 1l4 4-4 4"/></svg></div>
+    <div class="n"><span class="e">NotchNode</span><h3>Declarative tree</h3><p>ui.ring, ui.text, ui.heatmap and the other primitives.</p></div>
+    <div class="ar"><svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h15M12 1l4 4-4 4"/></svg></div>
+    <div class="n out"><span class="e" style="align-self:start;justify-self:start;color:var(--ink)">SwiftUI</span><span class="notch"><span class="row"><i data-g="timer" data-size="12" data-c="#ff9f0a"></i></span><span class="mono" style="color:#ff9f0a">24:59</span></span><p style="align-self:end;justify-self:start;color:rgba(236,236,234,.8)">Drawn natively in the notch.</p></div>
+  </div>
+  <div class="flow" style="height:30px"><span></span><span></span><div class="up"><svg width="10" height="22" viewBox="0 0 10 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V2M1 6l4-4 4 4"/></svg></div></div>
+  <div class="flow">
+    <div class="n"><span class="e">agents</span>
+      <div class="agents" style="margin-top:9px"><span><i class="d" style="background:#ff9f0a"></i>Claude Code</span><span><i class="d" style="background:#ececea"></i>Codex</span><span><i class="d" style="background:#64d2ff"></i>Cursor</span></div></div>
+    <div class="ar"><svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h15M12 1l4 4-4 4"/></svg></div>
+    <div class="n"><span class="e">local MCP</span><h3 class="mono" style="font-size:13px">127.0.0.1:41920</h3><p>Agents push live status to plugins with the mcp permission.</p></div>
+    <span></span>
+    <div style="grid-column: 5 / 8; align-self: center; padding-left: 8px; font-size: 12px; line-height: 1.5; color: var(--muted)">Nothing leaves your Mac. Plugin data is local JSON, secrets go in the Keychain, and there is no telemetry.</div>
+  </div>
+</div>
+<script src="kit.js"></script></body></html>

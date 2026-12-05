@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="kit.css">
+<style>
+  .frame { height: 480px; background: #0b0d14 url(dusk.jpg) center 38% / cover; }
+  .frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,18,15,0) 30%, rgba(16,18,15,.55) 70%, rgba(16,18,15,.92) 100%); }
+  .bezel { position: absolute; inset: 0 0 auto; height: 8px; background: #000; z-index: 2; }
+  .hud { position: absolute; z-index: 3; top: 0; left: 50%; transform: translateX(-50%); width: 640px; padding: 14px 14px 14px; border-radius: 0 0 28px 28px;
+         background: linear-gradient(180deg, #000 0%, #050507 40%, #0d0e12 100%); box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+  .tabs { display: flex; justify-content: space-between; align-items: center; height: 28px; margin: 0 2px 10px; font-size: 11px; color: #8e8e93; }
+  .ov { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9px; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2); color: #fff; font-size: 11px; font-weight: 600; }
+  .strip { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.09); color: #8e8e93; }
+  .strip i { padding: 4px 7px; }
+  .strip svg.gl { stroke-width: 1.6; }
+  .add { width: 22px; height: 22px; border-radius: 11px; background: rgba(255,255,255,.08); color: #8e8e93; display: grid !important; place-items: center; }
+  .add i { display: inline-flex; }
+  .add svg.gl { stroke-width: 2; }
+  .grid { display: grid; grid-template-columns: 1.38fr 1fr 1fr 1fr; gap: 8px; }
+  .c { height: 136px; padding: 11px; border-radius: 14px; background: #0c0c0e; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.09); display: flex; flex-direction: column; justify-content: space-between; color: var(--notch-ink); }
+  .lbl { font-size: 10px; font-weight: 600; color: #8e8e93; display: flex; justify-content: space-between; align-items: center; }
+  .np { display: flex; gap: 9px; align-items: center; }
+  .np img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
+  .np .t { font-size: 12.5px; font-weight: 600; letter-spacing: -.015em; }
+  .np .a { font-size: 10.5px; color: #8e8e93; }
+  .scrub { height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .scrub i { display: block; width: 38%; height: 100%; border-radius: 2px; background: var(--notch-ink); }
+  .times { display: flex; justify-content: space-between; font: 500 9px var(--mono); color: #8e8e93; margin-top: 4px; }
+  .transport { display: flex; justify-content: center; gap: 18px; align-items: center; color: var(--notch-ink); }
+  .transport .pp { width: 26px; height: 26px; border-radius: 13px; background: var(--notch-ink); color: #000; display: inline-flex; align-items: center; justify-content: center; }
+  .ring { position: relative; width: 74px; height: 74px; margin: 0 auto; }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 15px var(--mono); color: var(--amber); }
+  .ag { display: flex; flex-direction: column; gap: 7px; }
+  .ag div { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; }
+  .ag .u { font: 500 9.5px var(--mono); color: #8e8e93; }
+  .ag .dot { width: 6px; height: 6px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+  .copy { position: absolute; z-index: 3; left: 44px; right: 44px; bottom: 38px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .copy h1 { font-weight: 500; font-size: 38px; line-height: 1.06; letter-spacing: -.03em; }
+  .copy h1 span { color: rgba(236,236,234,.6); }
+  .meta { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+  .meta img { width: 56px; height: 56px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.45)); }
+  .meta .m { font: 500 11px var(--mono); color: rgba(236,236,234,.7); }
+</style></head>
+<body><div class="frame">
+  <div class="bezel"></div>
+  <div class="hud">
+    <div class="tabs">
+      <span class="ov"><i data-g="grid" data-size="11"></i>Overview</span>
+      <span class="row" style="gap:6px">
+        <span class="strip"><i data-g="music" data-size="12"></i><i data-g="timer" data-size="12"></i><i data-g="sparkles" data-size="12"></i><i data-g="tray" data-size="12"></i><i data-g="habit" data-size="12"></i><i data-g="note" data-size="12"></i></span>
+        <span class="add"><i data-g="plus" data-size="10"></i></span>
+      </span>
+    </div>
+    <div class="grid">
+      <div class="c">
+        <div class="np"><img src="cover.jpg" alt=""><div><div class="t">Weightless</div><div class="a">Local file</div></div>
+          <span class="bars" style="margin-left:auto;height:13px"><b style="height:7px"></b><b style="height:13px"></b><b style="height:5px"></b><b style="height:10px"></b></span></div>
+        <div><div class="scrub"><i></i></div><div class="times"><span>2:14</span><span>-3:46</span></div></div>
+        <div class="transport"><i data-g="back" data-size="13"></i><span class="pp"><i data-g="play" data-size="12"></i></span><i data-g="fwd" data-size="13"></i></div>
+      </div>
+      <div class="c">
+        <div class="lbl"><span>Focus</span><span class="mono" style="font-size:9px">25m</span></div>
+        <div class="ring"><svg viewBox="0 0 74 74" width="74" height="74"><circle cx="37" cy="37" r="32" stroke="rgba(255,159,10,.16)" stroke-width="5" fill="none"/><circle cx="37" cy="37" r="32" stroke="#ff9f0a" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="8" transform="rotate(-90 37 37)"/></svg><span>24:59</span></div>
+        <div class="lbl" style="justify-content:center;font-weight:500">Deep work</div>
+      </div>
+      <div class="c">
+        <div class="lbl"><span>Agents</span><i data-g="wave" data-size="12"></i></div>
+        <div class="ag">
+          <div><span><i class="dot" style="background:#ff9f0a"></i>Claude Code</span><span class="u">62%</span></div>
+          <div><span><i class="dot" style="background:#ececea"></i>Codex</span><span class="u">18%</span></div>
+          <div><span><i class="dot" style="background:#64d2ff"></i>Cursor</span><span class="u">idle</span></div>
+        </div>
+        <div class="scrub"><i style="width:62%;background:#ff9f0a"></i></div>
+      </div>
+      <div class="c">
+        <div class="lbl"><span>Habits</span><span class="mono" style="font-size:9px;color:#30d158">2/4</span></div>
+        <div data-heat="11x6" data-seed="11"></div>
+        <div class="lbl" style="font-weight:500"><span>Streak</span><span class="mono" style="color:var(--notch-ink)">12d</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="copy">
+    <h1>Turn your Mac’s notch<br>into anything.<br><span>Seven plugins to start.<br>Build the rest.</span></h1>
+    <div class="meta"><img src="app-icon.png" alt=""><span class="m">v2.4.10 · macOS 14.2+<br>free · open source · notarized</span></div>
+  </div>
+</div>
+<script src="kit.js"></script></body></html>
