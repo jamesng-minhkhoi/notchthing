@@ -14,6 +14,12 @@
 
 <br>
 
+## Why NotchThing
+
+**Use it:** the notch shows what you're in the middle of (music, a focus block, your coding agents) without switching apps.
+
+**Build on it:** any status you care about can live there. Write a plugin in JavaScript, preview it in your browser, and ship it to the registry. No Xcode.
+
 <p align="center">
   <img src="./assets/readme/plugins.png" width="880" alt="Seven plugins to start, each shown as its collapsed notch: Music Stash, Focus Timer, AI Agent Monitor, Habit Tracker, Pocket, Quick Notes, World Clock, and a slot for your own plugin.">
 </p>
@@ -58,15 +64,6 @@ npx @notchthing/cli validate my-widget        # check manifest and permissions
 ```
 
 Rather have AI write it? Point Claude Code, Codex, or Cursor at [`/llms.txt`](https://notchthing.vercel.app/llms.txt). The [docs](https://notchthing.vercel.app/docs) cover every `ui.*` primitive, and [notchthing-registry](https://github.com/jamesng-minhkhoi/notchthing-registry) is where you share a plugin.
-
-## Built around your checklist
-
-<table>
-  <tr><td>＋ <b>Seven optional defaults.</b> Disable anything for 0% CPU.<br><sub><code>others</code> Hardcoded tabs. Wait months for new widgets.</sub></td></tr>
-  <tr><td>＋ <b>One-click registry</b> with SHA-256 verified plugins.<br><sub><code>others</code> Bundled features you can't swap out.</sub></td></tr>
-  <tr><td>＋ <b>Sandboxed JS/TS SDK</b> with a live browser simulator.<br><sub><code>others</code> Closed source, no plugin SDK or simulator.</sub></td></tr>
-  <tr><td>＋ <b>Local MCP</b> on 127.0.0.1:41920 and /llms.txt built in.<br><sub><code>others</code> No local MCP bridge or agent status protocol.</sub></td></tr>
-</table>
 
 ## Questions, answered plainly
 
