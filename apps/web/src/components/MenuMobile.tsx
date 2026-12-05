@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, Download, ExternalLink, X } from "lucide-react";
 import { GITHUB_URL, LATEST_VERSION, SITE_NAME } from "@/lib/constants";
+import { pauseSmoothScroll } from "./SmoothScroll";
 
 const menuLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "Plugins", href: "/plugins" },
@@ -12,16 +13,18 @@ const menuLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "Privacy", href: "/privacy" },
 ];
 
-export function MenuMobile({ onClose }: { onClose: () => void }) {
+export function MenuMobile({ onClose, closing = false }: { onClose: () => void; closing?: boolean }) {
   const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const resumeScroll = pauseSmoothScroll();
     const focusable = dialogRef.current?.querySelector<HTMLElement>("a, button");
     focusable?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
+      resumeScroll();
     };
   }, []);
 
@@ -54,7 +57,9 @@ export function MenuMobile({ onClose }: { onClose: () => void }) {
       aria-modal="true"
       aria-label="Main navigation"
       onKeyDown={trapFocus}
-      className="fixed inset-0 z-[100] flex h-[100dvh] flex-col overflow-y-auto bg-[var(--paper)] px-4 pb-8"
+      data-closing={closing || undefined}
+      data-lenis-prevent
+      className="menu-sheet fixed inset-0 z-[100] flex h-[100dvh] flex-col overflow-y-auto bg-[var(--paper)] px-4 pb-8"
     >
       <header className="flex items-center justify-between py-4">
         <span className="text-base font-semibold tracking-[-0.02em]">{SITE_NAME}</span>
@@ -63,12 +68,12 @@ export function MenuMobile({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       <nav aria-label="Main" className="mt-6 border-t border-[var(--rule)]">
-        {menuLinks.map((item) => (
-          <Link key={item.href} href={item.href} onClick={closeOnNavigate} className="flex items-center justify-between border-b border-[var(--rule)] py-4 text-[26px] font-medium tracking-[-0.02em] text-[var(--ink)] no-underline">
+        {menuLinks.map((item, index) => (
+          <Link key={item.href} href={item.href} onClick={closeOnNavigate} style={{ "--i": index } as CSSProperties} className="menu-row flex items-center justify-between border-b border-[var(--rule)] py-4 text-[26px] font-medium tracking-[-0.02em] text-[var(--ink)] no-underline">
             {item.label}<ArrowRight aria-hidden="true" className="text-[var(--muted)]" size={16} strokeWidth={1.5} />
           </Link>
         ))}
-        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" onClick={closeOnNavigate} className="flex items-center justify-between border-b border-[var(--rule)] py-4 text-[26px] font-medium tracking-[-0.02em] text-[var(--ink)] no-underline">
+        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" onClick={closeOnNavigate} style={{ "--i": menuLinks.length } as CSSProperties} className="menu-row flex items-center justify-between border-b border-[var(--rule)] py-4 text-[26px] font-medium tracking-[-0.02em] text-[var(--ink)] no-underline">
           GitHub<ExternalLink aria-hidden="true" className="text-[var(--muted)]" size={16} strokeWidth={1.5} />
         </a>
       </nav>

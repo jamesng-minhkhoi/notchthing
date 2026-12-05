@@ -1,5 +1,6 @@
-/* M1 Swap motion system (docs/web-redesign/boards/MotionS.html). Loops are allowed only
-   for bounded pending states (spinner, shimmer) and the hero word wheel. */
+/* M1 Swap motion system (docs/web-redesign/boards/MotionS.html) plus Round 8 (canvas R8Gaps,
+   R8Loader, R8Skeleton, R8Scroll). Loops: bounded pending states (spinner, shimmer, image sweep,
+   page-change line), the hero word wheel and the hero notch music bars. All stop under reduced motion. */
 
 /* Pending: 13px ring spinner + shimmer text. */
 .m1-spinner {
@@ -50,6 +51,68 @@
 .hero-rise-2 { animation-delay: 40ms; }
 @keyframes hero-rise { from { opacity: 0; filter: blur(2px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
 
+/* Everyday colour: links ease 150ms (docs sidebar, On this page, code tabs). */
+.docs-nav-link, .docs-subnav a, .docs-code-tab { transition: color 150ms var(--reveal-ease); }
+
+/* Hero notch music bars: 600ms bounce, 150ms apart. */
+.notch-bars { display: flex; align-items: flex-end; gap: 2px; height: 13px; }
+.notch-bars i { display: block; width: 2.5px; border-radius: 1px; background: var(--accent); transform-origin: 50% 100%; animation: notch-bar 600ms ease-in-out infinite; }
+.notch-bars i:nth-child(1) { height: 8px; }
+.notch-bars i:nth-child(2) { height: 13px; animation-delay: 150ms; }
+.notch-bars i:nth-child(3) { height: 6px; animation-delay: 300ms; }
+@keyframes notch-bar { 0%, 100% { transform: scaleY(.4); } 50% { transform: scaleY(1); } }
+
+/* Shared fades and rise (4px out of 2px blur). */
+@keyframes m1-fade-in { from { opacity: 0; } }
+@keyframes m1-fade-out { to { opacity: 0; } }
+@keyframes m1-rise { from { opacity: 0; filter: blur(2px); transform: translateY(4px); } }
+
+/* Phone menu: paper fades in 150ms, rows rise 30ms apart (M3); close is 110ms, fade only (M15). */
+.menu-sheet { animation: m1-fade-in 150ms ease-out both; }
+.menu-sheet[data-closing] { animation: m1-fade-out 110ms ease-in both; }
+.menu-row { animation: m1-rise 150ms var(--reveal-ease) both; animation-delay: calc(var(--i, 0) * 30ms); }
+
+/* ⌘K (modal 06 timing from the board): backdrop 150ms, dialog rises from .97 in 180ms, closes 120ms. */
+.docs-search-backdrop { animation: m1-fade-in 150ms ease-out both; }
+.docs-search-backdrop[data-closing] { animation: m1-fade-out 120ms ease-in both; }
+.docs-search-dialog { animation: search-in 180ms var(--reveal-ease) both; }
+[data-closing] .docs-search-dialog { animation: search-out 120ms var(--reveal-ease) both; }
+@keyframes search-in { from { opacity: 0; transform: translateY(4px) scale(.97); } }
+@keyframes search-out { to { opacity: 0; transform: scale(.98); } }
+.docs-search-results button { position: relative; }
+.docs-search-hl { position: absolute; top: 0; left: 6px; right: 6px; border-radius: 9px; background: rgba(236,236,234,.06); pointer-events: none; transition: transform 150ms var(--reveal-ease), height 150ms var(--reveal-ease); }
+
+/* Page change (R8Loader B): 2px line, eases toward 72%, completes 150ms, fades 200ms. */
+.route-line { position: fixed; z-index: 120; inset: 0 0 auto; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; pointer-events: none; }
+.route-line[data-phase="running"] { opacity: 1; transform: scaleX(.72); transition: transform 2400ms cubic-bezier(.08,.6,.3,1), opacity 150ms ease-out; }
+.route-line[data-phase="done"] { opacity: 0; transform: scaleX(1); transition: transform 150ms var(--reveal-ease), opacity 200ms ease-out 150ms; }
+
+/* First load (R8Loader A, BootCover.tsx): paper + closed notch, widens to the hero notch, paper fades. */
+.boot { --boot-x: 50vw; --boot-y: 42vh; --boot-w: 260px; --boot-h: 34px; --boot-k: 1; position: fixed; z-index: 200; inset: 0; background: var(--paper); pointer-events: none; animation: boot-show 1ms linear 150ms both; }
+.boot.is-lift { animation: boot-hide 300ms ease-out both; }
+@keyframes boot-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes boot-hide { from { opacity: 1; } to { opacity: 0; } }
+.boot-notch { position: absolute; left: var(--boot-x); top: var(--boot-y); width: var(--boot-h); height: var(--boot-h); translate: -50% -50%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 999px; background: #000; color: #EDEDEF; box-shadow: 0 18px 50px rgba(0,0,0,.35); transition: width 300ms cubic-bezier(.45,0,.55,1); }
+.boot.is-wake .boot-notch { width: var(--boot-w); }
+.boot-spin { position: absolute; transition: opacity 150ms ease-out; }
+.boot.is-wake .boot-spin { opacity: 0; }
+.boot-wake { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: calc(var(--boot-w) / var(--boot-k)); height: 34px; translate: -50% -50%; scale: var(--boot-k); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; white-space: nowrap; opacity: 0; transition: opacity 150ms ease-out 150ms; }
+.boot.is-wake .boot-wake { opacity: 1; }
+.boot-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+.boot-time { display: flex; align-items: center; gap: 6px; font: 600 11.5px ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+.boot-ring { box-sizing: border-box; width: 10px; height: 10px; border-radius: 5px; border: 2px solid transparent; border-top-color: var(--accent); border-right-color: var(--accent); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); }
+html[data-boot] .hero-rise { animation-play-state: paused; }
+
+/* Scene photos (R8Skeleton C + blur-up): tone with a faint sweep, then the photo sharpens in. */
+.scene-card > :not(.scene-media) { position: relative; }
+.scene-media { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--scene-tone); }
+.scene-media::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0 38%, rgba(255,255,255,.07) 50%, transparent 62% 100%) 0 0 / 250% 100%; animation: scene-sweep 1800ms linear infinite; }
+.scene-media:not([data-state="loading"])::before { animation: none; opacity: 0; }
+@keyframes scene-sweep { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.scene-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(24px); transform: scale(1.06); }
+.scene-media[data-state="loaded"] .scene-img { opacity: 1; filter: none; transform: none; transition: opacity 300ms ease-out, filter 900ms var(--reveal-ease), transform 900ms var(--reveal-ease); }
+.scene-media[data-instant] .scene-img { transition: none; }
+
 /* Reduced motion: opacity only. No spin, shimmer, blur, translate or resize. */
 @media (prefers-reduced-motion: reduce) {
   .m1-spinner { animation: none; }
@@ -60,4 +123,12 @@
   .index-go, .index-pn { transform: none; filter: none; }
   .hero-img { filter: none; transform: none; }
   .hero-rise { animation: m1-reduced-in 150ms ease-out both !important; }
+  .notch-bars i, .scene-media::before { animation: none; }
+  .notch-bars i { transform: scaleY(.7); }
+  .menu-row, .docs-search-dialog, [data-closing] .docs-search-dialog { animation-name: m1-fade-in; filter: none; transform: none; }
+  [data-closing] .docs-search-dialog { animation-name: m1-fade-out; }
+  .docs-search-hl { transition: none; }
+  .route-line, .route-line[data-phase] { transform: none; }
+  .boot-notch { transition: none; }
+  .scene-img, .scene-media[data-state="loaded"] .scene-img { filter: none; transform: none; transition: opacity 150ms ease-out; }
 }

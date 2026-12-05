@@ -1,10 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, ArrowRight } from "lucide-react";
 import { SDK_API_ITEMS } from "@/lib/sdk-api";
+import { Chevron, Collapse } from "@/components/ui/Collapse";
+import { startNavigation } from "@/components/RouteProgress";
 
 const routeGroups = [
   { label: "", routes: [{ title: "Overview", href: "/docs" }, { title: "Quickstart", href: "/docs/quickstart" }] },
@@ -30,6 +32,10 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
   const pathname = usePathname();
   const [contentsOpen, setContentsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchClosing, setSearchClosing] = useState(false);
+  const closeTimer = useRef(0);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const [highlight, setHighlight] = useState<{ top: number; height: number } | null>(null);
   const [query, setQuery] = useState("");
   const [activeResult, setActiveResult] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -48,7 +54,7 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
       if (event.key === "Escape") closeSearch();
       if (event.key === "ArrowDown") { event.preventDefault(); setActiveResult((value) => (value + 1) % Math.max(matches.length, 1)); }
       if (event.key === "ArrowUp") { event.preventDefault(); setActiveResult((value) => (value - 1 + Math.max(matches.length, 1)) % Math.max(matches.length, 1)); }
-      if (event.key === "Enter" && matches[activeResult]) { router.push(matches[activeResult].href); closeSearch(); }
+      if (event.key === "Enter" && matches[activeResult]) { startNavigation(matches[activeResult].href); router.push(matches[activeResult].href); closeSearch(); }
       if (event.key === "Tab") {
         const controls = document.querySelectorAll<HTMLElement>(".docs-search-dialog input, .docs-search-dialog button");
         const first = controls[0];
@@ -63,6 +69,12 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
 
   useEffect(() => { setContentsOpen(false); }, [pathname]);
 
+  // One highlight that slides between results (M20) instead of each row lighting up.
+  useLayoutEffect(() => {
+    const row = resultsRef.current?.querySelectorAll<HTMLElement>("[role=option]")[activeResult];
+    setHighlight(row ? { top: row.offsetTop, height: row.offsetHeight } : null);
+  }, [activeResult, query, searchOpen]);
+
   useEffect(() => {
     const onShortcut = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -74,13 +86,18 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
 
+  // modal 06 timing from the board: closes in 120ms, then unmounts and returns focus.
   function closeSearch() {
-    setSearchOpen(false);
-    setQuery("");
-    requestAnimationFrame(() => triggerRef.current?.focus());
+    setSearchClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      setSearchOpen(false);
+      setSearchClosing(false);
+      setQuery("");
+      triggerRef.current?.focus();
+    }, 120);
   }
 
-  function openSearch() { setSearchOpen(true); setActiveResult(0); }
+  function openSearch() { window.clearTimeout(closeTimer.current); setSearchClosing(false); setSearchOpen(true); setActiveResult(0); }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter") event.preventDefault();
@@ -89,9 +106,9 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
   return (
     <div className="docs-wrap mx-auto max-w-[1312px] px-4 pb-24 pt-8 sm:px-8 lg:px-16 lg:pt-14">
       <button type="button" className="docs-contents-picker" aria-expanded={contentsOpen} onClick={() => setContentsOpen((open) => !open)}>
-        <span><span className="text-[var(--muted)]">Docs / </span>{title}</span><span aria-hidden="true">{contentsOpen ? "⌃" : "⌄"}</span>
+        <span><span className="text-[var(--muted)]">Docs / </span>{title}</span><Chevron open={contentsOpen} size={15} />
       </button>
-      {contentsOpen && <nav className="docs-mobile-routes" aria-label="Documentation contents">{routeGroups.flatMap((group) => group.routes).map((route) => <Link key={route.href} href={route.href} aria-current={pathname === route.href ? "page" : undefined}>{route.title}</Link>)}</nav>}
+      <Collapse open={contentsOpen} className="docs-mobile-routes-wrap"><nav className="docs-mobile-routes" aria-label="Documentation contents">{routeGroups.flatMap((group) => group.routes).map((route) => <Link key={route.href} href={route.href} aria-current={pathname === route.href ? "page" : undefined}>{route.title}</Link>)}</nav></Collapse>
       <div className="docs-layout">
         <aside className="docs-sidebar" aria-label="Documentation navigation">
           <button ref={triggerRef} type="button" className="docs-search-trigger" onClick={openSearch}>
@@ -114,12 +131,13 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
         <div className={wide ? "docs-content docs-content-wide" : "docs-content"} id="main-content">{children}</div>
       </div>
       {searchOpen && (
-        <div className="docs-search-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSearch(); }}>
+        <div className="docs-search-backdrop" data-closing={searchClosing || undefined} onMouseDown={(event) => { if (event.target === event.currentTarget) closeSearch(); }}>
           <section className="docs-search-dialog" role="dialog" aria-modal="true" aria-label="Search documentation">
             <div className="docs-search-input-wrap"><Search size={16} aria-hidden="true" /><input ref={searchRef} value={query} onChange={(event) => { setQuery(event.target.value); setActiveResult(0); }} onKeyDown={handleSearchKeyDown} placeholder="Search docs and SDK…" aria-label="Search docs and SDK" /><kbd>ESC</kbd></div>
-            <div className="docs-search-results" role="listbox" aria-label="Search results">
+            <div ref={resultsRef} className="docs-search-results" role="listbox" aria-label="Search results" data-lenis-prevent>
+              {highlight && matches.length > 0 && <span aria-hidden="true" className="docs-search-hl" style={{ transform: `translateY(${highlight.top}px)`, height: highlight.height }} />}
               {matches.length ? matches.map((result, index) => (
-                <button key={`${result.href}-${result.label}`} type="button" role="option" aria-selected={activeResult === index} onMouseEnter={() => setActiveResult(index)} onClick={() => { router.push(result.href); closeSearch(); }}>
+                <button key={`${result.href}-${result.label}`} type="button" role="option" aria-selected={activeResult === index} onMouseEnter={() => setActiveResult(index)} onClick={() => { startNavigation(result.href); router.push(result.href); closeSearch(); }}>
                   <span>{result.label}</span><ArrowRight size={14} aria-hidden="true" />
                 </button>
               )) : <p>No matching docs.</p>}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { DownloadAction } from "@/components/ui/DownloadAction";
+import { Disclosure } from "@/components/ui/Collapse";
 import { CHANGELOG_ENTRIES, GITHUB_RELEASES_URL } from "@/lib/constants";
 import { getLatestRelease } from "@/lib/release";
 
@@ -71,14 +72,11 @@ export default async function ChangelogPage() {
         <section className="pb-6">
           <p className="font-mono-tabular mb-4 text-xs text-[var(--muted)]">earlier releases</p>
           <div className="overflow-hidden rounded-[14px] bg-[var(--panel)]">
-            {archived.map((entry, index) => <details key={entry.version} className="group border-b border-[var(--rule)] last:border-0">
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ink)] [&::-webkit-details-marker]:hidden">
-                <span className="font-mono-tabular w-[84px] shrink-0 text-[13px] text-[var(--ink)]">{entry.version}</span>
-                <span className="min-w-0 flex-1 text-[14px] leading-[1.4] text-[var(--muted)] line-clamp-2">{entry.title}</span>
-                <span aria-hidden="true" className="text-lg text-[var(--muted)] group-open:rotate-45">+</span>
-              </summary>
-              <div className="px-4 pb-5 pl-[calc(1rem+84px+12px)]"><ReleaseHighlights items={entry.highlights} /></div>
-            </details>)}
+            {archived.map((entry) => <Disclosure key={entry.version} icon="plus" className="border-b border-[var(--rule)] last:border-0" buttonClassName="px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ink)]" bodyClassName="px-4 pb-5 pl-[calc(1rem+84px+12px)]"
+              summary={<><span className="font-mono-tabular w-[84px] shrink-0 text-[13px] text-[var(--ink)]">{entry.version}</span>
+                <span className="min-w-0 flex-1 text-[14px] leading-[1.4] text-[var(--muted)] line-clamp-2">{entry.title}</span></>}>
+              <ReleaseHighlights items={entry.highlights} />
+            </Disclosure>)}
           </div>
         </section>
       </div>

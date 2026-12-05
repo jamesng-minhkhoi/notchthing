@@ -4,6 +4,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { NotchProvider } from "@/components/NotchContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { BootCover } from "@/components/BootCover";
+import { RouteProgress } from "@/components/RouteProgress";
+import { SmoothScroll } from "@/components/SmoothScroll";
 import "./globals.css";
 import "./motion.css";
 
@@ -53,13 +56,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-screen selection:bg-[var(--ink)] selection:text-[var(--paper)]">
+        <BootCover />
         <NotchProvider>
           <Header />
           <main>{children}</main>
           <Footer />
         </NotchProvider>
+        <RouteProgress />
+        <SmoothScroll />
         <Analytics />
       </body>
     </html>

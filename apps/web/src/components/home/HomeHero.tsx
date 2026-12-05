@@ -9,14 +9,11 @@ function NotchPreview() {
   return (
     <div
       aria-hidden="true"
+      data-hero-notch
       className="inline-flex h-[34px] items-center justify-between gap-[84px] rounded-[17px] bg-black px-[14px] text-[#EDEDEF] shadow-[0_18px_50px_rgba(0,0,0,.35)] md:scale-[1.15]"
     >
       <span className="flex items-center gap-2 text-[12px] font-semibold">
-        <span className="flex items-center gap-[2px]">
-          <i className="h-2 w-[2.5px] rounded-[1px] bg-[var(--accent)]" />
-          <i className="h-[13px] w-[2.5px] rounded-[1px] bg-[var(--accent)]" />
-          <i className="h-[6px] w-[2.5px] rounded-[1px] bg-[var(--accent)]" />
-        </span>
+        <span className="notch-bars"><i /><i /><i /></span>
         Weightless
       </span>
       <span className="font-mono-tabular flex items-center gap-[6px] text-[11.5px] font-semibold">

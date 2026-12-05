@@ -21,11 +21,18 @@ function BrandMark() {
 export function Header() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuClosing, setMenuClosing] = useState(false);
+  const closeTimer = useRef(0);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  // Close is 110ms, fade only (M15), then the menu unmounts and focus returns to the button.
   const closeMenu = () => {
-    setMenuOpen(false);
-    window.requestAnimationFrame(() => menuButtonRef.current?.focus());
+    setMenuClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      setMenuOpen(false);
+      setMenuClosing(false);
+      menuButtonRef.current?.focus();
+    }, 110);
   };
 
   return (
@@ -64,14 +71,14 @@ export function Header() {
             type="button"
             aria-label="Open menu"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
+            onClick={() => { window.clearTimeout(closeTimer.current); setMenuClosing(false); setMenuOpen(true); }}
             className="inline-flex size-11 items-center justify-center rounded-md text-[var(--ink)] transition-transform active:scale-[.97]"
           >
             <Menu aria-hidden="true" size={18} strokeWidth={1.5} />
           </button>
         </div>
       </header>
-      {menuOpen && <MenuMobile onClose={closeMenu} />}
+      {menuOpen && <MenuMobile onClose={closeMenu} closing={menuClosing} />}
     </>
   );
 }

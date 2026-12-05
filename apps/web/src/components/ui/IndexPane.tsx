@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Disclosure } from "./Collapse";
 
 export type IndexPaneItem = {
   id: string;
@@ -127,22 +128,20 @@ export function IndexPane({
             {run.group && <h3 className="index-pane-touch-group mt-[18px]! mb-1.5!">{run.group}</h3>}
             <div className="border-b-[.5px] border-[var(--rule)]">
               {run.items.map((item) => (
-                <details
+                <Disclosure
                   key={item.id}
                   open={touchOpenId === item.id}
-                  onToggle={(event) => {
-                    const isOpen = event.currentTarget.open;
-                    setTouchOpenId((prev) => (isOpen ? item.id : prev === item.id ? "" : prev));
-                  }}
-                  className="group border-t-[.5px] border-[var(--rule)]"
-                >
-                  <summary className="flex cursor-pointer list-none items-center gap-3 py-[14px] [&::-webkit-details-marker]:hidden">
+                  onOpenChange={(isOpen) => setTouchOpenId(isOpen ? item.id : "")}
+                  className="border-t-[.5px] border-[var(--rule)]"
+                  buttonClassName="py-[14px]"
+                  bodyClassName="pb-[18px] text-[var(--body)]"
+                  summary={<>
                     {item.icon && <span aria-hidden="true" className="inline-flex shrink-0">{item.icon}</span>}
                     <span className="min-w-0 flex-1 text-[15.5px] text-[var(--ink)]">{item.label}</span>
-                    <ChevronDown aria-hidden="true" size={13} strokeWidth={1.5} className="shrink-0 text-[var(--muted)] transition-transform duration-150 ease-[cubic-bezier(.22,1,.36,1)] group-open:rotate-180 motion-reduce:transition-none" />
-                  </summary>
-                  <div className="pb-[18px] text-[var(--body)]">{item.touchContent ?? item.content}</div>
-                </details>
+                  </>}
+                >
+                  {item.touchContent ?? item.content}
+                </Disclosure>
               ))}
             </div>
           </div>
