@@ -175,7 +175,7 @@ extension SettingsAndLicenseView {
         win.backgroundColor = NSColor(red: 16 / 255, green: 18 / 255, blue: 15 / 255, alpha: 1)
         win.isReleasedWhenClosed = false
         win.level = .floating
-        let hosting = FirstClickHostingView(rootView: view)
+        let hosting = FirstClickHostingView(rootView: AnyView(view))
         hosting.safeAreaRegions = []
         hosting.sizingOptions = [.minSize]
         win.contentView = hosting
@@ -186,6 +186,7 @@ extension SettingsAndLicenseView {
 
 /// Acts on the first click even while its window isn't key. The notch panel takes key on every
 /// hover-open, and a plain NSHostingView spends that click on re-focusing, so sidebar taps seemed dead.
-final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+/// Non-generic on purpose: a generic NSHostingView subclass crashes the -O compiler (EarlyPerfInliner, deinit).
+final class FirstClickHostingView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

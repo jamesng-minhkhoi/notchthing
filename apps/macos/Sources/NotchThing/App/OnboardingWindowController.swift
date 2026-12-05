@@ -43,7 +43,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
             window = win
         }
         // Fresh root each time: Welcome Guide… always starts at step 1 with current choices.
-        let hosting = FirstClickHostingView(rootView: root)
+        let hosting = FirstClickHostingView(rootView: AnyView(root))
         hosting.safeAreaRegions = []
         window?.contentView = hosting
         window?.center()
