@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getLatestRelease } from "@/lib/release";
 
@@ -7,6 +9,7 @@ export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
   const { version } = await getLatestRelease();
+  const icon = `data:image/png;base64,${(await readFile(join(process.cwd(), "public/app-icon.png"))).toString("base64")}`;
   return new ImageResponse(
     (
       <div
@@ -37,14 +40,7 @@ export default async function OpenGraphImage() {
             boxShadow: "0 18px 40px rgba(0,0,0,0.22)",
           }}
         >
-          <div
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 7,
-            background: "#1A1B18",
-            }}
-          />
+          <img src={icon} alt="" width={44} height={44} />
           <div style={{ color: "#ECECEA", fontSize: 18, fontWeight: 600 }}>NotchThing</div>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <div style={{ width: 4, height: 12, borderRadius: 2, background: "#F2711C" }} />

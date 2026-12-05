@@ -82,7 +82,7 @@ apps/web/src/
 - **`/download` (`download/page.tsx`):** Dedicated thank-you & 2-step Beta install guide page (direct `.dmg` download button to GitHub Releases + `"1. Drag NotchThing.app into Applications"` + `"2. Right-click → Open on first Beta launch"` + macOS 14.2+ Apple Silicon requirements).
 - **`/changelog` (`changelog/page.tsx`):** Clean vertical timeline starting with `v1.0.0 Beta`.
 - **`/privacy` (`privacy/page.tsx`):** Plain-English local-first commitment.
-- **`/opengraph-image` (`opengraph-image.tsx`) & `/icon.svg`:** Auto-generated 1200×630 Warm Light + Concave Notch OG card + `assets/app-icon.svg` as favicon; `metadataBase` resolved via `NEXT_PUBLIC_SITE_URL` / `VERCEL_URL`.
+- **`/opengraph-image` (`opengraph-image.tsx`) & `/icon.png` · `/apple-icon.png` · `/favicon.ico`:** Auto-generated 1200×630 Concave Notch OG card (embeds `public/app-icon.png`) + "Plugin Faces" app icon files in `src/app/`; `metadataBase` resolved via `NEXT_PUBLIC_SITE_URL` / `VERCEL_URL`.
 
 ---
 
