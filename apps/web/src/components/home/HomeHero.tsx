@@ -1,6 +1,7 @@
 import { Pill } from "@/components/ui/Pill";
 import { DownloadAction } from "@/components/ui/DownloadAction";
-import { SceneCard } from "@/components/ui/SceneCard";
+import { ArrowRight } from "lucide-react";
+import { HeroBackdrop, HeroHeadline } from "./HeroArrival";
 
 const WHEEL_WORDS = ["music.", "focus.", "AI agents.", "notes.", "your own plugin.", "music."];
 
@@ -50,11 +51,8 @@ function WordWheel() {
 
 export function HomeHero({ version, downloadHref }: { version: string; downloadHref: string }) {
   return (
-    <SceneCard
-      src="/scenes/dusk.jpg"
-      position="center 62%"
-      className="home-hero min-h-[820px] !items-stretch !justify-start !rounded-none bg-[#1F2660] text-white md:min-h-[900px]"
-    >
+    <section className="home-hero relative flex min-h-[820px] flex-col overflow-hidden bg-[#1F2660] text-white md:min-h-[900px]">
+      <HeroBackdrop src="/scenes/dusk.jpg" position="center 62%" />
       <span className="home-hero-shade absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto box-border flex w-full max-w-[1312px] flex-1 flex-col px-[clamp(16px,4vw,64px)] pt-[76px] md:pt-[74px]">
         <div className="flex flex-1 items-center justify-center py-10 md:pb-10 md:pt-5">
@@ -63,10 +61,11 @@ export function HomeHero({ version, downloadHref }: { version: string; downloadH
 
         <div className="flex flex-wrap items-end justify-between gap-8 pb-7 md:pb-12">
           <div className="relative flex flex-col gap-7">
-            <h1 className="m-0 max-w-[540px] text-[33px] md:max-w-none md:whitespace-nowrap leading-[1.06] font-medium tracking-[-.03em] text-white md:text-[clamp(40px,3.9vw,56px)]">
-              Turn your Mac’s notch<br />into anything.<br />
-              <span className="text-white/[.66]">Seven plugins to start.<br />Build the rest.</span>
-            </h1>
+            <HeroHeadline
+              className="m-0 max-w-[540px] text-[33px] md:max-w-none md:whitespace-nowrap leading-[1.06] font-medium tracking-[-.03em] text-white md:text-[clamp(40px,3.9vw,56px)]"
+              first={<>Turn your Mac’s notch<br />into anything.<br /></>}
+              second={<>Seven plugins to start.<br />Build the rest.</>}
+            />
             <div className="flex flex-wrap gap-[10px]">
               <DownloadAction href={downloadHref} />
               <Pill href="/plugins" variant="soft" className="bg-white/[.12] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.22)] hover:bg-white/[.18]">Browse plugins</Pill>
@@ -83,12 +82,12 @@ export function HomeHero({ version, downloadHref }: { version: string; downloadH
               <WordWheel />
             </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <Pill href="/docs">Read the docs</Pill>
+              <Pill href="/docs">Read the docs<span className="m1-nudge"><ArrowRight aria-hidden="true" size={13} /></span></Pill>
               <span className="font-mono-tabular text-xs text-[rgba(236,236,234,.75)]">Free · open source · notarized</span>
             </div>
           </aside>
         </div>
       </div>
-    </SceneCard>
+    </section>
   );
 }

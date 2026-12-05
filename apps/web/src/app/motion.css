@@ -1,0 +1,63 @@
+/* M1 Swap motion system (docs/web-redesign/boards/MotionS.html). Loops are allowed only
+   for bounded pending states (spinner, shimmer) and the hero word wheel. */
+
+/* Pending: 13px ring spinner + shimmer text. */
+.m1-spinner {
+  width: 13px; height: 13px; flex: none; box-sizing: border-box; border-radius: 7px;
+  border: 2px solid rgba(127, 127, 127, 0.25); border-top-color: currentColor;
+  animation: m1-spin 900ms linear infinite;
+}
+.m1-shimmer {
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(90deg, color-mix(in srgb, currentColor 62%, transparent) 0 40%, currentColor 50%, color-mix(in srgb, currentColor 62%, transparent) 60% 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  animation: m1-shimmer 1800ms linear infinite;
+}
+.m1-sizer * { animation: none !important; }
+@keyframes m1-spin { to { transform: rotate(360deg); } }
+@keyframes m1-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+/* Everyday press + colour: transform 160ms, colour 150ms, width 300ms (set by M1Label). */
+.m1-press {
+  transition: transform 160ms var(--reveal-ease), opacity 150ms var(--reveal-ease), background-color 150ms var(--reveal-ease), color 150ms var(--reveal-ease);
+}
+.m1-press:active { transform: scale(0.97); }
+.m1-nudge { display: inline-flex; transition: transform 150ms var(--reveal-ease); }
+:where(a, button):hover .m1-nudge { transform: translateX(3px); }
+
+/* A card that grows in under the field (paste result) and the FAQ answer. */
+.m1-grow { display: grid; grid-template-rows: 1fr; animation: m1-grow 320ms var(--reveal-ease) both; }
+.m1-grow > * { min-height: 0; overflow: hidden; }
+@keyframes m1-grow {
+  from { grid-template-rows: 0fr; opacity: 0; filter: blur(2px); transform: translateY(6px); }
+  to { grid-template-rows: 1fr; opacity: 1; filter: blur(0); transform: none; }
+}
+
+/* IndexPane: row arrow and stacked panes cross-fade (board .go / .pn). */
+.index-go { opacity: 0; transform: translateX(-4px); transition: opacity 150ms var(--reveal-ease), transform 150ms var(--reveal-ease); }
+[aria-selected="true"] > .index-go { opacity: 1; transform: none; }
+.index-pn {
+  opacity: 0; filter: blur(2px); transform: translateY(4px); visibility: hidden; pointer-events: none;
+  transition: opacity 150ms var(--reveal-ease), filter 150ms var(--reveal-ease), transform 150ms var(--reveal-ease), visibility 0s linear 150ms;
+}
+.index-pn[data-active="true"] { opacity: 1; filter: none; transform: none; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+
+/* Hero arrival: blur-up image, then lines rise (40ms stagger). Once per visit. */
+.hero-img { opacity: 0; filter: blur(24px); transform: scale(1.06); }
+.hero-img[data-loaded="true"] { opacity: 1; filter: none; transform: none; transition: opacity 300ms ease-out, filter 900ms var(--reveal-ease), transform 900ms var(--reveal-ease); }
+.hero-img[data-instant="true"] { transition: none; }
+.hero-rise { animation: hero-rise 520ms var(--reveal-ease) both; }
+.hero-rise-2 { animation-delay: 40ms; }
+@keyframes hero-rise { from { opacity: 0; filter: blur(2px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+
+/* Reduced motion: opacity only. No spin, shimmer, blur, translate or resize. */
+@media (prefers-reduced-motion: reduce) {
+  .m1-spinner { animation: none; }
+  .m1-shimmer { animation: none; -webkit-text-fill-color: currentColor; background: none; }
+  .m1-press:active { transform: none; }
+  :where(a, button):hover .m1-nudge { transform: none; }
+  .m1-grow { animation: m1-reduced-in 150ms ease-out both !important; }
+  .index-go, .index-pn { transform: none; filter: none; }
+  .hero-img { filter: none; transform: none; }
+  .hero-rise { animation: m1-reduced-in 150ms ease-out both !important; }
+}

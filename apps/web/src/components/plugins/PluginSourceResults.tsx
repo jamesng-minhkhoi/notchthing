@@ -18,7 +18,7 @@ export function PluginSourceResults({
   registryPreview: RegistryPreview | null;
 }) {
   return <>
-    {repo && repoPreview && <section aria-label="Repository preview" className="mt-8 rounded-2xl bg-[var(--panel)] p-5 shadow-[inset_0_0_0_.5px_rgba(236,236,234,.08)] sm:p-6">
+    {repo && repoPreview && <div className="m1-grow"><div><section aria-label="Repository preview" className="mt-8 rounded-2xl bg-[var(--panel)] p-5 shadow-[inset_0_0_0_.5px_rgba(236,236,234,.08)] sm:p-6">
       {repoPreview.plugin ? <>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -39,9 +39,9 @@ export function PluginSourceResults({
         </div>
         <InstallLink href={repo.deepLink} label="Install via NotchThing" />
       </div>}
-    </section>}
+    </section></div></div>}
 
-    {registry && registryPreview && <section aria-label="Registry feed preview" className="mt-8 rounded-2xl bg-[var(--panel)] p-5 shadow-[inset_0_0_0_.5px_rgba(236,236,234,.08)] sm:p-6">
+    {registry && registryPreview && <div className="m1-grow"><div><section aria-label="Registry feed preview" className="mt-8 rounded-2xl bg-[var(--panel)] p-5 shadow-[inset_0_0_0_.5px_rgba(236,236,234,.08)] sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[19px] text-[var(--ink)]">{registry.host}</p>
@@ -56,7 +56,7 @@ export function PluginSourceResults({
           <InstallLink href={`notchthing://install?registry=${encodeURIComponent(registry.feedUrl)}&id=${encodeURIComponent(plugin.id)}`} variant="soft" size="sm" align="end" />
         </div>)}
       </div>}
-    </section>}
+    </section></div></div>}
   </>;
 }
 
