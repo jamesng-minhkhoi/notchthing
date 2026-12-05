@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { M1Label } from "./M1Label";
+import { CheckGlyph, Pending } from "./Pending";
 
 type InstallStep = "idle" | "opening" | "check" | "missed";
 type Variant = "primary" | "soft";
@@ -12,7 +13,7 @@ const variants: Record<Variant, string> = {
   soft: "bg-white/[.08] text-[var(--ink)] hover:bg-white/[.13]",
 };
 
-const base = "m1-size inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-medium no-underline transition-[transform,opacity,background-color,width] duration-300 ease-[cubic-bezier(.45,0,.55,1)] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none";
+const base = "m1-press inline-flex items-center justify-center whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
 
 /** Opens a notchthing:// deep link and reports what the browser can observe, never "Installed". */
 export function InstallLink({
@@ -57,14 +58,14 @@ export function InstallLink({
     };
   };
 
-  const text = step === "opening" ? "Opening" : step === "check" ? "Check NotchThing" : label;
   const status = step === "opening" ? "Opening NotchThing" : step === "check" ? "Check NotchThing" : step === "missed" ? "NotchThing did not open" : "";
 
   return (
     <span className={`inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 ${align === "end" ? "flex-row-reverse" : ""}`}>
       <a href={href} onClick={begin} className={`${base} ${size === "sm" ? "min-h-7" : "min-h-8"} ${variants[variant]} ${className}`}>
-        {step === "idle" || step === "missed" ? icon : null}
-        <M1Label labelKey={step === "missed" ? "idle" : step}>{text}</M1Label>
+        <M1Label labelKey={step === "missed" ? "idle" : step}>
+          {step === "opening" ? <Pending label="Opening NotchThing…" /> : step === "check" ? <><CheckGlyph size={13} />Check NotchThing</> : <>{icon}{label}</>}
+        </M1Label>
       </a>
       {step === "missed" && (
         <Link href="/download" className="m1-swap text-[12.5px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]">

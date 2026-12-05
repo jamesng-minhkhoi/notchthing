@@ -29,7 +29,7 @@ export default async function DownloadPage() {
           <NotchVersion version={release.version} />
           <div className="relative z-10 flex flex-col items-start gap-6">
             <h1 className="m-0 text-[clamp(34px,4vw,48px)] leading-[1.08] font-medium tracking-[-.03em]">Download NotchThing.<br /><span className="text-white/60">Signed, notarized, free.</span></h1>
-            <div className="flex flex-wrap items-start gap-2.5">
+            <div className="mb-3 flex flex-wrap items-start gap-2.5">
               <DownloadAction href={release.dmgUrl} label="Download .dmg" />
               <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white/[.12] px-[18px] text-sm font-medium text-white no-underline ring-1 ring-inset ring-white/25 hover:bg-white/[.16] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"><ExternalLink aria-hidden="true" size={13} />All GitHub releases</a>
             </div>

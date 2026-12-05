@@ -99,7 +99,7 @@ export function IndexPane({
               >
                 {item.icon && <span aria-hidden="true" className="inline-flex shrink-0">{item.icon}</span>}
                 <span className="min-w-0">{item.label}</span>
-                {activeId === item.id && <ArrowRight aria-hidden="true" size={14} className="ml-auto shrink-0" />}
+                <ArrowRight aria-hidden="true" size={14} className="index-go ml-auto shrink-0" />
               </button>
             </div>
           ))}
@@ -109,10 +109,15 @@ export function IndexPane({
           role="tabpanel"
           aria-labelledby={activeItem ? tabId(activeItem.id) : undefined}
           aria-live="polite"
-          className="min-w-0 overflow-hidden rounded-2xl bg-[var(--panel)] p-[22px_24px] shadow-[inset_0_0_0_.5px_rgba(236,236,234,.08)]"
+          className="relative min-w-0 overflow-hidden rounded-2xl bg-[var(--panel)] shadow-[inset_0_0_0_.5px_rgba(236,236,234,.08)]"
           style={{ height }}
         >
-          {activeItem && <div key={activeItem.id} className="m1-reveal h-full">{activeItem.content}</div>}
+          {/* Every pane stays mounted so the outgoing one fades out while the next fades in (board .pn). */}
+          {items.map((item) => (
+            <div key={item.id} data-active={item.id === activeId} aria-hidden={item.id !== activeId} className="index-pn absolute inset-0 overflow-hidden p-[22px_24px]">
+              {item.content}
+            </div>
+          ))}
         </div>
       </div>
 

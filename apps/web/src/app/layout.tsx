@@ -5,6 +5,7 @@ import { NotchProvider } from "@/components/NotchContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import "./globals.css";
+import "./motion.css";
 
 const inter = Inter({
   subsets: ["latin"],

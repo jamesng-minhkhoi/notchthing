@@ -63,14 +63,6 @@ button {
   animation: m1-swap-in 150ms var(--swap-ease) both;
 }
 
-.m1-reveal {
-  animation: m1-reveal-in 150ms var(--reveal-ease) both;
-}
-
-.m1-size {
-  interpolate-size: allow-keywords;
-  transition: width 300ms var(--swap-ease);
-}
 
 .route-fade {
   animation: route-fade-in 120ms ease-out both;
@@ -272,11 +264,6 @@ button {
   to { opacity: 1; filter: blur(0); transform: translateY(0); }
 }
 
-@keyframes m1-reveal-in {
-  from { opacity: 0; filter: blur(2px); transform: translateY(4px); }
-  to { opacity: 1; filter: blur(0); transform: translateY(0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -285,7 +272,7 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .m1-swap, .m1-reveal {
+  .m1-swap {
     animation: m1-reduced-in 150ms ease-out both !important;
   }
   .word-wheel-track { animation: none; }

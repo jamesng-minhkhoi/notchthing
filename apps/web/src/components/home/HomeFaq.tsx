@@ -34,13 +34,13 @@ export function HomeFaq() {
           const expanded = open === index;
           return (
             <article key={item.question}>
-              <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : index)} className="flex w-full items-center gap-4 py-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]">
+              <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : index)} className="flex w-full items-center gap-4 py-5 text-left transition-transform duration-150 ease-[cubic-bezier(.22,1,.36,1)] active:scale-[.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transform-none">
                 <span className="font-mono-tabular text-xs text-[var(--muted)]">{String(index + 1).padStart(2, "0")}</span>
                 <span className="flex-1 text-[16px] font-medium">{item.question}</span>
-                <span aria-hidden="true" className="text-xl text-[var(--muted)]">{expanded ? "×" : "+"}</span>
+                <span aria-hidden="true" className={`inline-block text-xl text-[var(--muted)] transition-transform duration-150 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none ${expanded ? "rotate-45" : ""}`}>+</span>
               </button>
               <AnimatePresence initial={false}>
-                {expanded && <motion.div key="answer" initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }} exit={reduceMotion ? { opacity: 0, transition: { duration: 0.15 } } : { height: 0, opacity: 0, transition: { height: { duration: 0.14 }, opacity: { duration: 0.1 } } }} transition={reduceMotion ? { duration: 0.15 } : { height: { duration: 0.25, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.15 } }} className="overflow-hidden"><p className="pb-5 pl-10 pr-8 text-[14px] leading-[1.6] text-[var(--body)]">{item.answer}</p></motion.div>}
+                {expanded && <motion.div key="answer" initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }} exit={reduceMotion ? { opacity: 0, transition: { duration: 0.15 } } : { height: 0, opacity: 0, transition: { height: { duration: 0.14 }, opacity: { duration: 0.1 } } }} transition={reduceMotion ? { duration: 0.15 } : { height: { duration: 0.25, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.15 } }} className="overflow-hidden"><motion.p initial={reduceMotion ? false : { y: 4, filter: "blur(2px)" }} animate={{ y: 0, filter: "blur(0px)" }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="pb-5 pl-10 pr-8 text-[14px] leading-[1.6] text-[var(--body)]">{item.answer}</motion.p></motion.div>}
               </AnimatePresence>
             </article>
           );

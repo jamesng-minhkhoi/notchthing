@@ -8,7 +8,7 @@ const styles: Record<Variant, string> = {
   soft: "bg-white/[.08] text-[var(--ink)] hover:bg-white/[.13]",
 };
 
-const base = "m1-size inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-[18px] text-sm font-medium no-underline transition-[transform,opacity,background-color,width] duration-300 ease-[cubic-bezier(.45,0,.55,1)] active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none";
+const base = "m1-press inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-[18px] text-sm font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
 
 export function Pill({
   children,

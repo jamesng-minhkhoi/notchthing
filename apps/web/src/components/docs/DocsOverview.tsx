@@ -26,11 +26,11 @@ export function DocsOverview() {
       <p><strong>A plugin is three small files.</strong> NotchThing runs your JavaScript in a sandbox and draws it natively beside the camera.</p>
     </header>
     <SceneCard src="/scenes/violet.jpg" className="docs-command-scene">
-      <div className="docs-command-pill"><span className="docs-command-prompt" aria-hidden="true">$</span><code>npx @notchthing/cli init my-widget</code><CopyButton value="npx @notchthing/cli init my-widget" className="docs-command-copy docs-copy-desktop" /><CopyButton value="npx @notchthing/cli init my-widget" iconOnly label="Copy command" className="docs-command-copy docs-copy-phone" /></div>
+      <div className="docs-command-pill"><span className="docs-command-prompt" aria-hidden="true">$</span><code>npx @notchthing/cli init my-widget</code><CopyButton value="npx @notchthing/cli init my-widget" className="docs-command-copy docs-copy-desktop" /><CopyButton value="npx @notchthing/cli init my-widget" iconOnly compact label="Copy command" className="docs-command-copy docs-copy-phone" /></div>
     </SceneCard>
     <p className="docs-command-caption">Then <code>npx @notchthing/cli dev ./my-widget --preview</code> opens it in a browser notch.</p>
     <section id="how-a-plugin-works" className="docs-overview-section"><h2>How a plugin works</h2><IndexPane items={topics} defaultId="surfaces" title="How a plugin works" indexWidth={220} paneHeight={250} className="docs-overview-index" /></section>
     <section id="using-an-agent" className="docs-agent-cta"><h2>Using an agent?</h2><p>Give it <Link href="/llms-full.txt">llms-full.txt</Link> (every page in one file) or <AgentPromptCopy value={AGENT_ONESHOT_PROMPT} label="copy the agent prompt" />.</p></section>
-    <nav className="docs-next-row" aria-label="Next page"><Link className="docs-next-link" href="/docs/quickstart"><span>Next</span><strong>Quickstart <ArrowRight size={13} aria-hidden="true" /></strong></Link></nav>
+    <nav className="docs-next-row" aria-label="Next page"><Link className="docs-next-link" href="/docs/quickstart"><span>Next</span><strong>Quickstart <span className="m1-nudge"><ArrowRight size={13} aria-hidden="true" /></span></strong></Link></nav>
   </>;
 }

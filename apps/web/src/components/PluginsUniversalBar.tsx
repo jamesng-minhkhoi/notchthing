@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { parseCommunitySource } from "@/lib/community-plugins";
 import { SceneCard } from "@/components/ui/SceneCard";
 import { M1Label } from "@/components/ui/M1Label";
+import { Pending } from "@/components/ui/Pending";
 
 interface PluginsUniversalBarProps {
   initialInput?: string;
@@ -61,8 +62,8 @@ export function PluginsUniversalBar({
           />
         </div>
 
-        <button type="submit" disabled={isPending} className="m1-size inline-flex h-9 shrink-0 items-center rounded-full bg-[var(--paper)] px-3.5 text-[13.5px] font-medium text-[var(--ink)] transition-transform duration-150 active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)] motion-reduce:transition-none">
-          <M1Label labelKey={isPending ? "pending" : "check"}>{isPending ? "Checking…" : "Check"}</M1Label>
+        <button type="submit" disabled={isPending} className="m1-press inline-flex h-9 shrink-0 items-center rounded-full bg-[var(--paper)] px-3.5 text-[13.5px] font-medium text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)]">
+          <M1Label labelKey={isPending ? "pending" : "check"}>{isPending ? <Pending label="Reading manifest…" /> : "Check"}</M1Label>
         </button>
       </form>
 
