@@ -14,7 +14,7 @@ const questions = [
   },
   {
     question: "Is it safe for work Macs and battery life?",
-    answer: "Official releases are signed and notarized. NotchThing does not request Screen Recording or System Audio permissions, and disabled plugins use 0% CPU.",
+    answer: "NotchThing does not request Screen Recording or System Audio permissions, and disabled plugins use 0% CPU.",
   },
 ];
 
