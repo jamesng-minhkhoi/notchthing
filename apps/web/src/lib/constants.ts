@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.7";
+export const LATEST_VERSION = "2.4.8";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.8",
+    date: "December 2026",
+    title: "Redesigned Settings & New App Icon",
+    highlights: [
+      "Redesigned Settings window: warm dark palette, an icon rail with search, and a live preview of your notch on your wallpaper.",
+      "Drag a plugin onto the notch preview to pin it left or right, or use each plugin's placement menu.",
+      "New \"Plugin Faces\" app icon.",
+    ],
+  },
   {
     version: "v2.4.7",
     date: "December 2026",
