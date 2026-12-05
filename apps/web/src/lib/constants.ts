@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.8";
+export const LATEST_VERSION = "2.4.9";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,18 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.9",
+    date: "December 2026",
+    title: "Settings Sidebar, Resizable Window & New Welcome",
+    highlights: [
+      "Settings has a labelled sidebar with search, and a live preview beside every pane.",
+      "Resize or minimize the Settings window; it remembers its size.",
+      "Fixed: clicking a Settings section right after the notch opened did nothing.",
+      "New welcome guide: set up plugins and notch shape, then a short tour of the notch.",
+      "Choose your app icon in Settings › Appearance.",
+    ],
+  },
   {
     version: "v2.4.8",
     date: "December 2026",

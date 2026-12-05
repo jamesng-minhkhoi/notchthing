@@ -6,6 +6,29 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.4.9</title>
+      <sparkle:version>2.4.9</sparkle:version>
+      <sparkle:shortVersionString>2.4.9</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Sat, 05 Dec 2026 18:00:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.4.9 — Settings Sidebar, Resizable Window &amp; New Welcome</h3>
+        <ul>
+          <li>Settings has a labelled sidebar with search, and a live preview beside every pane.</li>
+          <li>Resize or minimize the Settings window; it remembers its size.</li>
+          <li>Fixed: clicking a Settings section right after the notch opened did nothing.</li>
+          <li>New welcome guide: set up plugins and notch shape, then a short tour of the notch.</li>
+          <li>Choose your app icon in Settings › Appearance.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.9/NotchThing-2.4.9-arm64.zip"
+        sparkle:edSignature="LRv0CY7TrlB/U36Be8xr3Dr0UGojHvB6Umux33C2ojyDhGivAuQ/YrO18jgI6wtqipQh0ImareMLI22R2nCxBA=="
+        length="8104837"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.8</title>
       <sparkle:version>2.4.8</sparkle:version>
       <sparkle:shortVersionString>2.4.8</sparkle:shortVersionString>
