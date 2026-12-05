@@ -315,7 +315,7 @@ extension AppCoordinator {
 
     private func setupMenuBar() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "NotchThing")
+        item.button?.image = MenuBarGlyph.image()
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Open Library (⌘K)", action: #selector(menuOpenSpotlight), keyEquivalent: "k"))
         menu.addItem(NSMenuItem(title: "Paste URL from Clipboard (⌘⇧V)", action: #selector(menuPasteURL), keyEquivalent: "V"))

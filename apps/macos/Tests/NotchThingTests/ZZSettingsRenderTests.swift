@@ -23,6 +23,18 @@ struct SettingsRenderTests {
 
     @Test func renderSettings() async throws {
         guard ProcessInfo.processInfo.environment["NT_RENDER_DIR"] != nil else { return }
+        // Real tiles so renders show the shipped logo, not the test runner's generic icon.
+        let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("assets")
+        let fixture = FileManager.default.temporaryDirectory.appendingPathComponent("NTIcons.bundle/Contents/Resources")
+        try? FileManager.default.createDirectory(at: fixture, withIntermediateDirectories: true)
+        for name in ["AppIcon.icns", "app-icons/AppIcon-Dusk.icns", "app-icons/AppIcon-Pill.icns"] {
+            let dst = fixture.appendingPathComponent(URL(fileURLWithPath: name).lastPathComponent)
+            try? FileManager.default.removeItem(at: dst)
+            try? FileManager.default.copyItem(at: assets.appendingPathComponent(name), to: dst)
+        }
+        if let bundle = Bundle(url: fixture.deletingLastPathComponent().deletingLastPathComponent()) { AppIconManager.resourceBundle = bundle }
+        defer { AppIconManager.resourceBundle = .main }
         let rt = PluginRuntimeCoordinator()
         let um = UpdateManager()
         for p in ["focus-timer", "agent-monitor", "file-shelf"] {

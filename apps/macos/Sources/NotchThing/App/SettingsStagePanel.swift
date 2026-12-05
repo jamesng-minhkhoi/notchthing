@@ -11,6 +11,9 @@ struct SettingsStagePanel<Content: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // clipShape only clips drawing; this also clips hit-testing, so nothing drawn past the
+        // stage (wallpaper blobs, a wide HUD sample) can swallow clicks in the controls column.
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -35,6 +38,9 @@ struct SettingsWallpaper: View {
                 blob(Color(red: 95 / 255, green: 131 / 255, blue: 230 / 255), at: CGPoint(x: 0.12, y: 0.0), radii: CGSize(width: 0.60, height: 0.80), stop: 0.60, in: size)
             }
         }
+        // Blobs reach far past the frame (one is 1.2× the width, centred near the left edge).
+        // Decoration never takes a click.
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 

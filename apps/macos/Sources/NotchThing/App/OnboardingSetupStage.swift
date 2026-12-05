@@ -38,6 +38,7 @@ struct OnboardingSetupStage: View {
             .padding(.bottom, 16)
         }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(step == 1 ? "Preview: \(enabled.count) plugins in Overview" : "Preview: \(isPill ? "floating pill" : "notch")")
     }

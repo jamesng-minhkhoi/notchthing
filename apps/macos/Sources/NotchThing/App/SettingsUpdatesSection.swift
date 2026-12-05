@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsUpdatesSection: View {
     let updateManager: UpdateManager
+    @AppStorage(AppIconManager.defaultsKey) private var iconChoice = AppIconChoice.paper.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -49,14 +50,11 @@ struct SettingsUpdatesSection: View {
 
     private var heroRow: some View {
         HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(SettingsPalette.tile)
-                .overlay(
-                    Image(systemName: "waveform")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(SettingsPalette.ink)
-                )
+            Image(nsImage: AppIconManager.logo)
+                .resizable().interpolation(.high)
                 .frame(width: 28, height: 28)
+                .id(iconChoice)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(headlineText)

@@ -26,7 +26,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var keywords: String {
         switch self {
-        case .appearance: return "interface appearance notch pill style width height radius material oled glass border glow equalizer idle"
+        case .appearance: return "interface appearance app icon logo dock finder notch pill style width height radius material oled glass border glow equalizer idle"
         case .plugins: return "plugins registry store extensions permissions shortcuts slots music habit pocket notes pin pinned collapsed"
         case .behavior: return "behavior hover delay collapse swipe launch login quick search spotlight mirror keyboard accessibility"
         case .display: return "display monitor cursor alignment fullscreen screen sharing privacy"
@@ -184,8 +184,8 @@ extension SettingsAndLicenseView {
     }
 }
 
-/// Acts on the first click even while its window isn't key. The notch panel takes key on every
-/// hover-open, and a plain NSHostingView spends that click on re-focusing, so sidebar taps seemed dead.
+/// Acts on the first click even while its window isn't key (the notch panel takes key on every
+/// hover-open), instead of spending that click on re-focusing the window.
 /// Non-generic on purpose: a generic NSHostingView subclass crashes the -O compiler (EarlyPerfInliner, deinit).
 final class FirstClickHostingView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

@@ -103,6 +103,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 - `NEVER` show the MCP bearer token in clear text at rest in `surface.settings`; it stays masked until Reveal.
 - `NEVER` nest selection cards inside a grouped card in `surface.settings`, or cut a row description to one line; descriptions sit under the title and wrap to two lines.
 - `NEVER` let the Settings sidebar footer and the Updates pane disagree about update status; both read `SettingsSidebar.statusLine`.
+- `NEVER` let decoration or anything drawn past a stage take clicks: `clipShape`/`clipped` clip drawing, not hit-testing. Stages end in `.contentShape(<their clip shape>)` and wallpaper is `.allowsHitTesting(false)`, because the wallpaper blobs (1.2× the stage width) swallowed clicks in the controls column and the old rail (`SettingsHitTestTests`).
 - `NEVER` destroy or lock out existing tracks, folders, or JSON/M3U export when a Pro license is deactivated or >35 tracks exist.
 - `NEVER` name a plugin in onboarding tour copy or hardcode plugin IDs to drive it; read the registry, `hasDropTarget`, and toast kinds.
 - `NEVER` keep the panel at `560pt` once `coach == nil`; `endTour` shrinks it back to `330pt`.
