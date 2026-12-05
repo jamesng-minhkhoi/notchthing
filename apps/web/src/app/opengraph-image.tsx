@@ -13,7 +13,7 @@ export default async function OpenGraphImage() {
         style={{
           width: "100%",
           height: "100%",
-          background: "#FBFBFD",
+          background: "#10120F",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -42,15 +42,15 @@ export default async function OpenGraphImage() {
               width: 28,
               height: 28,
               borderRadius: 7,
-              background: "linear-gradient(135deg, #2b5876, #1b2838)",
+            background: "#1A1B18",
             }}
           />
-          <div style={{ color: "#EDEDEF", fontSize: 18, fontWeight: 600 }}>NotchThing</div>
+          <div style={{ color: "#ECECEA", fontSize: 18, fontWeight: 600 }}>NotchThing</div>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <div style={{ width: 4, height: 12, borderRadius: 2, background: "#30D158" }} />
-            <div style={{ width: 4, height: 22, borderRadius: 2, background: "#30D158" }} />
-            <div style={{ width: 4, height: 14, borderRadius: 2, background: "#30D158" }} />
-            <div style={{ width: 4, height: 18, borderRadius: 2, background: "#30D158" }} />
+            <div style={{ width: 4, height: 12, borderRadius: 2, background: "#F2711C" }} />
+            <div style={{ width: 4, height: 22, borderRadius: 2, background: "#F2711C" }} />
+            <div style={{ width: 4, height: 14, borderRadius: 2, background: "#ECECEA" }} />
+            <div style={{ width: 4, height: 18, borderRadius: 2, background: "#ECECEA" }} />
           </div>
         </div>
 
@@ -59,7 +59,7 @@ export default async function OpenGraphImage() {
             style={{
               fontSize: 64,
               fontWeight: 700,
-              color: "#111114",
+              color: "#ECECEA",
               letterSpacing: "-0.035em",
               lineHeight: 1.08,
             }}
@@ -70,7 +70,7 @@ export default async function OpenGraphImage() {
             style={{
               fontSize: 64,
               fontWeight: 700,
-              color: "#111114",
+              color: "#ECECEA",
               letterSpacing: "-0.035em",
               lineHeight: 1.08,
             }}
@@ -81,7 +81,7 @@ export default async function OpenGraphImage() {
             style={{
               marginTop: 22,
               fontSize: 24,
-              color: "#63636A",
+            color: "#9C9F97",
             }}
           >
             Music, AI agents, focus timer, and file shelf in your MacBook notch.
@@ -93,8 +93,8 @@ export default async function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             gap: 12,
-            background: "#111114",
-            color: "#FFFFFF",
+            background: "#F5F5F4",
+            color: "#10120F",
             borderRadius: 999,
             padding: "14px 28px",
             fontSize: 20,

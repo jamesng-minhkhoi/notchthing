@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { NotchProvider } from "@/components/NotchContext";
-import { MacOSHeaderNotch } from "@/components/MacOSHeaderNotch";
+import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import "./globals.css";
 
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f5f5f5",
+  themeColor: "#10120F",
 };
 
 export const metadata: Metadata = {
@@ -53,9 +53,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen font-sans antialiased selection:bg-[#111114] selection:text-white">
+      <body className="min-h-screen selection:bg-[var(--ink)] selection:text-[var(--paper)]">
         <NotchProvider>
-          <MacOSHeaderNotch />
+          <Header />
           <main>{children}</main>
           <Footer />
         </NotchProvider>

@@ -1,158 +1,72 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Link2, Puzzle, X } from "lucide-react";
 import { parseCommunitySource } from "@/lib/community-plugins";
+import { SceneCard } from "@/components/ui/SceneCard";
+import { M1Label } from "@/components/ui/M1Label";
 
 interface PluginsUniversalBarProps {
   initialInput?: string;
-  hasActiveSource?: boolean;
+  hasError?: boolean;
 }
 
 export function PluginsUniversalBar({
   initialInput = "",
-  hasActiveSource = false,
+  hasError = false,
 }: PluginsUniversalBarProps) {
   const router = useRouter();
   const [value, setValue] = useState(initialInput);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [showShareTools, setShowShareTools] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   const parsed = parseCommunitySource(value);
+  const inputClass = "w-full min-w-0 bg-transparent text-[15px] text-[var(--paper)] placeholder:text-black/55 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
 
-  function handleSubmit(e: FormEvent) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!parsed) return;
+    if (!parsed) {
+      Array.from(e.currentTarget.querySelectorAll("input")).find((input) => input.offsetParent !== null)?.focus();
+      return;
+    }
     if (parsed.kind === "zip") {
       window.location.href = parsed.deepLink;
       return;
     }
-    router.push(parsed.sharePath);
-  }
-
-  async function copyText(key: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1600);
-    } catch {
-      // clipboard permission declined
-    }
+    startTransition(() => router.push(parsed.sharePath));
   }
 
   return (
-    <div className="mt-7 space-y-2.5">
+    <SceneCard src="/scenes/ember.jpg" className="mt-7 min-h-[170px] px-3 sm:h-[200px] sm:min-h-0 sm:px-4">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-2 rounded-[16px] bg-white p-2 sm:flex-nowrap"
+        className={`flex h-12 w-full max-w-[560px] items-center gap-2 rounded-full bg-[var(--pill)] p-1.5 pl-[14px] text-[var(--paper)] sm:h-[52px] sm:gap-3 sm:pl-5 shadow-[0_10px_30px_rgba(0,0,0,.25)] ${hasError ? "plugin-source-error" : ""}`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5">
-          <Link2 className="h-4 w-4 shrink-0 text-[#8e8e93]" />
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="shrink-0 text-[rgba(16,18,15,.5)]"><path d="M8 3.5v9M3.5 8h9" /></svg>
           <input
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Paste GitHub owner/repo, .zip URL, or registry.json"
+            placeholder="Paste owner/repo, a .zip, or registry.json"
             aria-label="Community plugin source URL or GitHub repository"
-            className="w-full bg-transparent text-[13.5px] text-[#171717] placeholder:text-[#8e8e93] focus:outline-none"
+            className={`${inputClass} hidden sm:block`}
           />
-          {value && (
-            <button
-              type="button"
-              onClick={() => {
-                setValue("");
-                if (hasActiveSource) router.push("/plugins");
-              }}
-              aria-label="Clear source"
-              className="rounded-full p-1 text-[#8e8e93] transition-colors hover:bg-[#f5f5f5] hover:text-[#171717]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Paste a repo, .zip or feed"
+            aria-label="Community plugin source URL or GitHub repository"
+            className={`${inputClass} sm:hidden`}
+          />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 px-1">
-          {parsed ? (
-            <>
-              {parsed.kind !== "zip" && (
-                <button
-                  type="submit"
-                  className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3.5 text-[12px] font-medium text-[#171717]"
-                >
-                  <span>Preview</span>
-                  <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
-              <a
-                href={parsed.deepLink}
-                className="apple-press inline-flex h-8 items-center gap-1.5 rounded-full bg-[#171717] px-3.5 text-[12px] font-medium text-white"
-              >
-                <Puzzle className="h-3 w-3" />
-                <span>Install in App</span>
-              </a>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowShareTools((v) => !v)}
-              className="apple-press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3.5 text-[12px] font-medium text-[#737373] transition-colors hover:text-[#171717]"
-            >
-              <span>Share link</span>
-            </button>
-          )}
-        </div>
+        <button type="submit" disabled={isPending} className="m1-size inline-flex h-9 shrink-0 items-center rounded-full bg-[var(--paper)] px-3.5 text-[13.5px] font-medium text-[var(--ink)] transition-transform duration-150 active:scale-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)] motion-reduce:transition-none">
+          <M1Label labelKey={isPending ? "pending" : "check"}>{isPending ? "Checking…" : "Check"}</M1Label>
+        </button>
       </form>
 
-      {(showShareTools || parsed?.kind === "repo" || parsed?.kind === "registry") && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-white px-4 py-2.5 text-[12px] text-[#737373]">
-          <span className="truncate font-mono-tabular text-[11.5px] text-[#52525b]">
-            {parsed?.kind === "repo"
-              ? `notchthing://install?repo=${parsed.slug}`
-              : parsed?.kind === "registry"
-                ? `notchthing://registry/add?url=${parsed.feedUrl}`
-                : "notchthing://install?repo=owner/repo"}
-          </span>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            {parsed && parsed.kind !== "zip" && (
-              <button
-                type="button"
-                onClick={() =>
-                  copyText("web", `https://notchthing.vercel.app${parsed.sharePath}`)
-                }
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[11px] font-medium text-[#171717]"
-              >
-                {copiedKey === "web" ? (
-                  <Check className="h-3 w-3 text-[#16a34a]" />
-                ) : (
-                  <Copy className="h-3 w-3 text-[#737373]" />
-                )}
-                <span>{copiedKey === "web" ? "Copied URL" : "Copy Web Link"}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() =>
-                copyText(
-                  "deep",
-                  parsed
-                    ? parsed.deepLink
-                    : "notchthing://install?repo=owner/repo",
-                )
-              }
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[11px] font-medium text-[#171717]"
-            >
-              {copiedKey === "deep" ? (
-                <Check className="h-3 w-3 text-[#16a34a]" />
-              ) : (
-                <Copy className="h-3 w-3 text-[#737373]" />
-              )}
-              <span>{copiedKey === "deep" ? "Copied URI" : "Copy URI"}</span>
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+      <span aria-live="polite" className="sr-only">{isPending ? "Checking plugin source" : ""}</span>
+    </SceneCard>
   );
 }

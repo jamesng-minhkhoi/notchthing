@@ -1,0 +1,51 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+const questions = [
+  {
+    question: "Do I have to know how to code?",
+    answer: "Not at all. Install NotchThing and pick from the built-in defaults or one-click community plugins in Settings. No terminal needed.",
+  },
+  {
+    question: "How is this different from fixed-feature notch apps?",
+    answer: "Other notch apps ship a fixed set of hardcoded tabs. NotchThing’s macOS core never hardcodes widgets — every feature is a swappable, sandboxed plugin.",
+  },
+  {
+    question: "Does it work on Macs without a notch?",
+    answer: "Yes. NotchThing switches to a Floating Pill on external monitors or non-notch Macs, and you can pin it left, center, or right in Settings.",
+  },
+  {
+    question: "Is it safe for work Macs and battery life?",
+    answer: "Official releases are signed and notarized. NotchThing does not request Screen Recording or System Audio permissions, and disabled plugins use 0% CPU.",
+  },
+];
+
+export function HomeFaq() {
+  const [open, setOpen] = useState(0);
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <section className="grid gap-10 lg:grid-cols-[.7fr_1.3fr]">
+      <h2 className="home-section-title">Questions.<br /><span>Answered plainly.</span></h2>
+      <div className="divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+        {questions.map((item, index) => {
+          const expanded = open === index;
+          return (
+            <article key={item.question}>
+              <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : index)} className="flex w-full items-center gap-4 py-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]">
+                <span className="font-mono-tabular text-xs text-[var(--muted)]">{String(index + 1).padStart(2, "0")}</span>
+                <span className="flex-1 text-[16px] font-medium">{item.question}</span>
+                <span aria-hidden="true" className="text-xl text-[var(--muted)]">{expanded ? "×" : "+"}</span>
+              </button>
+              <AnimatePresence initial={false}>
+                {expanded && <motion.div key="answer" initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }} exit={reduceMotion ? { opacity: 0, transition: { duration: 0.15 } } : { height: 0, opacity: 0, transition: { height: { duration: 0.14 }, opacity: { duration: 0.1 } } }} transition={reduceMotion ? { duration: 0.15 } : { height: { duration: 0.25, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.15 } }} className="overflow-hidden"><p className="pb-5 pl-10 pr-8 text-[14px] leading-[1.6] text-[var(--body)]">{item.answer}</p></motion.div>}
+              </AnimatePresence>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

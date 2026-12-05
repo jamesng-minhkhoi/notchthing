@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildLlmsTxt } from "@/lib/docs-data";
+import { buildLlmsTxt } from "@/lib/docs-links";
 
 export const dynamic = "force-static";
 

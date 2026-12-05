@@ -1,60 +1,52 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { IndexPane, type IndexPaneItem } from "@/components/ui/IndexPane";
+import { SceneCard } from "@/components/ui/SceneCard";
+import { NeverAskedPills, PrivacyDetail, PrivacyIcon, PrivacyTouchBody, type PrivacyGlyph } from "@/components/privacy/PrivacyPane";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "NotchThing is 100% local-first with zero accounts and zero telemetry.",
+  description: "Your stuff stays on your Mac. A plain-language view of what goes online.",
 };
 
+type PrivacyEntry = { id: string; label: string; group: string; icon: PrivacyGlyph; text: string; host?: string };
+
+const STAYS = "Stays on your Mac";
+const ONLINE = "Goes online only for";
+
+const entries: PrivacyEntry[] = [
+  { id: "library", label: "Your music library", group: STAYS, icon: "music", text: "A plain JSON file in Application Support. Nothing is uploaded." },
+  { id: "pocket", label: "Pocket", group: STAYS, icon: "pocket", text: "Keeps paths to the files you drop. The files stay where they are." },
+  { id: "notes", label: "Notes", group: STAYS, icon: "notes", text: "Read and written through Apple Notes on your Mac." },
+  { id: "secrets", label: "Plugin secrets", group: STAYS, icon: "key", text: "Stored in the macOS Keychain." },
+  { id: "music-links", label: "Music links you add", group: ONLINE, icon: "music", host: "YouTube · Spotify · SoundCloud", text: "Fetches title and artwork, and plays the link, only for links you add." },
+  { id: "github", label: "GitHub", group: ONLINE, icon: "sync", host: "github.com", text: "Checks for updates, reads the plugin list, and downloads plugins you install." },
+  { id: "feeds", label: "Feeds and .zip links", group: ONLINE, icon: "zip", host: "any https host", text: "Only when you paste one and install from it." },
+  { id: "approved-plugins", label: "Plugins you approve", group: ONLINE, icon: "plugins", host: "allowedDomains", text: "Their declared domains, after you approve the network permission. Images they show can load from any https host." },
+];
+
+const privacyItems: IndexPaneItem[] = entries.map((entry) => ({
+  id: entry.id,
+  label: entry.label,
+  group: entry.group,
+  icon: <PrivacyIcon name={entry.icon} />,
+  content: <PrivacyDetail icon={entry.icon} title={entry.label} text={entry.text} host={entry.host} />,
+  touchContent: <PrivacyTouchBody text={entry.text} host={entry.host} />,
+}));
+
 export default function PrivacyPage() {
-  return (
-    <div className="mx-auto max-w-[740px] px-6 py-16 sm:py-24">
-      <Link
-        href="/"
-        className="mb-8 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#63636a] transition-colors hover:text-[#111114]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to NotchThing</span>
-      </Link>
-
-      <h1 className="text-[26px] font-medium tracking-[-0.028em] text-[#111114] sm:text-[32px]">
-        Privacy
-      </h1>
-      <p className="mt-1.5 text-[14px] text-[#63636a]">
-        Short, plain-English privacy commitments for NotchThing.
-      </p>
-
-      <div className="tactile-card mt-10 space-y-6 rounded-[20px] p-6 text-[14.5px] leading-[1.65] text-[#63636a] sm:p-8">
-        <section className="space-y-1.5">
-          <h2 className="text-[16px] font-semibold text-[#111114]">100% Local Music Library</h2>
-          <p>
-            Every link, folder, and local audio reference you stash in NotchThing is stored locally
-            on your Mac in a plain JSON file inside Application Support. NotchThing has no user
-            accounts, no cloud database, and never uploads your library.
-          </p>
-        </section>
-
-        <section className="space-y-1.5">
-          <h2 className="text-[16px] font-semibold text-[#111114]">
-            Zero Invasive macOS Permissions
-          </h2>
-          <p>
-            NotchThing never requests Screen Recording, Microphone, or System Audio Capture
-            permissions. Network requests are made strictly to resolve track metadata or stream the
-            YouTube, Spotify, or SoundCloud links you explicitly choose to stash and play.
-          </p>
-        </section>
-
-        <section className="space-y-1.5">
-          <h2 className="text-[16px] font-semibold text-[#111114]">Website Analytics</h2>
-          <p>
-            This marketing website uses privacy-friendly Vercel Analytics (aggregate page views,
-            zero cross-site cookies, zero personal data). The macOS app itself contains zero
-            analytics or tracking SDKs.
-          </p>
-        </section>
-      </div>
-    </div>
-  );
+  return <main className="mx-auto max-w-[820px] px-4 pb-[92px] pt-16 sm:px-6 sm:pt-16">
+    <h1 className="mb-5 text-[28px] font-normal leading-[1.2] tracking-[-.015em] text-[var(--ink)] sm:text-[32px]">Privacy</h1>
+    <p className="mb-7 text-[15px] leading-[1.65] text-[var(--body)]"><span className="text-[var(--ink)]">Your stuff stays on your Mac.</span> No accounts, no cloud database, no analytics in the app, and it never asks for these:</p>
+    <SceneCard src="/scenes/tide.jpg" className="h-[190px] px-3 sm:h-[200px] sm:px-4">
+      <NeverAskedPills />
+    </SceneCard>
+    <section className="mt-14">
+      <h2 className="mb-4 text-[19px] font-normal text-[var(--ink)]">Where your data goes</h2>
+      <IndexPane items={privacyItems} defaultId="github" title="Where your data goes" paneHeight={190} indexWidth={250} />
+    </section>
+    <section className="mt-12">
+      <h2 className="mb-3 text-[19px] font-normal text-[var(--ink)]">This website</h2>
+      <p className="m-0 text-[15px] leading-[1.65] text-[var(--body)]"><span className="text-[var(--ink)]">Vercel Analytics</span> counts page views in aggregate, with no cross-site cookies and no personal data.</p>
+    </section>
+  </main>;
 }

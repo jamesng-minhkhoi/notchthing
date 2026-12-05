@@ -1,9 +1,16 @@
-import { NotchLanding } from "@/components/NotchLanding";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HomeSections } from "@/components/home/HomeSections";
 import { getLatestRelease } from "@/lib/release";
 
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const { version } = await getLatestRelease();
-  return <NotchLanding latestVersion={version} />;
+  const release = await getLatestRelease();
+
+  return (
+    <>
+      <HomeHero version={release.version} downloadHref={release.dmgUrl} />
+      <HomeSections />
+    </>
+  );
 }

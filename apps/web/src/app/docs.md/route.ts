@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildLlmsFullMarkdown } from "@/lib/docs-data";
+import { buildLlmsFullMarkdown } from "@/lib/docs-output";
 
 export const dynamic = "force-static";
 

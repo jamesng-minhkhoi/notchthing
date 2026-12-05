@@ -1,0 +1,132 @@
+"use client";
+
+import { Fragment, useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Search, ArrowRight } from "lucide-react";
+import { SDK_API_ITEMS } from "@/lib/sdk-api";
+
+const routeGroups = [
+  { label: "", routes: [{ title: "Overview", href: "/docs" }, { title: "Quickstart", href: "/docs/quickstart" }] },
+  { label: "Build", routes: [{ title: "manifest.json", href: "/docs/manifest" }, { title: "SDK primitives", href: "/docs/sdk" }, { title: "Simulator & testing", href: "/docs/testing" }] },
+  { label: "Ship", routes: [{ title: "Sandbox & permissions", href: "/docs/permissions" }, { title: "Local MCP", href: "/docs/mcp" }, { title: "Publish", href: "/docs/publish" }] },
+  { label: "Reference", routes: [{ title: "Changelog", href: "/changelog" }] },
+];
+
+const subheadings: Record<string, Array<{ title: string; href: string }>> = {
+  "/docs": [{ title: "How a plugin works", href: "#how-a-plugin-works" }, { title: "Using an agent?", href: "#using-an-agent" }],
+  "/docs/sdk": [{ title: "Layout", href: "#index-pane-layout" }, { title: "Display", href: "#index-pane-display" }, { title: "Interactive", href: "#index-pane-interactive" }, { title: "Data", href: "#index-pane-data" }, { title: "Context", href: "#index-pane-context" }, { title: "Manifest", href: "#index-pane-manifest" }],
+  "/docs/quickstart": [{ title: "Create a plugin", href: "#create-a-plugin" }, { title: "TypeScript", href: "#typescript" }],
+  "/docs/manifest": [{ title: "Manifest fields", href: "#manifest-fields" }],
+  "/docs/testing": [{ title: "Browser simulator", href: "#browser-simulator" }, { title: "Test in CI", href: "#test-in-ci" }],
+  "/docs/permissions": [{ title: "Permissions", href: "#permissions" }],
+  "/docs/mcp": [{ title: "Connect an agent", href: "#connect-an-agent" }],
+  "/docs/publish": [{ title: "Package and publish", href: "#package-and-publish" }],
+};
+
+const searchRoutes = routeGroups.flatMap((group) => group.routes).filter((route) => route.href.startsWith("/docs"));
+
+export function DocsShell({ children, title, wide = false }: { children: ReactNode; title: string; wide?: boolean }) {
+  const pathname = usePathname();
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeResult, setActiveResult] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const headings = subheadings[pathname] ?? [];
+  const matches = [
+    ...searchRoutes.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())).map((item) => ({ label: item.title, href: item.href })),
+    ...SDK_API_ITEMS.filter((item) => item.signature.toLowerCase().includes(query.toLowerCase())).map((item) => ({ label: item.signature, href: "/docs/sdk" })),
+  ].slice(0, 12);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchRef.current?.focus();
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") closeSearch();
+      if (event.key === "ArrowDown") { event.preventDefault(); setActiveResult((value) => (value + 1) % Math.max(matches.length, 1)); }
+      if (event.key === "ArrowUp") { event.preventDefault(); setActiveResult((value) => (value - 1 + Math.max(matches.length, 1)) % Math.max(matches.length, 1)); }
+      if (event.key === "Enter" && matches[activeResult]) { router.push(matches[activeResult].href); closeSearch(); }
+      if (event.key === "Tab") {
+        const controls = document.querySelectorAll<HTMLElement>(".docs-search-dialog input, .docs-search-dialog button");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  useEffect(() => { setContentsOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    const onShortcut = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openSearch();
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setQuery("");
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  }
+
+  function openSearch() { setSearchOpen(true); setActiveResult(0); }
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter") event.preventDefault();
+  }
+
+  return (
+    <div className="docs-wrap mx-auto max-w-[1312px] px-4 pb-24 pt-8 sm:px-8 lg:px-16 lg:pt-14">
+      <button type="button" className="docs-contents-picker" aria-expanded={contentsOpen} onClick={() => setContentsOpen((open) => !open)}>
+        <span><span className="text-[var(--muted)]">Docs / </span>{title}</span><span aria-hidden="true">{contentsOpen ? "⌃" : "⌄"}</span>
+      </button>
+      {contentsOpen && <nav className="docs-mobile-routes" aria-label="Documentation contents">{routeGroups.flatMap((group) => group.routes).map((route) => <Link key={route.href} href={route.href} aria-current={pathname === route.href ? "page" : undefined}>{route.title}</Link>)}</nav>}
+      <div className="docs-layout">
+        <aside className="docs-sidebar" aria-label="Documentation navigation">
+          <button ref={triggerRef} type="button" className="docs-search-trigger" onClick={openSearch}>
+            <Search size={14} aria-hidden="true" /><span>Search</span><kbd>⌘K</kbd>
+          </button>
+          {routeGroups.map((group) => (
+            <div className="docs-nav-group" key={group.label || "overview"}>
+              {group.label && <div className="docs-nav-label">{group.label}</div>}
+              {group.routes.map((route) => (
+                <Fragment key={route.href}>
+                  <Link className={pathname === route.href ? "docs-nav-link active" : "docs-nav-link"} href={route.href} aria-current={pathname === route.href ? "page" : undefined}>{route.title}</Link>
+                  {pathname === route.href && headings.length > 0 && (
+                    <div className="docs-subnav">{headings.map((heading) => <a key={heading.href} href={heading.href}>{heading.title}</a>)}</div>
+                  )}
+                </Fragment>
+              ))}
+            </div>
+          ))}
+        </aside>
+        <div className={wide ? "docs-content docs-content-wide" : "docs-content"} id="main-content">{children}</div>
+      </div>
+      {searchOpen && (
+        <div className="docs-search-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSearch(); }}>
+          <section className="docs-search-dialog" role="dialog" aria-modal="true" aria-label="Search documentation">
+            <div className="docs-search-input-wrap"><Search size={16} aria-hidden="true" /><input ref={searchRef} value={query} onChange={(event) => { setQuery(event.target.value); setActiveResult(0); }} onKeyDown={handleSearchKeyDown} placeholder="Search docs and SDK…" aria-label="Search docs and SDK" /><kbd>ESC</kbd></div>
+            <div className="docs-search-results" role="listbox" aria-label="Search results">
+              {matches.length ? matches.map((result, index) => (
+                <button key={`${result.href}-${result.label}`} type="button" role="option" aria-selected={activeResult === index} onMouseEnter={() => setActiveResult(index)} onClick={() => { router.push(result.href); closeSearch(); }}>
+                  <span>{result.label}</span><ArrowRight size={14} aria-hidden="true" />
+                </button>
+              )) : <p>No matching docs.</p>}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

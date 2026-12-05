@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowLeft, Download, ExternalLink, FolderDown, ShieldCheck } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { DownloadAction } from "@/components/ui/DownloadAction";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { GITHUB_ISSUES_URL, GITHUB_RELEASES_URL } from "@/lib/constants";
 import { getLatestRelease } from "@/lib/release";
 
@@ -9,135 +10,50 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Download",
-  description:
-    "Download NotchThing Beta for macOS 14.2+ (Apple Silicon). Includes a quick 2-step install guide.",
+  description: "Download NotchThing for Apple Silicon Macs running macOS 14.2 Sonoma or newer.",
 };
+
+const brewCommand = "brew install --cask jamesng-minhkhoi/tap/notchthing";
+
+function NotchVersion({ version }: { version: string }) {
+  return <div aria-hidden="true" className="absolute left-1/2 top-0 flex h-9 w-[230px] -translate-x-1/2 items-center justify-between rounded-b-2xl bg-black px-4 font-mono-tabular text-xs text-[var(--ink)]"><span className="text-[var(--accent)]">▮▮</span>{version}</div>;
+}
 
 export default async function DownloadPage() {
   const release = await getLatestRelease();
 
   return (
-    <div className="mx-auto max-w-[740px] px-6 py-16 sm:py-24">
-      <Link
-        href="/"
-        className="mb-8 inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-[#63636a] transition-colors hover:text-[#111114]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to NotchThing</span>
-      </Link>
-
-      <div className="tactile-card rounded-[24px] p-7 text-center sm:p-10">
-        <div className="mx-auto mb-5 h-20 w-20 overflow-hidden rounded-[20px] shadow-[0_12px_28px_rgba(0,0,0,0.16)] ring-1 ring-black/[0.08]">
-          <Image
-            src="/app-icon.svg"
-            alt="NotchThing macOS App Icon"
-            width={80}
-            height={80}
-            priority
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#30d158]/12 px-3 py-1 text-[11.5px] font-semibold text-[#1c8a38]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#30d158]" />
-          v{release.version} · Signed &amp; Apple-Notarized · Free &amp; Open Source
-        </span>
-
-        <h1 className="mt-4 text-[26px] leading-[1.15] font-medium tracking-[-0.028em] text-[#111114] sm:text-[32px]">
-          Download NotchThing for macOS
-        </h1>
-        <p className="mx-auto mt-2.5 max-w-[440px] text-[14px] leading-[1.6] text-[#63636a]">
-          Native SwiftUI build for macOS 14.2 (Sonoma) and newer on Apple Silicon Macs (M1, M2, M3,
-          M4).
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-          <a
-            href={release.dmgUrl}
-            className="tactile-cta inline-flex h-10 items-center gap-2 rounded-full px-5 text-[13px] font-medium"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>Download .dmg (Apple Silicon)</span>
-          </a>
-
-          <a
-            href={GITHUB_RELEASES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tactile-ghost inline-flex h-10 items-center gap-1.5 rounded-full px-4.5 text-[13px] font-medium"
-          >
-            <span>All GitHub Releases</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#8e8e93]" />
-          </a>
-        </div>
-
-        <div className="mx-auto mt-5 max-w-[460px] rounded-[12px] bg-[#111114]/[0.04] px-3.5 py-2.5 text-left ring-1 ring-black/[0.06]">
-          <div className="text-[10.5px] font-medium text-[#8e8e93]">Or install with Homebrew</div>
-          <code className="mt-0.5 block overflow-x-auto whitespace-nowrap font-mono-tabular text-[12px] text-[#111114] select-all">
-            brew install --cask jamesng-minhkhoi/tap/notchthing
-          </code>
-        </div>
-      </div>
-
-      {/* 2-Step Beta Install Guide */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <div className="tactile-card rounded-[18px] p-6">
-          <div className="mb-3 flex items-center gap-2.5">
-            <span className="tactile-inset inline-flex h-8 w-8 items-center justify-center rounded-[9px] text-[#111114]">
-              <FolderDown className="h-4 w-4" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-tabular text-[11.5px] font-semibold text-[#8e8e93]">
-              STEP 01
-            </span>
+    <div className="mx-auto max-w-[1440px] px-[clamp(20px,4vw,64px)] pt-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 lg:min-h-[600px] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section className="download-hero relative flex min-h-[560px] flex-col justify-end overflow-hidden rounded-2xl p-7 sm:p-10 lg:min-h-[600px]">
+          <NotchVersion version={release.version} />
+          <div className="relative z-10 flex flex-col items-start gap-6">
+            <h1 className="m-0 text-[clamp(34px,4vw,48px)] leading-[1.08] font-medium tracking-[-.03em]">Download NotchThing.<br /><span className="text-white/60">Signed, notarized, free.</span></h1>
+            <div className="flex flex-wrap items-start gap-2.5">
+              <DownloadAction href={release.dmgUrl} label="Download .dmg" />
+              <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white/[.12] px-[18px] text-sm font-medium text-white no-underline ring-1 ring-inset ring-white/25 hover:bg-white/[.16] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"><ExternalLink aria-hidden="true" size={13} />All GitHub releases</a>
+            </div>
+            <p className="font-mono-tabular m-0 text-xs text-white/70">v{release.version} · Apple Silicon · macOS 14.2 Sonoma or newer</p>
           </div>
-          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#111114]">
-            Drag into Applications
-          </h2>
-          <p className="mt-1.5 text-[13.5px] leading-[1.58] text-[#63636a]">
-            Open the downloaded <code className="font-mono-tabular text-[12px]">.dmg</code> file
-            and drag <strong>NotchThing.app</strong> into your <strong>Applications</strong> folder.
-          </p>
-        </div>
+        </section>
 
-        <div className="tactile-card rounded-[18px] p-6">
-          <div className="mb-3 flex items-center gap-2.5">
-            <span className="tactile-inset inline-flex h-8 w-8 items-center justify-center rounded-[9px] text-[#111114]">
-              <ShieldCheck className="h-4 w-4 text-[#1c8a38]" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-tabular text-[11.5px] font-semibold text-[#8e8e93]">
-              STEP 02
-            </span>
+        <section className="flex min-h-[560px] flex-col justify-between gap-10 rounded-2xl bg-[var(--panel)] p-7 sm:p-10 lg:min-h-[600px]" aria-label="Install NotchThing">
+          <div>
+            <p className="font-mono-tabular mb-2 text-xs text-[var(--muted)]">or install with Homebrew</p>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-black px-4 py-3">
+              <code className="font-mono-tabular min-w-0 overflow-x-auto whitespace-nowrap text-xs text-[var(--ink)]">{brewCommand}</code>
+              <CopyButton value={brewCommand} iconOnly label="Copy Homebrew command" className="min-h-8 shrink-0 px-2" />
+            </div>
           </div>
-          <h2 className="text-[16px] font-medium tracking-[-0.015em] text-[#111114]">
-            Open &amp; press ⌥N
-          </h2>
-          <p className="mt-1.5 text-[13.5px] leading-[1.58] text-[#63636a]">
-            Launch <strong>NotchThing</strong> from Applications. It is signed and notarized with
-            an Apple Developer ID, so macOS opens it with zero Gatekeeper warnings.
-          </p>
-        </div>
-      </div>
 
-      <p className="mt-8 text-center text-[13px] text-[#8e8e93]">
-        <a
-          href={release.releaseUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-[#111114] underline decoration-black/20 underline-offset-4 hover:decoration-black/50"
-        >
-          View v{release.version} release notes
-        </a>{" "}
-        · Spot a bug or have a feature idea?{" "}
-        <a
-          href={GITHUB_ISSUES_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-[#111114] underline decoration-black/20 underline-offset-4 hover:decoration-black/50"
-        >
-          Open an issue on GitHub
-        </a>
-        .
-      </p>
+          <div className="divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+            <article className="grid grid-cols-[24px_1fr] gap-3 py-6"><span className="font-mono-tabular text-xs text-[var(--accent)]">01</span><div><h2 className="m-0 text-[16px] font-medium">Drag into Applications.</h2><p className="mt-1.5 text-[14px] leading-[1.55] text-[var(--muted)]">Open the downloaded .dmg and drag NotchThing.app into your Applications folder.</p></div></article>
+            <article className="grid grid-cols-[24px_1fr] gap-3 py-6"><span className="font-mono-tabular text-xs text-[var(--accent)]">02</span><div><h2 className="m-0 text-[16px] font-medium">Open and press ⌥N.</h2><p className="mt-1.5 text-[14px] leading-[1.55] text-[var(--muted)]">Launch NotchThing from Applications. It is signed and notarized, so macOS opens it without warnings.</p></div></article>
+          </div>
+
+          <p className="m-0 text-[14px] leading-[1.5] text-[var(--muted)]">Found a bug or have an idea? <a className="text-[var(--ink)] underline underline-offset-4" href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>. <Link className="text-[var(--ink)] underline underline-offset-4" href="/changelog">See what’s new in {release.version}</Link>.</p>
+        </section>
+      </div>
     </div>
   );
 }
