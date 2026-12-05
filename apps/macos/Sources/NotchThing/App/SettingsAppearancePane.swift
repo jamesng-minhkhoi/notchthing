@@ -30,18 +30,23 @@ struct SettingsAppearancePane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            pinnedStage
+            stage
+            SettingsPaneHeading(title: "Appearance", description: SettingsCategory.appearance.summary) {
+                SettingsSecondaryPill(title: "Reset to defaults") {
+                    NotchSettingsDefaults.resetAppearance()
+                }
+            }
+            .padding(.top, 24)
+            .padding(.bottom, 12)
 
-            ScrollView(.vertical, showsIndicators: true) {
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
                     collapsedStyleSection
                     surfaceSection
                     sizeSection
                     hudLayoutSection
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
-                .padding(.bottom, 28)
+                .padding(.bottom, 16)
             }
         }
         .onChange(of: notchStyle) { _, _ in notifyLayoutChanged() }
@@ -52,72 +57,43 @@ struct SettingsAppearancePane: View {
         NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)
     }
 
-    // MARK: - Pinned Live Stage
+    // MARK: - Live Stage (same wallpaper panel as Plugins)
 
-    private var pinnedStage: some View {
-        VStack(spacing: 0) {
+    private var stage: some View {
+        SettingsStagePanel {
             ZStack(alignment: .top) {
-                LinearGradient(
-                    colors: [Color(red: 22 / 255, green: 27 / 255, blue: 42 / 255), Color(red: 14 / 255, green: 17 / 255, blue: 27 / 255)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                HStack {
-                    Text("  Finder  File  Edit")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.45))
-                    Spacer()
-                    Text("94%  Now")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.45))
-                }
-                .padding(.horizontal, 12)
-                .frame(height: 22)
-                .background(Color.black.opacity(0.36))
-
-                ZStack(alignment: .top) {
-                    if previewExpanded {
-                        expandedPreviewSample.transition(previewTransition)
-                    } else {
-                        collapsedPreviewSample.transition(previewTransition)
-                    }
-                }
-                .animation(MagnetiteMotion.subviewSlide, value: previewExpanded)
-
-                VStack {
-                    Spacer()
-                    HStack {
-                        Text(previewExpanded
-                             ? "\(Int(expandedWidth)) pt · \(surfaceLabel)"
-                             : "\(Int(collapsedWidth)) × \(Int(collapsedHeight)) pt · r\(Int(cornerRadius))")
-                            .font(MagnetiteFont.timestamp)
-                            .foregroundStyle(Color.white.opacity(0.6))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3.5)
-                            .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
-                            .contentTransition(.numericText())
-                            .animation(MagnetiteMotion.snap, value: collapsedWidth)
-                            .animation(MagnetiteMotion.snap, value: collapsedHeight)
-                            .animation(MagnetiteMotion.snap, value: cornerRadius)
-                            .animation(MagnetiteMotion.snap, value: expandedWidth)
-                        Spacer()
-                        SettingsPillToggle(selection: $previewExpanded, leftLabel: "Collapsed", rightLabel: "Expanded")
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 9)
+                if previewExpanded {
+                    expandedPreviewSample.transition(previewTransition)
+                } else {
+                    collapsedPreviewSample.transition(previewTransition)
                 }
             }
-            .frame(height: 132)
-            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
-            .padding(.horizontal, 24)
-            .padding(.top, 14)
-            .padding(.bottom, 12)
+            .animation(MagnetiteMotion.subviewSlide, value: previewExpanded)
 
-            Rectangle().fill(SettingsPalette.divider).frame(height: 0.75)
+            VStack {
+                Spacer()
+                HStack {
+                    Text(previewExpanded
+                         ? "\(Int(expandedWidth)) pt · \(surfaceLabel)"
+                         : "\(Int(collapsedWidth)) × \(Int(collapsedHeight)) pt · r\(Int(cornerRadius))")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Color.white.opacity(0.85))
+                        .contentTransition(.numericText())
+                        .animation(MagnetiteMotion.snap, value: collapsedWidth)
+                        .animation(MagnetiteMotion.snap, value: collapsedHeight)
+                        .animation(MagnetiteMotion.snap, value: cornerRadius)
+                        .animation(MagnetiteMotion.snap, value: expandedWidth)
+                    Spacer()
+                    SettingsSegmentedControl(
+                        selection: $previewExpanded,
+                        options: [(false, "Collapsed"), (true, "Expanded")]
+                    )
+                    .background(Capsule(style: .continuous).fill(Color.black.opacity(0.28)))
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
+            }
         }
-        .background(Color(red: 15 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.85))
     }
 
     private var surfaceLabel: String {
@@ -192,9 +168,7 @@ struct SettingsAppearancePane: View {
                     surfaceCard(id: "frosted", label: "Frosted", fill: Color(red: 58 / 255, green: 64 / 255, blue: 84 / 255).opacity(0.74), stroke: 0.26)
                 }
                 .padding(12)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(SettingsPalette.divider).frame(height: 0.75).padding(.leading, 14)
-                }
+                .overlay(alignment: .bottom) { SettingsRule().padding(.leading, 16) }
 
                 SettingsRow(title: "Border") {
                     SettingsSegmentedControl(
@@ -319,7 +293,7 @@ struct SettingsAppearancePane: View {
                             Circle().fill(color)
                         } else {
                             Circle().fill(AngularGradient(
-                                colors: [MagnetiteColor.equalizerGreen, SettingsPalette.activeBlue, .purple, .orange, MagnetiteColor.equalizerGreen],
+                                colors: [MagnetiteColor.equalizerGreen, Color(red: 10 / 255, green: 132 / 255, blue: 1.0), .purple, .orange, MagnetiteColor.equalizerGreen],
                                 center: .center
                             ))
                         }
@@ -348,7 +322,7 @@ struct SettingsAppearancePane: View {
                 .frame(width: 17, height: 17)
             Text("a little reason to be happy")
                 .font(.system(size: 10.5))
-                .foregroundStyle(MagnetiteColor.textPrimary)
+                .foregroundStyle(SettingsPalette.ink)
                 .lineLimit(1)
             FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
         }
@@ -393,11 +367,11 @@ struct SettingsAppearancePane: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("a little reason to be happy")
                         .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
+                        .foregroundStyle(SettingsPalette.ink)
                         .lineLimit(1)
                     Text("Sailence · YouTube")
                         .font(.system(size: 10))
-                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .foregroundStyle(SettingsPalette.muted)
                 }
                 Spacer()
                 FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)

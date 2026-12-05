@@ -29,7 +29,7 @@ struct PluginPermissionConsentSheet: View {
         }
         .padding(20)
         .frame(width: 400)
-        .background(SettingsPalette.windowBg)
+        .background(SettingsPalette.paper)
         .preferredColorScheme(.dark)
         .onAppear { approved = Set(entry.permissions) }
     }
@@ -102,7 +102,7 @@ struct PluginPermissionConsentSheet: View {
                                 }
                             ))
                             .labelsHidden()
-                            .toggleStyle(.switch)
+                            .toggleStyle(.settingsSwitch)
                             .focusEffectDisabled()
                         }
                     }

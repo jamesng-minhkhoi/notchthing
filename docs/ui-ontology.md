@@ -22,7 +22,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 | `surface.miniPlayer` | Detached floating `NSPanel` (`.floating`, clamped on display change) | `260×68pt`; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | `pip.enter` (Pro); `motion.overlay` |
 | `surface.menuBarItem` | `NSStatusItem` (`menubar-icon.svg` template, drop target) | `18×18pt` icon + native `NSMenu` | System menu bar template | Always active; quick drop -> `Inbox` |
 | `surface.onboarding` | Centered `NSPanel` / `Window` (First-run telemetry opt-in) | `380pt` wide; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | First launch only; `motion.overlay` |
-| `surface.settings` | Standard macOS `Settings` scene (General, Shortcuts, Backup, Pro) | `520×400pt`; system window | Native macOS dark vibrancy | Menu bar -> Settings (`⌘,`) |
+| `surface.settings` | `NSWindow` (`.titled`, `.closable`, `.fullSizeContentView`, hidden title; real traffic lights sit over the rail) hosting `SettingsAndLicenseView` | `790×620pt`; `64pt` icon rail (Appearance, Plugins, Behavior, Displays, Advanced, Updates; `36×36` icons, search pinned bottom) \| content column with `12pt` top/right gutters; `214pt` wallpaper stage (Plugins, Appearance) -> `24pt` -> two-tone heading -> `12pt` -> grouped cards (`48pt` rows) -> `36pt` mono footer | `settings.paper` `#10120F` (Settings-only reversal of the OLED rule; notch preview stays `#000`), `settings.card`, single `settings.accent` | Menu bar -> Settings (`⌘,`); pane switch `motion.subviewSlide` blur-dissolve + heading `texts-reveal`. **Plugins drag-to-pin:** tray chips `.draggable(pluginId)` (lift `1.02×`, accent ring), notch wings `.dropDestination` (in-flight accent `1pt` outline + "Drop to pin"; targeted `1.5pt` + `accentSoft`, `motion.snap`; landing `motion.expand`), tray drop unpins; heading phrase rolls to "on the left/right." from real targeting. **Non-drag path:** row placement menu (Pin left / Pin right / Not pinned / Collapsed mode: Automatic, Rotate, Pinned / Preferences…) + VoiceOver "Pin left/right" actions on chips |
 | `surface.sparkleUpdate` | Sparkle 2 `SPUStandardUserDriver` window | System modal | Native macOS window | Background/manual check (never interrupts playback) |
 
 ---
@@ -95,4 +95,6 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 - `NEVER` trigger OS System Audio Recording permission prompts (`CoreAudio Process Tap`) on first launch.
 - `NEVER` gate `surface.pillCollapsed` (non-notched/external display pill) behind Pro.
 - `NEVER` force-restart the app for a Sparkle update while audio is actively playing.
+- `NEVER` use system blue (default `.switch` toggles, `.borderedProminent`, accent-blue fills) inside `surface.settings`; use `settings.switch` / `settings.primaryPill` and the single `settings.accent` detail tint.
+- `NEVER` make drag the only way to pin a plugin in `surface.settings`; the row placement menu must offer every pin state.
 - `NEVER` destroy or lock out existing tracks, folders, or JSON/M3U export when a Pro license is deactivated or >35 tracks exist.

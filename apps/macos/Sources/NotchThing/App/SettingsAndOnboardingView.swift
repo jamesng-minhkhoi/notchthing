@@ -1,7 +1,7 @@
 import ServiceManagement
 import SwiftUI
 
-private enum SettingsCategory: String, CaseIterable, Identifiable {
+enum SettingsCategory: String, CaseIterable, Identifiable {
     case appearance = "Appearance"
     case plugins = "Plugins"
     case behavior = "Behavior"
@@ -11,21 +11,22 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var subtitle: String {
+    /// Heading line 2: one real sentence describing the pane.
+    var summary: String {
         switch self {
-        case .appearance: return "Style, material, and sizing"
-        case .plugins: return "Choose which plugins appear in your notch"
-        case .behavior: return "Interaction, shortcuts, and startup"
-        case .display: return "Monitor placement and privacy"
-        case .localMCP: return "Local MCP server and plugin development"
-        case .updates: return "Signed and notarized releases"
+        case .appearance: return "Shape, surface and size of your notch."
+        case .plugins: return "Drag one onto the notch to pin it."
+        case .behavior: return "How the notch answers hovers, swipes and keys."
+        case .display: return "Which screen shows it, and when it hides."
+        case .localMCP: return "Local MCP server and plugin development."
+        case .updates: return "Signed, notarized releases, installed quietly."
         }
     }
 
     var keywords: String {
         switch self {
         case .appearance: return "interface appearance notch pill style width height radius material oled glass border glow equalizer idle"
-        case .plugins: return "plugins registry store extensions permissions shortcuts slots music habit pocket notes"
+        case .plugins: return "plugins registry store extensions permissions shortcuts slots music habit pocket notes pin pinned collapsed"
         case .behavior: return "behavior hover delay collapse swipe launch login quick search spotlight mirror keyboard accessibility"
         case .display: return "display monitor cursor alignment fullscreen screen sharing privacy"
         case .localMCP: return "mcp local api claude codex cursor bearer token port developer hot reload"
@@ -35,23 +36,12 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .appearance: return "uiwindow.split.2x1"
+        case .appearance: return "macwindow"
         case .plugins: return "square.grid.2x2"
-        case .behavior: return "bolt.fill"
+        case .behavior: return "bolt"
         case .display: return "display"
-        case .localMCP: return "terminal"
+        case .localMCP: return "apple.terminal"
         case .updates: return "arrow.triangle.2.circlepath"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .appearance: return .white
-        case .plugins: return Color(red: 165 / 255, green: 180 / 255, blue: 252 / 255)
-        case .behavior: return Color(red: 253 / 255, green: 186 / 255, blue: 116 / 255)
-        case .display: return Color(red: 125 / 255, green: 211 / 255, blue: 252 / 255)
-        case .localMCP: return Color(red: 233 / 255, green: 181 / 255, blue: 255 / 255)
-        case .updates: return Color(red: 124 / 255, green: 192 / 255, blue: 1.0)
         }
     }
 }
@@ -63,11 +53,10 @@ struct SettingsAndLicenseView: View {
 
     @State private var selectedCategory: SettingsCategory = .appearance
     @State private var hoveredCategory: SettingsCategory?
-    @State private var footerHovered = false
+    @State private var searchOpen = false
     @State private var searchText = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
-    @Namespace private var sidebarNS
 
     private var filteredCategories: [SettingsCategory] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -77,22 +66,35 @@ struct SettingsAndLicenseView: View {
         }
     }
 
+    private var activePluginCount: Int {
+        pluginRuntime.host.manifests.count + (pluginRuntime.musicEnabled ? 1 : 0)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            sidebar
-            detailPane
+            rail
+            VStack(spacing: 0) {
+                ZStack(alignment: .top) {
+                    pane(selectedCategory)
+                        .id(selectedCategory)
+                        .transition(MagnetiteMotion.silkContentTransition)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 12)
+                footer
+            }
+            .padding(.trailing, 12)
         }
         .frame(width: 790, height: 620)
-        .background(SettingsPalette.windowBg)
-        .ignoresSafeArea(.container, edges: .top)
+        .background(SettingsPalette.paper)
+        .ignoresSafeArea()
+        .tint(SettingsPalette.ink)
         .preferredColorScheme(.dark)
         .focusEffectDisabled()
         .onAppear {
             launchAtLogin = SMAppService.mainApp.status == .enabled
             axTrusted = GlobalShortcutManager.isAccessibilityTrusted
-            if pluginRuntime.pendingDeepLink != nil {
-                selectedCategory = .plugins
-            }
+            if pluginRuntime.pendingDeepLink != nil { selectedCategory = .plugins }
         }
         .onChange(of: pluginRuntime.pendingDeepLink) { _, route in
             if route != nil { select(.plugins) }
@@ -115,208 +117,158 @@ struct SettingsAndLicenseView: View {
         withAnimation(MagnetiteMotion.subviewSlide) { selectedCategory = category }
     }
 
-    // MARK: - Sidebar
+    // MARK: - Panes
 
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 7) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(MagnetiteColor.textMuted)
-                TextField("Search Settings", text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(MagnetiteColor.textPrimary)
-                    .focusEffectDisabled()
-                if !searchText.isEmpty {
-                    Button { searchText = "" } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(MagnetiteColor.textMuted)
-                    }
-                    .buttonStyle(.plain)
-                    .focusEffectDisabled()
-                    .accessibilityLabel("Clear search")
-                }
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6.5)
-            .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 0.75))
-
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(filteredCategories) { category in
-                    sidebarItem(category)
-                    if category == .display && searchText.isEmpty {
-                        Rectangle()
-                            .fill(SettingsPalette.divider)
-                            .frame(height: 0.75)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 6)
-                    }
-                }
-            }
-
-            Spacer()
-
-            sidebarFooter
-        }
-        .padding(.top, 44)
-        .padding(.horizontal, 12)
-        .padding(.bottom, 12)
-        .frame(width: 214)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(SettingsPalette.sidebarBg)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(SettingsPalette.divider).frame(width: 0.75)
+    @ViewBuilder
+    private func pane(_ category: SettingsCategory) -> some View {
+        switch category {
+        case .appearance:
+            SettingsAppearancePane()
+        case .plugins:
+            SettingsPluginsPane(pluginRuntime: pluginRuntime)
+        case .behavior:
+            headed(category) { SettingsBehaviorPane(launchAtLogin: $launchAtLogin, axTrusted: axTrusted) }
+        case .display:
+            headed(category) { SettingsDisplayPane() }
+        case .localMCP:
+            headed(category) { SettingsLocalMCPPane(pluginRuntime: pluginRuntime) }
+        case .updates:
+            headed(category) { SettingsUpdatesSection(updateManager: updateManager) }
         }
     }
 
-    private func sidebarItem(_ category: SettingsCategory) -> some View {
-        let isSelected = selectedCategory == category
-        let isHovered = hoveredCategory == category
-        let activePluginCount = pluginRuntime.host.manifests.count + (pluginRuntime.musicEnabled ? 1 : 0)
-
-        return Button { select(category) } label: {
-            HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isSelected ? category.tint.opacity(0.2) : Color.white.opacity(0.06))
-                    .overlay(
-                        Image(systemName: category.icon)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(isSelected ? category.tint : MagnetiteColor.textSecondary)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(isSelected ? category.tint.opacity(0.38) : Color.white.opacity(0.07), lineWidth: 0.75)
-                    )
-                    .frame(width: 22, height: 22)
-
-                Text(category.rawValue)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
-                    .lineLimit(1)
-
-                Spacer()
-
-                if category == .plugins {
-                    Text("\(activePluginCount)")
-                        .font(.system(size: 10.5, weight: .medium).monospacedDigit())
-                        .foregroundStyle(MagnetiteColor.textMuted)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(Color.white.opacity(0.055), in: Capsule())
-                } else if category == .updates, let newVer = updateManager.availableVersion {
-                    Text(newVer)
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(SettingsPalette.activeBlue.opacity(0.22), in: Capsule())
-                        .overlay(Capsule().strokeBorder(SettingsPalette.activeBlue.opacity(0.38), lineWidth: 0.75))
-                }
+    /// Stage-less pane: heading at the 12pt top gutter, then scrolling grouped cards.
+    private func headed<Content: View>(_ category: SettingsCategory, @ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            SettingsPaneHeading(title: category.rawValue, description: category.summary)
+                .padding(.bottom, 12)
+            ScrollView(.vertical, showsIndicators: false) {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .padding(.bottom, 16)
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color.white.opacity(0.095))
-                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
-                        .matchedGeometryEffect(id: "settingsSidebarPill", in: sidebarNS)
-                } else if isHovered {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color.white.opacity(0.04))
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
-        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.985))
+    }
+
+    // MARK: - Rail
+
+    private var rail: some View {
+        VStack(spacing: 4) {
+            ForEach(SettingsCategory.allCases) { category in
+                railButton(category)
+            }
+            Spacer(minLength: 0)
+            searchButton
+        }
+        .padding(.top, 44)
+        .frame(width: 64)
+        .frame(maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Settings sections")
+    }
+
+    private func railButton(_ category: SettingsCategory) -> some View {
+        let isSelected = selectedCategory == category
+        let hasBadge = category == .updates && updateManager.availableVersion != nil
+        return Button { select(category) } label: {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isSelected ? SettingsPalette.railActive : (hoveredCategory == category ? SettingsPalette.ink.opacity(0.04) : .clear))
+                .frame(width: 36, height: 36)
+                .overlay(
+                    Image(systemName: category.icon)
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(isSelected ? SettingsPalette.ink : SettingsPalette.railInactive)
+                )
+                .overlay(alignment: .topTrailing) {
+                    if hasBadge {
+                        Circle().fill(SettingsPalette.ink).frame(width: 6, height: 6).padding(7)
+                    }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.94))
         .focusEffectDisabled()
+        .help(category.rawValue)
+        .accessibilityLabel(hasBadge ? "\(category.rawValue), update available" : category.rawValue)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .animation(MagnetiteMotion.primitive, value: isSelected)
         .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.14)) {
+            withAnimation(MagnetiteMotion.primitive) {
                 hoveredCategory = hovering ? category : (hoveredCategory == category ? nil : hoveredCategory)
             }
         }
     }
 
-    private var sidebarFooter: some View {
-        let hasUpdate = updateManager.availableVersion != nil
-        return Button { select(.updates) } label: {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(hasUpdate ? SettingsPalette.activeBlue : MagnetiteColor.equalizerGreen)
-                    .shadow(color: (hasUpdate ? SettingsPalette.activeBlue : MagnetiteColor.equalizerGreen).opacity(0.7), radius: 4)
-                    .frame(width: 7, height: 7)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("NotchThing")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                    Text(hasUpdate
-                         ? "Update \(updateManager.availableVersion ?? "") available"
-                         : "\(updateManager.currentVersionLabel) · Up to date")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(hasUpdate ? Color(red: 124 / 255, green: 192 / 255, blue: 1.0) : MagnetiteColor.textMuted)
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
-            .background(footerHovered ? Color.white.opacity(0.05) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(alignment: .top) { Rectangle().fill(SettingsPalette.divider).frame(height: 0.75) }
+    private var searchButton: some View {
+        Button { searchOpen.toggle() } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(searchOpen ? SettingsPalette.ink : SettingsPalette.railInactive)
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.94))
         .focusEffectDisabled()
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.14)) { footerHovered = hovering }
-        }
+        .help("Search settings")
+        .accessibilityLabel("Search settings")
+        .keyboardShortcut("f", modifiers: .command)
+        .popover(isPresented: $searchOpen, arrowEdge: .trailing) { searchPopover }
     }
 
-    // MARK: - Detail Pane
-
-    private var detailPane: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(selectedCategory.rawValue)
-                    .font(.system(size: 15.5, weight: .semibold))
-                    .foregroundStyle(MagnetiteColor.textPrimary)
-                Text(selectedCategory.subtitle)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(MagnetiteColor.textMuted)
-                Spacer()
-                if selectedCategory == .appearance {
-                    SoftPillButton(title: "Reset to Defaults") {
-                        NotchSettingsDefaults.resetAppearance()
-                    }
-                    .focusEffectDisabled()
+    private var searchPopover: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Search settings", text: $searchText)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .foregroundStyle(SettingsPalette.ink)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(Capsule(style: .continuous).fill(SettingsPalette.segmentTrack))
+                .onSubmit {
+                    if let first = filteredCategories.first { select(first); searchOpen = false }
                 }
-            }
-            .padding(.horizontal, 24)
-            .frame(height: 54)
-            .overlay(alignment: .bottom) { Rectangle().fill(SettingsPalette.divider).frame(height: 0.75) }
-
-            if selectedCategory == .appearance {
-                SettingsAppearancePane()
-            } else {
-                ScrollView(.vertical, showsIndicators: true) {
-                    Group {
-                        switch selectedCategory {
-                        case .appearance: EmptyView()
-                        case .plugins: SettingsPluginsPane(pluginRuntime: pluginRuntime)
-                        case .behavior: SettingsBehaviorPane(launchAtLogin: $launchAtLogin, axTrusted: axTrusted)
-                        case .display: SettingsDisplayPane()
-                        case .localMCP: SettingsLocalMCPPane(pluginRuntime: pluginRuntime)
-                        case .updates: SettingsUpdatesSection(updateManager: updateManager)
-                        }
+            ForEach(filteredCategories) { category in
+                Button {
+                    select(category)
+                    searchOpen = false
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: category.icon).frame(width: 18)
+                        Text(category.rawValue)
+                        Spacer()
                     }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 18)
-                    .padding(.bottom, 28)
+                    .font(.system(size: 13))
+                    .foregroundStyle(category == selectedCategory ? SettingsPalette.ink : SettingsPalette.muted)
+                    .frame(height: 26)
+                    .contentShape(Rectangle())
                 }
-                .id(selectedCategory)
+                .buttonStyle(.plain)
             }
         }
+        .padding(10)
+        .frame(width: 230)
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        HStack(spacing: 16) {
+            Text("notchthing \(updateManager.currentShortVersion)")
+                .foregroundStyle(SettingsPalette.ink)
+            Rectangle().fill(SettingsPalette.rule).frame(height: 0.5)
+            Button { select(.updates) } label: {
+                Text(updateManager.availableVersion.map { "update \($0) available" } ?? "up to date")
+                    .foregroundStyle(updateManager.availableVersion == nil ? SettingsPalette.railInactive : SettingsPalette.ink)
+            }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
+            Text("\(activePluginCount) plugin\(activePluginCount == 1 ? "" : "s") active")
+        }
+        .font(.system(size: 11, design: .monospaced))
+        .foregroundStyle(SettingsPalette.railInactive)
+        .lineLimit(1)
+        .padding(.horizontal, 16)
+        .frame(height: 36)
     }
 }

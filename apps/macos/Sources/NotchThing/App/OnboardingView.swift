@@ -28,7 +28,7 @@ struct OnboardingView: View {
                 title: manifest?.name ?? entry.name,
                 subtitle: manifest?.description ?? entry.description,
                 icon: manifest?.icon ?? "puzzlepiece.extension.fill",
-                tint: SettingsNotchPreviewCard.accentColor(for: entry.id)
+                tint: PluginAccent.color(for: entry.id)
             )
         }
     }

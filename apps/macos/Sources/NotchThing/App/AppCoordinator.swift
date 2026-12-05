@@ -318,7 +318,7 @@ extension AppCoordinator {
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
             win.appearance = NSAppearance(named: .darkAqua)
-            win.backgroundColor = NSColor(red: 13 / 255, green: 13 / 255, blue: 18 / 255, alpha: 1)
+            win.backgroundColor = NSColor(red: 16 / 255, green: 18 / 255, blue: 15 / 255, alpha: 1)
             win.isReleasedWhenClosed = false
             win.level = .floating
             let hosting = NSHostingView(rootView: view)

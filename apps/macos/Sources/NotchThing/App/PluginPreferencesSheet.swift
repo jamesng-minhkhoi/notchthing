@@ -20,7 +20,7 @@ struct PluginPreferencesSheet: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 32, height: 32)
-                    .background(SettingsNotchPreviewCard.accentColor(for: manifest.id).opacity(0.24), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(PluginAccent.color(for: manifest.id).opacity(0.24), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(manifest.name)
@@ -58,7 +58,7 @@ struct PluginPreferencesSheet: View {
                                             set: { permissionValues[perm] = $0 }
                                         ))
                                         .labelsHidden()
-                                        .toggleStyle(.switch)
+                                        .toggleStyle(.settingsSwitch)
                                         .focusEffectDisabled()
                                     }
                                 }
@@ -139,7 +139,7 @@ struct PluginPreferencesSheet: View {
                         set: { boolValues[spec.key] = $0 }
                     ))
                     .labelsHidden()
-                    .toggleStyle(.switch)
+                    .toggleStyle(.settingsSwitch)
                     .focusEffectDisabled()
                 } else if spec.type == "select" {
                     Picker("", selection: Binding(

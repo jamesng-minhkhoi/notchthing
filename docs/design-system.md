@@ -24,6 +24,31 @@
 | `semantic.warning` | `#FBBF24` | Offline / rate-limit notice |
 | `semantic.error` | `#F87171` | Failed stream retry icon |
 
+
+### 1B. Settings Window Palette (C2 v3 — Settings window only)
+
+The Settings window deliberately **reverses the OLED `#000` rule**: it uses warm paper neutrals so it reads as a document, not a HUD. The notch, its preview silhouette inside the Settings stage, and every HUD surface stay pure `#000`. Tokens live in `SettingsPalette` (`App/SettingsPrimitives.swift`).
+
+| Token | Value | Usage |
+|---|---|---|
+| `settings.paper` | `#10120F` | Window background, rail, primary-pill text, ON-switch knob |
+| `settings.card` | `#1A1B18` | Grouped list cards (`radius 12`, no border) |
+| `settings.tile` | `#2A2B27` | `28pt` row icon tiles (`radius 8`), lifted drag chip |
+| `settings.ink` | `#ECECEA` | Headings, row names, ON-switch track, selected segment, slider fill |
+| `settings.inkSoft` | `ink @ 55%` | Heading line 2 (one-sentence pane description) |
+| `settings.muted` | `#9C9F97` | Inline row descriptions, mode labels, section labels |
+| `settings.railInactive` | `#8A8D85` | Inactive rail icons, footer secondary text |
+| `settings.rule` | `rgba(236,236,234,0.09)` | `0.5pt` row separators (start after the icon), footer hairline |
+| `settings.accent` | `#F2711C` | **Single detail tint only:** pinned placement labels, drop-target wings + "Drop to pin", dragged-chip ring, the rolling accent phrase in the Plugins heading |
+| `settings.accentSoft` | `accent @ 20%` | Targeted wing fill |
+| `settings.primaryPill` | `#F5F5F4` fill, paper text, `13pt` medium, `30pt` tall, `16pt` H-pad, capsule | **At most one per pane** (e.g. "Get plugins", "Check for Updates") |
+| `settings.secondaryPill` | `ink @ 8%` fill (`13%` hover), ink `12pt` medium, `26pt` tall | Every other action |
+| `settings.switch` | `32×18` track; ON = ink track + `14pt` paper knob (inset 2); OFF = `ink @ 14%` track + ink knob | All Settings toggles (`.toggleStyle(.settingsSwitch)`); **never system blue** |
+| `settings.segmented` | Capsules; container `ink @ 6%`; selected = ink fill + paper text | All Settings segmented controls |
+| `settings.slider` | `4pt` track `ink @ 12%`, ink fill, `10pt` white thumb; value in `11pt` mono | All Settings sliders |
+
+Type: pane heading `21pt` medium, tracking `-0.015em`, line height `26pt`, two tones (name in ink, description in `inkSoft`); row name `13pt` medium ink + inline description `12pt` muted on the same baseline (single line, truncates, full text in tooltip); footer `11pt` monospaced.
+
 ---
 
 ## 2. Typography Scale (SF Pro + Tabular Digits)

@@ -34,7 +34,7 @@ struct SettingsAddPluginSheet: View {
         }
         .padding(22)
         .frame(width: 400)
-        .background(SettingsPalette.windowBg)
+        .background(SettingsPalette.paper)
         .preferredColorScheme(.dark)
         .onAppear {
             if let initialInput, !initialInput.isEmpty, sourceInput.isEmpty {

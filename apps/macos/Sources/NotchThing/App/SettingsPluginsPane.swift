@@ -2,7 +2,6 @@ import SwiftUI
 
 struct SettingsPluginsPane: View {
     let pluginRuntime: PluginRuntimeCoordinator
-    @State private var showStore: Bool = false
     @State private var searchText: String = ""
     @State private var pendingInstall: RegistryEntry?
     @State private var stagedInstall: StagedPluginInstall?
@@ -13,7 +12,7 @@ struct SettingsPluginsPane: View {
     @State private var lastConsumedRoute: NotchDeepLinkRoute?
     @State private var statusBanner: String?
     @State private var configuringManifest: PluginManifest?
-    @State private var hoveredEntry: RegistryEntry?
+    @State private var pinDrag = PinDragState()
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
 
     private struct PendingRegistryPrompt: Identifiable {
@@ -22,136 +21,39 @@ struct SettingsPluginsPane: View {
         let pluginId: String?
     }
 
-    private var displayedEntries: [RegistryEntry] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return pluginRuntime.registryEntries.filter { entry in
-            let scopeMatch = showStore || pluginRuntime.isPluginEnabled(entry.id)
-            let queryMatch = q.isEmpty
-                || entry.name.lowercased().contains(q)
-                || entry.description.lowercased().contains(q)
-            return scopeMatch && queryMatch
-        }
+    private var enabledEntries: [RegistryEntry] {
+        pluginRuntime.registryEntries.filter { pluginRuntime.isPluginEnabled($0.id) }
     }
 
-    private var modeHelperText: String {
-        switch pluginRuntime.host.collapsedMode {
-        case .smartPriority: return "Automatically shows whichever plugin is active right now"
-        case .autoCycle: return "Cycles between active plugins every few seconds"
-        case .userPinned: return "Always shows the plugins pinned to the left and right sides above"
+    private var availableEntries: [RegistryEntry] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return pluginRuntime.registryEntries.filter { entry in
+            !pluginRuntime.isPluginEnabled(entry.id)
+                && (q.isEmpty || entry.name.lowercased().contains(q) || entry.description.lowercased().contains(q))
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            SettingsNotchPreviewCard(pluginRuntime: pluginRuntime, hoveredEntry: hoveredEntry)
-
-            SettingsSection(title: "Collapsed Notch") {
-                SettingsGroupBox {
-                    SettingsRow(
-                        title: "When multiple plugins are active",
-                        subtitle: modeHelperText,
-                        isLast: true
-                    ) {
-                        SettingsSegmentedControl(
-                            selection: Bindable(pluginRuntime.host).collapsedMode,
-                            options: [(CollapsedSlotMode.smartPriority, "Automatic"), (CollapsedSlotMode.autoCycle, "Rotate"), (CollapsedSlotMode.userPinned, "Pinned")]
-                        )
-                    }
+        VStack(spacing: 0) {
+            SettingsPinStage(host: pluginRuntime.host, drag: $pinDrag)
+            SettingsPaneHeading(title: "Plugins") {
+                SettingsPinPhrase(targetedSide: pinDrag.targetedSide)
+            } accessory: {
+                SettingsPrimaryPill(title: "Get plugins") {
+                    statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
                 }
             }
+            .padding(.top, 24)
+            .padding(.bottom, 12)
 
-            if !axTrusted {
-                SettingsGroupBox {
-                    SettingsRow(
-                        title: "Global shortcuts & Direct Paste",
-                        subtitle: "Allow macOS Accessibility access so ⌥N and Direct Paste (Enter) work in any app",
-                        isLast: true
-                    ) {
-                        SoftPillButton(title: "Enable Access") {
-                            GlobalShortcutManager.requestAccessibilityPermission()
-                        }
-                        .focusEffectDisabled()
-                    }
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 20) {
+                    banners
+                    enabledCard
+                    if !axTrusted { accessibilityCard }
+                    availableSection
                 }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Text((showStore ? "All Plugins" : "Active Plugins").uppercased())
-                        .font(.system(size: 11, weight: .semibold))
-                        .tracking(0.55)
-                        .foregroundStyle(MagnetiteColor.textMuted)
-                        .padding(.leading, 2)
-                    Spacer()
-                    if showStore {
-                        HStack(spacing: 6) {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(MagnetiteColor.textMuted)
-                            TextField("Search plugins…", text: $searchText)
-                                .textFieldStyle(.plain)
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(MagnetiteColor.textPrimary)
-                                .focusEffectDisabled()
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .frame(width: 150)
-                        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
-                    }
-                    SettingsSegmentedControl(
-                        selection: Binding(
-                            get: { showStore },
-                            set: { next in
-                                withAnimation(MagnetiteMotion.snap) {
-                                    showStore = next
-                                    if !next { searchText = "" }
-                                }
-                            }
-                        ),
-                        options: [(false, "Active"), (true, "All Plugins")]
-                    )
-                    Button {
-                        statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "plus").font(.system(size: 10.5, weight: .bold))
-                            Text("Install").font(.system(size: 11.5, weight: .semibold))
-                        }
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 11).padding(.vertical, 5.5)
-                        .background(Color.white, in: Capsule())
-                    }
-                    .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
-                    .focusEffectDisabled()
-                }
-
-                if let statusBanner {
-                    Text(statusBanner)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(MagnetiteColor.success)
-                }
-
-                if let err = pluginRuntime.installError {
-                    Text(err)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Color(red: 1.0, green: 90 / 255, blue: 95 / 255))
-                }
-
-                SettingsGroupBox {
-                    if displayedEntries.isEmpty {
-                        Text(showStore ? "No matching plugins found." : "Switch to \"All Plugins\" to enable plugins for your notch.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(MagnetiteColor.textMuted)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 22)
-                    } else {
-                        ForEach(Array(displayedEntries.enumerated()), id: \.element.id) { idx, entry in
-                            pluginRow(entry, isLast: idx == displayedEntries.count - 1)
-                        }
-                    }
-                }
+                .padding(.bottom, 16)
             }
         }
         .sheet(isPresented: $showAddSheet) {
@@ -169,7 +71,6 @@ struct SettingsPluginsPane: View {
                     showAddSheet = false
                     initialAddInput = nil
                     initialAddSHA256 = nil
-                    showStore = true
                     statusBanner = message
                 },
                 onCancel: {
@@ -193,8 +94,7 @@ struct SettingsPluginsPane: View {
                 onEnable: { granted in
                     do {
                         try pluginRuntime.commitStagedInstall(staged, approvedPermissions: granted)
-                        showStore = true
-                    } catch {
+                        } catch {
                         pluginRuntime.installError = error.localizedDescription
                     }
                     stagedInstall = nil
@@ -256,113 +156,108 @@ struct SettingsPluginsPane: View {
         }
     }
 
-    private func pluginRow(_ entry: RegistryEntry, isLast: Bool) -> some View {
-        let enabled = pluginRuntime.isPluginEnabled(entry.id)
-        let installedManifest = pluginRuntime.manifestForOptions(entry: entry)
-        let hasConfig = !(installedManifest?.preferences ?? []).isEmpty
-            || !(installedManifest?.commands ?? []).isEmpty
-            || !(installedManifest?.permissions ?? []).isEmpty
-        let hasUpdate = pluginRuntime.hasUpdate(for: entry)
-        let isInstalling = pluginRuntime.installingPluginId == entry.id
-        let isHovered = hoveredEntry?.id == entry.id
-        let badgeMeta = Self.iconStyle(for: entry.id)
-
-        return VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 12) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(LinearGradient(colors: badgeMeta.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay(Image(systemName: installedManifest?.icon ?? badgeMeta.symbol).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
-                    .frame(width: 32, height: 32)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(entry.name)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(MagnetiteColor.textPrimary)
-                        if let origin = entry.originLabel, entry.official != true {
-                            Text(origin)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(MagnetiteColor.textMuted)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 1.5)
-                                .background(Color.white.opacity(0.06), in: Capsule())
-                        }
-                    }
-                    Text(entry.description)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(MagnetiteColor.textSecondary)
-                        .lineLimit(2)
+    @ViewBuilder
+    private var banners: some View {
+        if statusBanner != nil || pluginRuntime.installError != nil {
+            VStack(alignment: .leading, spacing: 4) {
+                if let statusBanner {
+                    Text(statusBanner).foregroundStyle(SettingsPalette.ink)
                 }
+                if let err = pluginRuntime.installError {
+                    Text(err).foregroundStyle(SettingsPalette.error)
+                }
+            }
+            .font(.system(size: 12))
+            .padding(.horizontal, 16)
+        }
+    }
 
-                Spacer(minLength: 8)
+    private var enabledCard: some View {
+        SettingsGroupBox {
+            if enabledEntries.isEmpty {
+                Text("No plugins are on yet. Turn one on below.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(SettingsPalette.muted)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            } else {
+                ForEach(Array(enabledEntries.enumerated()), id: \.element.id) { idx, entry in
+                    row(entry, isLast: idx == enabledEntries.count - 1)
+                }
+            }
+        }
+    }
 
-                if isInstalling {
-                    ProgressView().controlSize(.small)
-                } else {
-                    HStack(spacing: 10) {
-                        if enabled && hasUpdate {
-                            PrimaryPillButton(title: "Update") {
-                                let hasNewPermissions = entry.permissions.contains {
-                                    !pluginRuntime.host.permissionStore.isAllowed(pluginId: entry.id, permission: $0)
-                                }
-                                if hasNewPermissions {
-                                    pendingInstall = entry
-                                } else {
-                                    Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions) }
-                                }
-                            }
-                            .focusEffectDisabled()
-                        }
-                        if enabled, hasConfig, let manifest = installedManifest {
-                            Button {
-                                configuringManifest = manifest
-                            } label: {
-                                Text("Options")
-                                    .font(.system(size: 11.5, weight: .medium))
-                                    .foregroundStyle(Color.white.opacity(0.84))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 4.5)
-                                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.75))
-                            }
-                            .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
-                            .focusEffectDisabled()
-                            .opacity(isHovered ? 1 : 0)
-                            .blur(radius: isHovered || MagnetiteMotion.reduceMotion ? 0 : 3)
-                            .offset(x: isHovered || MagnetiteMotion.reduceMotion ? 0 : 4)
-                            .allowsHitTesting(isHovered)
-                            .animation(.spring(duration: 0.36, bounce: 0.08), value: isHovered)
-                        }
-                        Toggle("", isOn: Binding(
-                            get: { enabled },
-                            set: { next in
-                                if next {
-                                    pendingInstall = entry
-                                } else {
-                                    pluginRuntime.setPluginEnabled(entry.id, enabled: false)
-                                }
-                            }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
+    private var accessibilityCard: some View {
+        SettingsGroupBox {
+            SettingsRow(
+                title: "Global shortcuts & Direct Paste",
+                subtitle: "Allow Accessibility access so ⌥N and Direct Paste (Enter) work in any app",
+                isLast: true
+            ) {
+                SettingsSecondaryPill(title: "Enable Access") {
+                    GlobalShortcutManager.requestAccessibilityPermission()
+                }
+            }
+        }
+    }
+
+    private var availableSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Text("Available")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SettingsPalette.muted)
+                Spacer()
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 11))
+                        .foregroundStyle(SettingsPalette.muted)
+                    TextField("Search plugins", text: $searchText)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12))
+                        .foregroundStyle(SettingsPalette.ink)
                         .focusEffectDisabled()
+                }
+                .padding(.horizontal, 10)
+                .frame(width: 170, height: 24)
+                .background(Capsule(style: .continuous).fill(SettingsPalette.segmentTrack))
+            }
+            .padding(.horizontal, 16)
+
+            SettingsGroupBox {
+                if availableEntries.isEmpty {
+                    Text(searchText.isEmpty ? "Every plugin is already on." : "No matching plugins.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(SettingsPalette.muted)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                } else {
+                    ForEach(Array(availableEntries.enumerated()), id: \.element.id) { idx, entry in
+                        row(entry, isLast: idx == availableEntries.count - 1)
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(isHovered ? SettingsPalette.rowHover : Color.clear)
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                withAnimation(.easeOut(duration: 0.14)) {
-                    hoveredEntry = hovering ? entry : (hoveredEntry?.id == entry.id ? nil : hoveredEntry)
-                }
-            }
+        }
+    }
 
-            if !isLast {
-                Rectangle().fill(SettingsPalette.divider).frame(height: 0.75).padding(.leading, 58)
-            }
+    private func row(_ entry: RegistryEntry, isLast: Bool) -> some View {
+        SettingsPluginRow(
+            entry: entry,
+            pluginRuntime: pluginRuntime,
+            isLast: isLast,
+            onRequestEnable: { pendingInstall = entry },
+            onPreferences: { configuringManifest = $0 },
+            onUpdate: { requestUpdate(entry) }
+        )
+    }
+
+    private func requestUpdate(_ entry: RegistryEntry) {
+        let hasNewPermissions = entry.permissions.contains {
+            !pluginRuntime.host.permissionStore.isAllowed(pluginId: entry.id, permission: $0)
+        }
+        if hasNewPermissions {
+            pendingInstall = entry
+        } else {
+            Task { await pluginRuntime.installOrUpdate(entry: entry, approvedPermissions: entry.permissions) }
         }
     }
 
@@ -392,7 +287,6 @@ struct SettingsPluginsPane: View {
     private func subscribeRegistry(feedURL: URL, targetId: String?) async {
         do {
             let count = try await pluginRuntime.subscribeRegistryFeed(feedURL)
-            showStore = true
             statusBanner = "Added \(count) plugin\(count == 1 ? "" : "s") from \(feedURL.host ?? "registry")"
             if let targetId, let match = pluginRuntime.registryEntries.first(where: { $0.id == targetId }) {
                 pendingInstall = match

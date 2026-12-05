@@ -34,7 +34,7 @@ Binding UI/UX engineering rules learned from real macOS 14.2+ / hardware-notch r
 - **Transparent panel breathing room:** Keep `NSPanel` bounds slightly wider/taller (`800×330` in Studio mode) than the rendered HUD (`744pt`) so shadows and micro-settle never clip.
 
 ## 6. Screenshot & Screen-Share Visibility Default
-- **Default `hideInScreenShare = false`:** `panel.sharingType = .none` hides NotchThing from macOS `⌘⇧4` Screenshots as well as Zoom/Meet. Keep it opt-in under **Settings → Display**.
+- **Default `hideInScreenShare = false`:** `panel.sharingType = .none` hides NotchThing from macOS `⌘⇧4` Screenshots as well as Zoom/Meet. Keep it opt-in under **Settings → Displays**.
 
 ## 7. Interactive Browser Prototype Gate (Design Alignment)
 - Before modifying HUD layout, navigation, or motion physics, validate intent in a self-contained browser prototype with **persistent DOM** (never wipe `innerHTML` mid-transition) and real spring/drag physics.

@@ -1,13 +1,45 @@
 import SwiftUI
 
+/// Settings-window palette (C2 v3). Warm paper neutrals with a single accent detail tint.
+/// Scoped to the Settings window only — the notch itself stays pure `#000`.
 enum SettingsPalette {
-    static let windowBg = Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255)
-    static let sidebarBg = Color(red: 17 / 255, green: 17 / 255, blue: 22 / 255)
-    static let cardBg = Color.white.opacity(0.036)
-    static let cardBorder = Color.white.opacity(0.075)
-    static let divider = Color.white.opacity(0.06)
-    static let rowHover = Color.white.opacity(0.025)
-    static let activeBlue = Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
+    static let paper = Color(red: 16 / 255, green: 18 / 255, blue: 15 / 255)
+    static let card = Color(red: 26 / 255, green: 27 / 255, blue: 24 / 255)
+    static let tile = Color(red: 42 / 255, green: 43 / 255, blue: 39 / 255)
+    static let ink = Color(red: 236 / 255, green: 236 / 255, blue: 234 / 255)
+    static let inkSoft = ink.opacity(0.55)
+    static let muted = Color(red: 156 / 255, green: 159 / 255, blue: 151 / 255)
+    static let railInactive = Color(red: 138 / 255, green: 141 / 255, blue: 133 / 255)
+    static let wingEmpty = Color(red: 110 / 255, green: 113 / 255, blue: 106 / 255)
+    static let rule = ink.opacity(0.09)
+    static let rim = ink.opacity(0.16)
+    static let railActive = ink.opacity(0.08)
+    static let controlTrack = ink.opacity(0.14)
+    static let segmentTrack = ink.opacity(0.06)
+    static let pillFill = Color(red: 245 / 255, green: 245 / 255, blue: 244 / 255)
+    static let accent = Color(red: 242 / 255, green: 113 / 255, blue: 28 / 255)
+    static let accentSoft = accent.opacity(0.2)
+    static let error = Color(red: 248 / 255, green: 113 / 255, blue: 113 / 255)
+
+    // Legacy aliases still referenced by sheets.
+    static let divider = rule
+}
+
+/// Stable per-plugin tint (used by onboarding and preference sheets). Hash-based, never keyed on plugin ids.
+enum PluginAccent {
+    static func color(for id: String, token: NotchColorToken? = nil) -> Color {
+        if let token { return NotchAuraStyle.color(for: token) }
+        let palette: [Color] = [
+            Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255),
+            Color(red: 1.0, green: 159 / 255, blue: 10 / 255),
+            Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255),
+            Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255),
+            Color(red: 255 / 255, green: 214 / 255, blue: 10 / 255),
+            Color(red: 129 / 255, green: 140 / 255, blue: 248 / 255)
+        ]
+        let sum = id.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
+        return palette[abs(sum) % palette.count]
+    }
 }
 
 struct MagnetiteTabButtonStyle: ButtonStyle {
@@ -20,6 +52,7 @@ struct MagnetiteTabButtonStyle: ButtonStyle {
     }
 }
 
+/// Small sentence-case group label aligned to the 16pt text inset.
 struct SettingsSection<Content: View>: View {
     let title: String
     var trailingText: String?
@@ -29,32 +62,33 @@ struct SettingsSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title.uppercased())
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(0.55)
-                    .foregroundStyle(MagnetiteColor.textMuted)
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SettingsPalette.muted)
                 Spacer()
                 if let trailingText {
                     Text(trailingText)
-                        .font(.system(size: 11))
-                        .foregroundStyle(MagnetiteColor.textMuted)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(SettingsPalette.muted)
                 }
             }
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 16)
 
             content()
 
             if let footnote {
                 Text(footnote)
                     .font(.system(size: 11))
-                    .foregroundStyle(MagnetiteColor.textMuted)
-                    .padding(.horizontal, 4)
+                    .foregroundStyle(SettingsPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
                     .padding(.top, 2)
             }
         }
     }
 }
 
+/// Grouped list card: `#1A1B18`, radius 12, no border.
 struct SettingsGroupBox<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -62,55 +96,69 @@ struct SettingsGroupBox<Content: View>: View {
         VStack(spacing: 0) {
             content()
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(SettingsPalette.cardBg)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(SettingsPalette.cardBorder, lineWidth: 1)
-        )
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SettingsPalette.card))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
+/// 48pt list row: 13pt medium name + 12pt muted inline description on one baseline (truncates; full text in tooltip).
 struct SettingsRow<Control: View>: View {
     let title: String
     var subtitle: String?
     var isLast: Bool = false
     @ViewBuilder let control: () -> Control
-    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(title)
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(SettingsPalette.ink)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(MagnetiteColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12))
+                        .foregroundStyle(SettingsPalette.muted)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(subtitle)
                 }
             }
             Spacer(minLength: 8)
             control()
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10.5)
-        .background(isHovered ? SettingsPalette.rowHover : Color.clear)
+        .frame(minHeight: 48)
+        .padding(.horizontal, 16)
         .overlay(alignment: .bottom) {
-            if !isLast {
-                Rectangle()
-                    .fill(SettingsPalette.divider)
-                    .frame(height: 0.75)
-                    .padding(.leading, 14)
-            }
+            if !isLast { SettingsRule().padding(.leading, 16) }
         }
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.14)) { isHovered = hovering }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+struct SettingsRule: View {
+    var body: some View {
+        Rectangle().fill(SettingsPalette.rule).frame(height: 0.5)
+    }
+}
+
+/// Text + `chevron.up.chevron.down` menu label used by placement and option menus.
+struct SettingsMenuLabel: View {
+    let text: String
+    var color: Color = SettingsPalette.ink
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundStyle(color)
+                .lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 11 * 0.8, weight: .medium))
+                .foregroundStyle(SettingsPalette.muted)
         }
+        .contentShape(Rectangle())
     }
 }
 
@@ -140,23 +188,15 @@ struct SettingsMenuRow: View {
                     }
                 }
             } label: {
-                HStack(spacing: 6) {
-                    Text(currentLabel)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textSecondary)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.75))
+                SettingsMenuLabel(text: currentLabel)
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
             .focusEffectDisabled()
+            .accessibilityLabel(title)
+            .accessibilityValue(currentLabel)
         }
     }
 }
@@ -174,98 +214,20 @@ struct SettingsSliderRow: View {
     var body: some View {
         SettingsRow(title: title, subtitle: subtitle, isLast: isLast) {
             HStack(spacing: 10) {
-                Slider(value: $value, in: range, step: step)
+                SettingsSlider(title: title, value: $value, range: range, step: step, defaultValue: defaultValue)
                     .frame(width: 148)
-                    .tint(Color.white.opacity(0.85))
-                    .focusEffectDisabled()
-                    .onTapGesture(count: 2) {
-                        if let defaultValue {
-                            withAnimation(MagnetiteMotion.snap) { value = defaultValue }
-                        }
-                    }
                 Text("\(Int(value)) \(unit)")
-                    .font(MagnetiteFont.timestamp)
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(SettingsPalette.muted)
                     .contentTransition(.numericText(value: value))
                     .animation(MagnetiteMotion.snap, value: value)
-                    .frame(width: 48, alignment: .trailing)
+                    .frame(width: 52, alignment: .trailing)
             }
         }
     }
 }
 
-/// Unified sliding-pill segmented control used across all Settings panes.
-struct SettingsSegmentedControl<T: Hashable>: View {
-    @Binding var selection: T
-    let options: [(T, String)]
-    var lightPill: Bool = false
-    @Namespace private var segNS
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options, id: \.0) { value, label in
-                let isSelected = selection == value
-                Button {
-                    withAnimation(MagnetiteMotion.snap) { selection = value }
-                } label: {
-                    Text(label)
-                        .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(
-                            isSelected
-                                ? (lightPill ? Color(red: 12 / 255, green: 12 / 255, blue: 16 / 255) : Color.white)
-                                : MagnetiteColor.textSecondary
-                        )
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4.5)
-                        .background {
-                            if isSelected {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(lightPill ? Color.white : Color.white.opacity(0.15))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .strokeBorder(lightPill ? Color.clear : Color.white.opacity(0.1), lineWidth: 0.75)
-                                    )
-                                    .matchedGeometryEffect(id: "settingsSeg", in: segNS)
-                            }
-                        }
-                        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                }
-                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
-                .focusEffectDisabled()
-            }
-        }
-        .padding(2)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.42)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75))
-    }
-}
-
-struct SettingsIconSegmentedControl<T: Hashable>: View {
-    @Binding var selection: T
-    let options: [(T, String, String)]
-
-    var body: some View {
-        SettingsSegmentedControl(
-            selection: $selection,
-            options: options.map { ($0.0, $0.1) }
-        )
-    }
-}
-
-struct SettingsPillToggle: View {
-    @Binding var selection: Bool
-    let leftLabel: String
-    let rightLabel: String
-
-    var body: some View {
-        SettingsSegmentedControl(
-            selection: $selection,
-            options: [(false, leftLabel), (true, rightLabel)],
-            lightPill: true
-        )
-    }
-}
-
+/// Picker card used in Appearance / Displays: tile thumbnail, ink ring when selected.
 struct SettingsVisualCard<Thumbnail: View>: View {
     let label: String
     let isSelected: Bool
@@ -273,56 +235,38 @@ struct SettingsVisualCard<Thumbnail: View>: View {
     @ViewBuilder let thumbnail: () -> Thumbnail
     @State private var isHovered = false
 
-    private var cardFill: Color {
-        if isSelected { return Color.white.opacity(0.075) }
-        return isHovered ? Color.white.opacity(0.05) : Color.white.opacity(0.025)
-    }
-
-    private var cardStroke: Color {
-        if isSelected { return Color.white.opacity(0.85) }
-        return isHovered ? Color.white.opacity(0.18) : Color.white.opacity(0.07)
-    }
-
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                thumbnailBox
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(SettingsPalette.paper)
+                    thumbnail()
+                }
+                .frame(height: 46)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 Text(label)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                    .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(isSelected ? SettingsPalette.ink : SettingsPalette.muted)
                     .lineLimit(1)
             }
-            .padding(9)
+            .padding(8)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(cardFill))
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isSelected ? SettingsPalette.tile : (isHovered ? SettingsPalette.tile.opacity(0.6) : Color.clear))
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(cardStroke, lineWidth: isSelected ? 1.5 : 1)
+                    .strokeBorder(isSelected ? SettingsPalette.ink : SettingsPalette.rule, lineWidth: isSelected ? 1.5 : 0.5)
             )
-            .offset(y: isHovered && !isSelected && !MagnetiteMotion.reduceMotion ? -1 : 0)
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.975))
         .focusEffectDisabled()
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.16)) { isHovered = hovering }
+            withAnimation(MagnetiteMotion.primitive) { isHovered = hovering }
         }
-    }
-
-    private var thumbnailBox: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [Color(red: 27 / 255, green: 36 / 255, blue: 57 / 255), Color(red: 14 / 255, green: 19 / 255, blue: 32 / 255)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-            thumbnail()
-        }
-        .frame(height: 46)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.75)
-        )
     }
 }

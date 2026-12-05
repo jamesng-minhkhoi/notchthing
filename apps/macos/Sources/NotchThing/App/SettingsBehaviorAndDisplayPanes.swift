@@ -18,7 +18,7 @@ struct SettingsBehaviorPane: View {
             SettingsSection(title: "Interaction") {
                 SettingsGroupBox {
                     SettingsRow(title: "Expand on hover", subtitle: "When off, click the notch or press ⌥N to open") {
-                        Toggle("", isOn: $hoverToExpand).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                        Toggle("Expand on hover", isOn: $hoverToExpand).labelsHidden().toggleStyle(.settingsSwitch).focusEffectDisabled()
                     }
                     SettingsSliderRow(
                         title: "Hover delay",
@@ -52,7 +52,7 @@ struct SettingsBehaviorPane: View {
                         .disabled(!hoverToExpand)
                         .opacity(hoverToExpand ? 1 : 0.42)
                     SettingsRow(title: "Two-finger swipe to skip", subtitle: "Swipe left or right on the notch to switch tracks or tabs") {
-                        Toggle("", isOn: $twoFingerSwipe).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                        Toggle("Two-finger swipe to skip", isOn: $twoFingerSwipe).labelsHidden().toggleStyle(.settingsSwitch).focusEffectDisabled()
                     }
                     SettingsRow(
                         title: "Global shortcuts & Direct Paste",
@@ -62,15 +62,11 @@ struct SettingsBehaviorPane: View {
                         isLast: true
                     ) {
                         if axTrusted {
-                            Label("Trusted", systemImage: "checkmark.circle.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(MagnetiteColor.equalizerGreen)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 4)
-                                .background(MagnetiteColor.equalizerGreen.opacity(0.14), in: Capsule())
-                                .overlay(Capsule().strokeBorder(MagnetiteColor.equalizerGreen.opacity(0.28), lineWidth: 0.75))
+                            Label("Trusted", systemImage: "checkmark")
+                                .font(.system(size: 12))
+                                .foregroundStyle(SettingsPalette.muted)
                         } else {
-                            SoftPillButton(title: "Enable…") {
+                            SettingsSecondaryPill(title: "Enable…") {
                                 GlobalShortcutManager.requestAccessibilityPermission()
                             }
                             .focusEffectDisabled()
@@ -82,9 +78,9 @@ struct SettingsBehaviorPane: View {
             SettingsSection(title: "System") {
                 SettingsGroupBox {
                     SettingsRow(title: "Launch at login", subtitle: "Start NotchThing automatically when you sign in") {
-                        Toggle("", isOn: $launchAtLogin)
+                        Toggle("Launch at login", isOn: $launchAtLogin)
                             .labelsHidden()
-                            .toggleStyle(.switch)
+                            .toggleStyle(.settingsSwitch)
                             .focusEffectDisabled()
                             .onChange(of: launchAtLogin) { _, enabled in
                                 if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
@@ -94,14 +90,14 @@ struct SettingsBehaviorPane: View {
                         title: "Close quick search on outside click",
                         subtitle: "Dismisses the quick search palette when clicking another window"
                     ) {
-                        Toggle("", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                        Toggle("Close quick search on outside click", isOn: $closeSpotlightOnOutsideClick).labelsHidden().toggleStyle(.settingsSwitch).focusEffectDisabled()
                     }
                     SettingsRow(
                         title: "Mirror system Now Playing",
                         subtitle: "Show audio playing from Apple Music, Spotify, or browsers",
                         isLast: true
                     ) {
-                        Toggle("", isOn: $mirrorExternal).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                        Toggle("Mirror system Now Playing", isOn: $mirrorExternal).labelsHidden().toggleStyle(.settingsSwitch).focusEffectDisabled()
                     }
                 }
             }
@@ -134,7 +130,7 @@ struct SettingsDisplayPane: View {
                         } thumbnail: {
                             Image(systemName: "cursorarrow.rays")
                                 .font(.system(size: 17, weight: .light))
-                                .foregroundStyle(Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255))
+                                .foregroundStyle(.white.opacity(0.88))
                         }
                         SettingsVisualCard(label: "Built-in Display", isSelected: displayPlacement == "builtin") {
                             withAnimation(MagnetiteMotion.primitive) { displayPlacement = "builtin" }
@@ -146,7 +142,7 @@ struct SettingsDisplayPane: View {
                     }
                     .padding(12)
                     .overlay(alignment: .bottom) {
-                        Rectangle().fill(SettingsPalette.divider).frame(height: 0.75).padding(.leading, 14)
+                        SettingsRule().padding(.leading, 16)
                     }
 
                     SettingsRow(
@@ -182,14 +178,14 @@ struct SettingsDisplayPane: View {
             SettingsSection(title: "Visibility & Privacy") {
                 SettingsGroupBox {
                     SettingsRow(title: "Hide in full-screen apps", subtitle: "Automatically hides while watching video or presenting") {
-                        Toggle("", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                        Toggle("Hide in full-screen apps", isOn: $hideInFullScreen).labelsHidden().toggleStyle(.settingsSwitch).focusEffectDisabled()
                     }
                     SettingsRow(
                         title: "Hide during screen sharing",
                         subtitle: "Hides the notch during Zoom, Meet, and screen recordings",
                         isLast: true
                     ) {
-                        Toggle("", isOn: $hideInScreenShare).labelsHidden().toggleStyle(.switch).focusEffectDisabled()
+                        Toggle("Hide during screen sharing", isOn: $hideInScreenShare).labelsHidden().toggleStyle(.settingsSwitch).focusEffectDisabled()
                     }
                 }
             }

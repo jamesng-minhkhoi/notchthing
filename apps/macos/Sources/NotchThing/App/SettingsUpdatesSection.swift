@@ -26,9 +26,9 @@ struct SettingsUpdatesSection: View {
                         title: "Check for updates automatically",
                         subtitle: "Checks quietly every 24 hours in the background"
                     ) {
-                        Toggle("", isOn: Bindable(updateManager).automaticallyChecksForUpdates)
+                        Toggle("Check for updates automatically", isOn: Bindable(updateManager).automaticallyChecksForUpdates)
                             .labelsHidden()
-                            .toggleStyle(.switch)
+                            .toggleStyle(.settingsSwitch)
                             .focusEffectDisabled()
                     }
                     SettingsRow(
@@ -36,9 +36,9 @@ struct SettingsUpdatesSection: View {
                         subtitle: "Downloads verified updates in the background for faster relaunch",
                         isLast: true
                     ) {
-                        Toggle("", isOn: Bindable(updateManager).automaticallyDownloadsUpdates)
+                        Toggle("Download updates automatically", isOn: Bindable(updateManager).automaticallyDownloadsUpdates)
                             .labelsHidden()
-                            .toggleStyle(.switch)
+                            .toggleStyle(.settingsSwitch)
                             .focusEffectDisabled()
                     }
                 }
@@ -48,28 +48,23 @@ struct SettingsUpdatesSection: View {
     }
 
     private var heroRow: some View {
-        HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [Color(red: 32 / 255, green: 34 / 255, blue: 45 / 255), Color(red: 13 / 255, green: 13 / 255, blue: 18 / 255)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(SettingsPalette.tile)
                 .overlay(
                     Image(systemName: "waveform")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(SettingsPalette.ink)
                 )
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-                .frame(width: 44, height: 44)
+                .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(headlineText)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(SettingsPalette.ink)
                 Text(subtitleText)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(SettingsPalette.muted)
             }
 
             Spacer(minLength: 8)
@@ -77,7 +72,7 @@ struct SettingsUpdatesSection: View {
             trailingControl
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 16)
+        .padding(.vertical, 12)
     }
 
     private var headlineText: String {
@@ -108,18 +103,14 @@ struct SettingsUpdatesSection: View {
                 ProgressView().controlSize(.small)
                 Text("Checking")
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(SettingsPalette.muted)
             }
         case .available:
-            Text("New")
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3.5)
-                .background(SettingsPalette.activeBlue.opacity(0.2), in: Capsule())
-                .overlay(Capsule().strokeBorder(SettingsPalette.activeBlue.opacity(0.38), lineWidth: 0.75))
+            Text("new")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(SettingsPalette.muted)
         default:
-            PrimaryPillButton(title: "Check for Updates") {
+            SettingsPrimaryPill(title: "Check for Updates") {
                 Task { await updateManager.checkForUpdatesInline() }
             }
             .focusEffectDisabled()
@@ -142,47 +133,33 @@ struct SettingsUpdatesSection: View {
             if updateManager.isBundledApp && !canSparkleInstall {
                 Text("Direct download required: build \(updateManager.currentBundleVersion) cannot auto-upgrade via Sparkle.")
                     .font(.system(size: 11))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(SettingsPalette.muted)
             }
 
             HStack {
-                SoftPillButton(title: "Later") {
+                SettingsSecondaryPill(title: "Later") {
                     withAnimation(MagnetiteMotion.morph) { updateManager.status = .idle }
                 }
                 .focusEffectDisabled()
                 Spacer()
-                Button {
+                SettingsPrimaryPill(title: canSparkleInstall ? "Download & Install" : "Open Release Page") {
                     updateManager.installAvailableUpdate()
-                } label: {
-                    Text(canSparkleInstall ? "Download & Install" : "Open Release Page")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6.5)
-                        .background(SettingsPalette.activeBlue, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
-                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.96))
-                .focusEffectDisabled()
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(SettingsPalette.activeBlue.opacity(0.055))
-        .overlay(alignment: .top) { Rectangle().fill(SettingsPalette.divider).frame(height: 0.75) }
+        .overlay(alignment: .top) { SettingsRule().padding(.leading, 16) }
     }
 
     private func availablePanelHeader(version: String, sizeLabel: String?) -> some View {
         HStack(spacing: 8) {
             Text("Version \(version)")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-            Text(sizeLabel.map { "EdDSA Verified · \($0)" } ?? "EdDSA Verified")
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2.5)
-                .background(SettingsPalette.activeBlue.opacity(0.18), in: Capsule())
-                .overlay(Capsule().strokeBorder(SettingsPalette.activeBlue.opacity(0.34), lineWidth: 0.75))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(SettingsPalette.ink)
+            Text(sizeLabel.map { "EdDSA verified · \($0)" } ?? "EdDSA verified")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(SettingsPalette.muted)
             Spacer()
         }
     }
@@ -193,17 +170,16 @@ struct SettingsUpdatesSection: View {
                 HStack(alignment: .top, spacing: 8) {
                     Text("•")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Color(red: 124 / 255, green: 192 / 255, blue: 1.0))
+                        .foregroundStyle(SettingsPalette.muted)
                     Text(note)
                         .font(.system(size: 12))
-                        .foregroundStyle(Color.white.opacity(0.8))
+                        .foregroundStyle(SettingsPalette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.black.opacity(0.34), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 0.75))
+        .background(SettingsPalette.paper.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
