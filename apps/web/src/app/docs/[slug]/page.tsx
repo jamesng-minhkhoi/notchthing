@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocsArticle } from "@/components/docs/DocsArticle";
-import { DocsShell } from "@/components/docs/DocsShell";
 
 const articles = [
   { slug: "quickstart", title: "Quickstart" },
@@ -26,5 +25,5 @@ export default async function DocsArticlePage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   const article = articles.find((item) => item.slug === slug);
   if (!article) notFound();
-  return <DocsShell title={article.title}><DocsArticle slug={slug} /></DocsShell>;
+  return <DocsArticle slug={slug} />;
 }

@@ -9,10 +9,6 @@ const questions = [
     answer: "Not at all. Install NotchThing and pick from the built-in defaults or one-click community plugins in Settings. No terminal needed.",
   },
   {
-    question: "How is this different from fixed-feature notch apps?",
-    answer: "Other notch apps ship a fixed set of hardcoded tabs. NotchThing’s macOS core never hardcodes widgets — every feature is a swappable, sandboxed plugin.",
-  },
-  {
     question: "Does it work on Macs without a notch?",
     answer: "Yes. NotchThing switches to a Floating Pill on external monitors or non-notch Macs, and you can pin it left, center, or right in Settings.",
   },

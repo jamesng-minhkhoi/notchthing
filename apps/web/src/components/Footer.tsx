@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { GITHUB_URL, SITE_NAME } from "@/lib/constants";
 
@@ -16,7 +17,8 @@ const linkClass = `text-[rgba(236,236,234,.72)] transition-colors duration-150 e
 export function Footer() {
   return (
     <footer className="mx-auto box-border flex max-w-[1312px] flex-wrap items-center gap-6 px-[clamp(16px,4vw,64px)] pb-9 pt-7 font-mono-tabular text-xs text-[var(--muted)]">
-      <Link href="/" className={`font-sans text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink)] ${focusRing}`}>
+      <Link href="/" className={`inline-flex items-center gap-2.5 font-sans text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink)] ${focusRing}`}>
+        <Image src="/brand-mark.png" alt="" aria-hidden="true" width={24} height={24} />
         {SITE_NAME}
       </Link>
       <span aria-hidden="true" className="site-footer-rule" />

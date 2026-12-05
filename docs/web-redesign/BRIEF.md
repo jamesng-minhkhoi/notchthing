@@ -28,7 +28,7 @@ The design is locked and approved. Build `apps/web` to match the boards. Make no
 
 Notes on the boards:
 - `System` is the token and component sheet.
-- `MotionS` is the motion spec; Round 8 (`R8Gaps`, `R8Loader`, `R8Skeleton`, `R8Scroll`) adds the parts it never drew. Its cells loop only to demonstrate the states. **Loops allowed (and only these):** the hero word wheel, the hero notch music bars, and bounded pending states (spinner, shimmer, the scene-photo sweep, the page-change line). Every loop stops under reduced motion.
+- `MotionS` is the motion spec; Round 8 (`R8Gaps`, `R8Loader`, `R8Skeleton`, `R8Scroll`) adds the parts it never drew. Its cells loop only to demonstrate the states. **Loops allowed (and only these):** the hero word wheel and the hero notch that turns with it (one shared 2.4s cycle: the notch shows the collapsed render of the plugin the wheel names; hovering the notch holds both, a click or tap moves on; no auto-turn under reduced motion), the hero notch music bars, and bounded pending states (spinner, shimmer, the scene-photo sweep, the page-change line). Every loop stops under reduced motion.
 
 ## Tokens (exactly; replace the current light theme)
 
@@ -71,6 +71,7 @@ Use `motion/react` (already a dependency) or CSS. The route content keeps a 120m
 - **Scene photos:** R8Skeleton C plus blur-up (`SceneCard.tsx`). Lazy `<img>`; the photo's average tone with a faint 1.8s sweep while loading, then the photo fades in and sharpens from 24px blur over 900ms. On failure the tone stays.
 - **Scroll:** R8Scroll B, Lenis (lerp 0.1) on pointer devices; touch stays native. In-page # links glide 1s and land 24px below the top. Off under reduced motion. Overlays (menu, ⌘K results) use `data-lenis-prevent`; the menu stops Lenis while open.
 - **R8Gaps rows, all taken:** docs sidebar and On this page links and the footer links ease colour over 150ms (footer: ink 72% to 100%, no underline); Quickstart code tabs slide one highlight (300ms) and cross-fade the code while the frame resizes; the changelog's earlier releases, the phone topic lists and the docs Contents picker open with the FAQ accordion (`ui/Collapse.tsx`) and one turning chevron; the phone menu fades in 150ms with rows rising 30ms apart and closes in 110ms; ⌘K fades its backdrop 150ms, raises the dialog from .97 in 180ms, closes in 120ms, and slides one result highlight; the hero notch music bars bounce on a 600ms loop.
+- **Round 9 fixes (2026-12-05):** footer carries the brand mark; the word wheel has no hard clip (top edge fades through a 0.3em mask band; words below soften to blur 2px/4px) and its card no outline; IndexPane rows share one sliding highlight, the pane swaps after the pointer rests 90ms, and leaving the list keeps the last row so its pane is reachable; the docs sidebar lives in `app/docs/layout.tsx` so it stays put while the article fades, and each page's sub-links open and close with the accordion; the paste bar shows focus as a ring on the pill, not a box around the input. The checklist comparison is R9DenseA: title left, each NotchThing line leads with the other apps' line muted under it; the FAQ no longer repeats that comparison (3 questions). The Check button brightens on hover and its arrow nudges 3px.
 - **Not built:** sections fading in on scroll.
 
 **Real triggers.** Each control animates only on these:

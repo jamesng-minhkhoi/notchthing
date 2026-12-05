@@ -94,12 +94,19 @@ export function HomeSections() {
         </article>
       </section>
 
-      <section>
-        <h2 className="home-section-title mb-10">Built around your checklist.<br /><span>Not someone else’s.</span></h2>
-        <div className="grid gap-10 md:grid-cols-2">
-          <div><h3 className="home-mono-label">fixed-feature notch apps</h3>{fixedFeatures.map((text) => <p key={text} className="home-compare-row"><span>−</span>{text}</p>)}</div>
-          <div><h3 className="home-mono-label">notchthing</h3>{checklist.map((text) => <p key={text} className="home-compare-row"><span className="text-[var(--accent)]">+</span>{text}</p>)}</div>
-        </div>
+      <section className="grid gap-7 lg:grid-cols-[.7fr_1.3fr] lg:gap-10">
+        <h2 className="home-section-title">Built around your checklist.<br /><span>Not someone else’s.</span></h2>
+        <ul className="m-0 list-none border-b border-[var(--rule)] p-0">
+          {checklist.map((text, index) => (
+            <li key={text} className="home-compare-row">
+              <span aria-hidden="true" className="text-[18px] leading-[1.3] text-[var(--accent)]">+</span>
+              <span className="flex flex-col gap-1.5">
+                <span className="home-compare-us">{text}</span>
+                <span className="text-[13.5px] leading-[1.45] text-[var(--muted)]"><span className="home-compare-tag">others</span>{fixedFeatures[index]}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <HomeFaq />

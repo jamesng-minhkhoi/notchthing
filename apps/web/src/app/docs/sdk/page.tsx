@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DocsShell } from "@/components/docs/DocsShell";
 import { DocsSDK } from "@/components/docs/DocsSDK";
 import { LATEST_VERSION } from "@/lib/constants";
 
@@ -9,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DocsSdkPage() {
-  return <DocsShell title="SDK primitives" wide><DocsSDK /></DocsShell>;
+  return <DocsSDK />;
 }

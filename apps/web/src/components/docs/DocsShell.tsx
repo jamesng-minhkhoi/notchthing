@@ -28,8 +28,10 @@ const subheadings: Record<string, Array<{ title: string; href: string }>> = {
 
 const searchRoutes = routeGroups.flatMap((group) => group.routes).filter((route) => route.href.startsWith("/docs"));
 
-export function DocsShell({ children, title, wide = false }: { children: ReactNode; title: string; wide?: boolean }) {
+export function DocsShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const title = searchRoutes.find((route) => route.href === pathname)?.title ?? "Docs";
+  const wide = pathname === "/docs/sdk";
   const [contentsOpen, setContentsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchClosing, setSearchClosing] = useState(false);
@@ -41,7 +43,6 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const headings = subheadings[pathname] ?? [];
   const matches = [
     ...searchRoutes.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())).map((item) => ({ label: item.title, href: item.href })),
     ...SDK_API_ITEMS.filter((item) => item.signature.toLowerCase().includes(query.toLowerCase())).map((item) => ({ label: item.signature, href: "/docs/sdk" })),
@@ -120,15 +121,15 @@ export function DocsShell({ children, title, wide = false }: { children: ReactNo
               {group.routes.map((route) => (
                 <Fragment key={route.href}>
                   <Link className={pathname === route.href ? "docs-nav-link active" : "docs-nav-link"} href={route.href} aria-current={pathname === route.href ? "page" : undefined}>{route.title}</Link>
-                  {pathname === route.href && headings.length > 0 && (
-                    <div className="docs-subnav">{headings.map((heading) => <a key={heading.href} href={heading.href}>{heading.title}</a>)}</div>
+                  {subheadings[route.href] && (
+                    <Collapse open={pathname === route.href}><div className="docs-subnav">{subheadings[route.href].map((heading) => <a key={heading.href} href={heading.href}>{heading.title}</a>)}</div></Collapse>
                   )}
                 </Fragment>
               ))}
             </div>
           ))}
         </aside>
-        <div className={wide ? "docs-content docs-content-wide" : "docs-content"} id="main-content">{children}</div>
+        <div key={pathname} className={wide ? "docs-content docs-content-wide route-fade" : "docs-content route-fade"} id="main-content">{children}</div>
       </div>
       {searchOpen && (
         <div className="docs-search-backdrop" data-closing={searchClosing || undefined} onMouseDown={(event) => { if (event.target === event.currentTarget) closeSearch(); }}>

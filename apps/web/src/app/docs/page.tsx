@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DocsShell } from "@/components/docs/DocsShell";
 import { DocsAnchorRedirect } from "@/components/docs/DocsAnchorRedirect";
 import { DocsOverview } from "@/components/docs/DocsOverview";
 import { LATEST_VERSION } from "@/lib/constants";
@@ -19,9 +18,9 @@ export default function DocsPage() {
     inLanguage: "en",
   };
 
-  return <DocsShell title="Overview">
+  return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
     <DocsAnchorRedirect />
     <DocsOverview />
-  </DocsShell>;
+  </>;
 }

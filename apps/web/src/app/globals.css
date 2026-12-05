@@ -53,6 +53,8 @@ button {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+/* The paste bar shows focus on its pill (focus-within ring) and the caret, not a box inside it. */
+.plugin-source-input:focus-visible { outline: none; }
 
 .font-mono-tabular {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -70,47 +72,6 @@ button {
 
 .home-hero-shade {
   background: linear-gradient(180deg, rgba(16, 18, 15, 0.35) 0%, rgba(16, 18, 15, 0) 22%, rgba(16, 18, 15, 0) 50%, rgba(16, 18, 15, 0.55) 100%);
-}
-
-.word-wheel-wrap {
-  position: relative;
-  display: block;
-  height: 4.6em;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%);
-}
-
-/* Two synced copies of the wheel: the top row clipped in accent, the rows below muted and blurred. */
-.word-wheel-layer {
-  position: absolute;
-  inset: 0;
-}
-
-.word-wheel-current {
-  color: var(--accent);
-  clip-path: inset(0 0 75% 0);
-}
-
-.word-wheel-next {
-  color: var(--muted);
-  filter: blur(3px);
-  opacity: 0.4;
-  clip-path: inset(25% 0 0 0);
-}
-
-.word-wheel-track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  animation: home-word-wheel 12s var(--reveal-ease) infinite;
-}
-
-.word-wheel-track > span {
-  display: block;
-  height: 1.15em;
-  white-space: nowrap;
 }
 
 /* Footer hairline: flexible between name and links; its own last row on phones. */
@@ -182,23 +143,30 @@ button {
   line-height: 1.2;
 }
 
-.home-mono-label {
-  margin: 0;
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 12px;
-  color: var(--muted);
-  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
-}
-
 .home-compare-row {
   display: flex;
-  gap: 12px;
-  border-bottom: 1px solid var(--rule);
+  gap: 14px;
+  border-top: 1px solid var(--rule);
   margin: 0;
-  padding: 14px 0;
-  color: var(--body);
-  font-size: 14px;
-  line-height: 1.5;
+  padding: 22px 0;
+}
+
+.home-compare-us {
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.home-compare-tag {
+  margin-right: 8px;
+  color: rgba(156, 159, 151, .7);
+  font: 11.5px ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (max-width: 767px) {
+  .home-compare-row { padding: 18px 0; }
+  .home-compare-us { font-size: 17px; }
 }
 
 .home-toggle {
@@ -236,15 +204,6 @@ button {
   background: linear-gradient(165deg, #526fd9 0%, #3346a9 56%, #382657 100%);
 }
 
-@keyframes home-word-wheel {
-  0%, 16% { transform: translateY(0); }
-  20%, 36% { transform: translateY(-1.15em); }
-  40%, 56% { transform: translateY(-2.3em); }
-  60%, 76% { transform: translateY(-3.45em); }
-  80%, 96% { transform: translateY(-4.6em); }
-  100% { transform: translateY(-5.75em); }
-}
-
 .index-pane-pointer { display: none; }
 .index-pane-touch { display: flex; }
 .index-pane-touch-group { margin: 14px 0 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
@@ -275,7 +234,6 @@ button {
   .m1-swap {
     animation: m1-reduced-in 150ms ease-out both !important;
   }
-  .word-wheel-track { animation: none; }
 }
 
 

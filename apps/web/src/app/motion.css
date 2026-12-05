@@ -35,6 +35,11 @@
 }
 
 /* IndexPane: row arrow and stacked panes cross-fade (board .go / .pn). */
+/* One highlight slides between rows (M20, as in ⌘K) instead of each row lighting up. */
+.index-hl {
+  position: absolute; top: 0; border-radius: 10px; background: rgba(255,255,255,.06); pointer-events: none;
+  transition: transform 200ms var(--reveal-ease), height 200ms var(--reveal-ease);
+}
 .index-go { opacity: 0; transform: translateX(-4px); transition: opacity 150ms var(--reveal-ease), transform 150ms var(--reveal-ease); }
 [aria-selected="true"] > .index-go { opacity: 1; transform: none; }
 .index-pn {
@@ -114,7 +119,33 @@ html[data-boot] .hero-rise { animation-play-state: paused; }
 .scene-media[data-instant] .scene-img { transition: none; }
 
 /* Reduced motion: opacity only. No spin, shimmer, blur, translate or resize. */
+/* Hero word wheel: each word at its distance from the current one. No hard clip: the top edge
+   fades through a 0.3em mask band and lower words soften with blur (progressive blur). */
+.word-wheel {
+  position: relative; display: block; height: 4.9em; margin-top: -0.3em; padding-top: 0.3em;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 0.3em, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 0.3em, #000 45%, transparent 100%);
+}
+.word-wheel-word {
+  position: absolute; top: 0.3em; left: 0; height: 1.15em; white-space: nowrap; color: var(--muted);
+  transition: transform 600ms var(--reveal-ease), opacity 600ms var(--reveal-ease), filter 600ms var(--reveal-ease), color 300ms var(--reveal-ease);
+}
+.word-wheel-word[data-d="0"] { color: var(--accent); }
+.word-wheel-word[data-d="1"] { opacity: 0.45; filter: blur(2px); }
+.word-wheel-word[data-d="2"] { opacity: 0.2; filter: blur(4px); }
+.word-wheel-word[data-d="-1"] { opacity: 0; filter: blur(4px); transition-duration: 450ms; }
+.word-wheel-word[data-jump] { transition: opacity 600ms var(--reveal-ease); }
+
+/* Hero notch follows its content's width (same 300ms swap ease as the first-load wake). */
+.hero-notch { transition: width 300ms cubic-bezier(.45,0,.55,1), transform 150ms var(--reveal-ease); }
+@media (hover: hover) and (pointer: fine) { .hero-notch:hover { transform: scale(1.03); } }
+.hero-notch:active { transform: scale(0.97); }
+
 @media (prefers-reduced-motion: reduce) {
+  .index-hl { transition: none; }
+  .word-wheel-word, .hero-notch { transition: none; }
+  .word-wheel-word[data-d] { filter: none; }
+  .hero-notch:hover { transform: none; }
   .m1-spinner { animation: none; }
   .m1-shimmer { animation: none; -webkit-text-fill-color: currentColor; background: none; }
   .m1-press:active { transform: none; }

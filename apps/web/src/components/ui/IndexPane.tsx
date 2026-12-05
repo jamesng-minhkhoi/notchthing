@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Disclosure } from "./Collapse";
 
@@ -47,11 +47,27 @@ export function IndexPane({
 }) {
   const baseId = useId();
   const initialId = items.some((item) => item.id === defaultId) ? defaultId : items[0]?.id ?? "";
-  const [pinnedId, setPinnedId] = useState(initialId);
-  const [previewId, setPreviewId] = useState(initialId);
+  // The highlight follows the pointer at once; the pane swaps once the pointer rests 90ms on a row,
+  // so a sweep across rows never stacks fading panes. Leaving the list keeps the last row (reach its pane).
+  const [hoverId, setHoverId] = useState(initialId ?? "");
+  const [previewId, setPreviewId] = useState(initialId ?? "");
+  const intent = useRef(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [highlight, setHighlight] = useState<{ top: number; height: number; left: number; width: number } | null>(null);
   const [touchOpenId, setTouchOpenId] = useState(initialId);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const activeId = previewId || pinnedId;
+  const activeId = previewId;
+  const show = (id: string, wait = 0) => {
+    setHoverId(id);
+    window.clearTimeout(intent.current);
+    if (wait) intent.current = window.setTimeout(() => setPreviewId(id), wait);
+    else setPreviewId(id);
+  };
+
+  useLayoutEffect(() => {
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-row="${safeId(hoverId)}"]`);
+    setHighlight(row ? { top: row.offsetTop, height: row.offsetHeight, left: row.offsetLeft, width: row.offsetWidth } : null);
+  }, [hoverId]);
   const activeItem = items.find((item) => item.id === activeId);
   const height = typeof paneHeight === "number" ? `${paneHeight}px` : paneHeight;
 
@@ -76,9 +92,11 @@ export function IndexPane({
           role="tablist"
           aria-label={title}
           aria-orientation="vertical"
-          onPointerLeave={() => setPreviewId(pinnedId)}
-          className="flex flex-col gap-1"
+          ref={listRef}
+          onPointerLeave={() => show(previewId)}
+          className="relative flex flex-col gap-1"
         >
+          {highlight && <span aria-hidden="true" className="index-hl" style={{ transform: `translateY(${highlight.top}px)`, height: highlight.height, left: highlight.left, width: highlight.width }} />}
           {items.map((item, index) => (
             <div key={item.id}>
               {item.group && (index === 0 || items[index - 1]?.group !== item.group) && (
@@ -92,11 +110,12 @@ export function IndexPane({
                 aria-controls={panelId}
                 aria-selected={activeId === item.id}
                 tabIndex={activeId === item.id ? 0 : -1}
-                onPointerEnter={() => setPreviewId(item.id)}
-                onFocus={() => setPreviewId(item.id)}
-                onClick={() => { setPinnedId(item.id); setPreviewId(item.id); }}
+                data-row={safeId(item.id)}
+                onPointerEnter={() => show(item.id, 90)}
+                onFocus={() => show(item.id)}
+                onClick={() => show(item.id)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`group -mx-3 flex w-full items-center gap-[10px] rounded-[10px] px-3 py-[9px] text-left text-[15.5px] transition-colors duration-150 ${activeId === item.id ? "bg-white/[.06] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}
+                className={`group relative -mx-3 flex w-full items-center gap-[10px] rounded-[10px] px-3 py-[9px] text-left text-[15.5px] transition-colors duration-150 ${hoverId === item.id || activeId === item.id ? "text-[var(--ink)]" : "text-[var(--dim)]"}`}
               >
                 {item.icon && <span aria-hidden="true" className="inline-flex shrink-0">{item.icon}</span>}
                 <span className="min-w-0">{item.label}</span>
