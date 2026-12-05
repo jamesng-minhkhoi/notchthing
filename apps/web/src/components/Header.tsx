@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { GITHUB_URL, SITE_NAME } from "@/lib/constants";
 import { MenuMobile } from "./MenuMobile";
@@ -14,13 +15,7 @@ const links: ReadonlyArray<{ label: string; href: string }> = [
 ];
 
 function BrandMark() {
-  return (
-    <span aria-hidden="true" className="flex size-[26px] items-center justify-center gap-[2px] rounded-[7px] bg-black shadow-[inset_0_0_0_.5px_rgba(255,255,255,.2)]">
-      <i className="h-2 w-[2px] rounded-sm bg-[var(--ink)]" />
-      <i className="h-3 w-[2px] rounded-sm bg-[var(--accent)]" />
-      <i className="h-[6px] w-[2px] rounded-sm bg-[var(--ink)]" />
-    </span>
-  );
+  return <Image src="/brand-mark.png" alt="" aria-hidden="true" width={26} height={26} priority />;
 }
 
 export function Header() {

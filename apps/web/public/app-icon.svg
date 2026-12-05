@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
-  <!-- Final Magnetite Obsidian Stealth Notch App Icon (Pure Monochrome Silver Mist) -->
-  <rect x="32" y="32" width="448" height="448" rx="108" fill="#08080A" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>
-  <path d="M140 32H372V96C372 118.091 354.091 136 332 136H180C157.909 136 140 118.091 140 96V32Z" fill="#000000"/>
-  <rect x="176" y="252" width="20" height="68" rx="10" fill="rgba(237,237,239,0.35)"/>
-  <rect x="218" y="210" width="20" height="152" rx="10" fill="rgba(237,237,239,0.85)"/>
-  <rect x="260" y="186" width="20" height="200" rx="10" fill="#EDEDEF"/>
-  <rect x="302" y="228" width="20" height="116" rx="10" fill="rgba(237,237,239,0.65)"/>
-</svg>
