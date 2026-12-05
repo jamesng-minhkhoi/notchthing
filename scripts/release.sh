@@ -40,6 +40,8 @@ if [[ ! -f "$ROOT_DIR/assets/AppIcon.icns" ]]; then
   exit 1
 fi
 cp "$ROOT_DIR/assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+# Alternate tiles for Settings › Appearance › App Icon (AppIconManager); Paper is AppIcon.icns.
+cp "$ROOT_DIR"/assets/app-icons/*.icns "$APP_BUNDLE/Contents/Resources/"
 
 echo "==> [3/5] Assembling ${APP_NAME}.app bundle..."
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"

@@ -45,6 +45,7 @@ struct SettingsAppearancePane: View {
                     surfaceSection
                     sizeSection
                     hudLayoutSection
+                    SettingsAppIconSection()
                 }
                 .padding(.bottom, 16)
             }

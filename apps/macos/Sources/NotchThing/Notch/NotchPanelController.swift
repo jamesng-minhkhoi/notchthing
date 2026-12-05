@@ -29,6 +29,7 @@ final class NotchWindowState {
     var isInteractionLocked: Bool = false
     var isPinnedOpen: Bool = false
     var isInSubView: Bool = false
+    var coach: OnboardingTour?
     @ObservationIgnored var onDidExpand: (() -> Void)?
 }
 
@@ -350,7 +351,7 @@ final class NotchPanelController: NSObject {
         )
         let desiredWidth = NotchLayoutGeometry.desiredPanelWidth(layoutMode: layoutMode, expandedWidth: expandedWidth)
         let width: CGFloat = min(screen.frame.width - 32, desiredWidth)
-        let height: CGFloat = 330
+        let height: CGFloat = windowState.coach == nil ? 330 : 560 // coach card rides under the HUD
 
         let style = NotchSettingsDefaults.string(forKey: NotchSettingsKey.notchStyle, fallback: NotchSettingsDefaults.notchStyle)
         let isPill = !NotchLayoutGeometry.useNotchStyle(notchStyle: style, hasHardwareNotch: hasNotch)

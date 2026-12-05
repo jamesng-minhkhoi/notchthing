@@ -21,6 +21,8 @@ required_files=(
   "docs/verification-ledger.md"
   "assets/AppIcon.icns"
   "assets/app-icon.png"
+  "assets/app-icons/AppIcon-Dusk.icns"
+  "assets/app-icons/AppIcon-Pill.icns"
   "assets/menubar-icon.svg"
   "assets/empty-notch-drop.svg"
 )

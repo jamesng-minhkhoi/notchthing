@@ -16,7 +16,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var hoverMenuItem: NSMenuItem?
     private var settingsWindow: NSWindow?
-    private let onboardingController = OnboardingWindowController()
+    let onboardingController = OnboardingWindowController()
     @ObservationIgnored nonisolated(unsafe) private var localKeyMonitor: Any?
     @ObservationIgnored nonisolated(unsafe) private var globalKeyMonitor: Any?
     @ObservationIgnored nonisolated(unsafe) private var externalMirrorTask: Task<Void, Never>?
@@ -45,6 +45,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
 
     func start() {
         NSApp.setActivationPolicy(.accessory)
+        AppIconManager.applyOnLaunch()
         pluginRuntime.host.onNotification = { [weak self] event in
             self?.notchController.showToast(title: event.title, subtitle: event.body, kind: .success, showPlayAction: false)
         }
@@ -60,18 +61,6 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
         registerHotkeys()
         observeSleepAndStartExternalMirror()
         if onboardingController.shouldShowOnLaunch { openOnboarding() }
-    }
-
-    func openOnboarding() {
-        onboardingController.show(
-            pluginRuntime: pluginRuntime,
-            onTrySample: { [weak self] url in
-                Task { @MainActor [weak self] in await self?.ingest(urls: [url], folder: LibraryStore.defaultFolder) }
-            },
-            onFinish: { [weak self] in
-                withAnimation(MagnetiteMotion.expand) { self?.windowState.isExpanded = true }
-            }
-        )
     }
 
     func showNotchHUD() {

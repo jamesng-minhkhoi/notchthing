@@ -8,14 +8,33 @@
 
 | Token | Curve / Timing | Where Used | Verification Rule |
 |---|---|---|---|
-| `motion.expand` | `spring(response: 0.24, dampingFraction: 0.84)` + `matchedGeometryEffect` | Collapsed notch -> `410pt` Magnetite HUD | Crisp snap open; zero text clipping |
-| `motion.collapse` | `spring(response: 0.18, dampingFraction: 0.94)` | Expanded HUD -> collapsed notch | Fast-exit collapse; never leaves stale frame |
-| `motion.subviewSlide` | `spring(response: 0.36, dampingFraction: 0.76)` + `BlurDissolveModifier` (`opacity 0->1`, `blur 5->0`, `scale 0.97->1.0`) | Player <-> Lyrics <-> Video <-> Audio & Timer | Symmetric blur-dissolve crossfade; zero edge clipping |
-| `motion.snap` | `spring(response: 0.24, dampingFraction: 0.68)` | Jiggicons hover/tap, scrub thumb pop, like burst | Snappy tactile bounce; settles `< 300ms` |
-| `motion.primitive` | `spring(response: 0.24, dampingFraction: 0.92)` (`PressedScaleButtonStyle`) | Buttons, Folder/Tag Pills, Text Inputs, Toggles | Critically damped, zero overshoot; `0.86×` / `0.97×` press scale without gesture conflicts |
-| `motion.overlay` | `spring(response: 0.30, dampingFraction: 0.78)` | Centered Spotlight (`⌘K`) & Detached Mini-Player | Scale `0.95 -> 1.0` + opacity `0 -> 1` |
+| `motion.expand` | `.smooth(duration: 0.48, extraBounce: 0)` (`MagnetiteMotion.expand`) | Collapsed notch -> expanded HUD | No overshoot; zero text clipping |
+| `motion.collapse` | `.smooth(duration: 0.44, extraBounce: 0)` | Expanded HUD -> collapsed notch | Never leaves stale frame |
+| `motion.morph` / `motion.subviewSlide` | `sequoiaSilk` = `.smooth(duration: 0.52)` + `silkContentTransition` (`BlurDissolveModifier` opacity `0->1`, blur `2->0`, scale `1.0`) | Overview pages, sub-views, Settings panes, onboarding steps | Symmetric blur-dissolve crossfade; zero edge clipping |
+| `motion.snappy` | `sequoiaSnappy` = `.smooth(duration: 0.28)` | Plugin `motion: "snappy"` preset; onboarding coach card entrance | No overshoot |
+| `motion.snap` | `spring(response: 0.24, dampingFraction: 0.68)` | Jiggicons hover/tap, scrub thumb pop, like burst, selection cards (shape, App Icon) | Snappy tactile bounce; settles `< 300ms` |
+| `motion.primitive` | `spring(response: 0.24, dampingFraction: 0.92)` (`PressedScaleButtonStyle`) | Buttons, Pills, Inputs, Toggles, text-link hover, ⌥N keycap dip | Critically damped, zero overshoot; `0.94×`–`0.97×` press scale |
+| `motion.overlay` | `spring(response: 0.30, dampingFraction: 0.78)` | Centered Spotlight (`⌘K`) & Detached Mini-Player | Scale `0.95 -> 1.0` + opacity `0 -> 1`; not for onboarding (overshoots) |
 | `motion.scrub` | `interactiveSpring(response: 0.14, dampingFraction: 0.90)` | Precision Pill Scrub tracking cursor | 1:1 cursor tracking with zero lag |
-| `motion.toast` | `motion.snap` in -> `2.0s` hold -> `180ms` easeOut fade | Quick-drop `Added to Inbox` toast | Auto-dismisses; tap or new drop interrupts cleanly |
+| `motion.toast` | in with the HUD transaction -> hold `3.0s` (`3.4s` error, `12s` resolving) -> `easeOut(0.18)` fade | Drop toasts (`NotchPanelController.showToast`) | Auto-dismisses; a new drop interrupts cleanly |
+
+---
+
+### 1a. Onboarding (setup window + notch tour)
+
+Built only from the tokens above; Reduce Motion falls back as they do.
+
+| Moment | Motion | Source |
+|---|---|---|
+| Setup step 1 <-> 2 | `ZStack` + `.id(step)` + `silkContentTransition` under `withAnimation(subviewSlide)`; `SettingsTextsReveal` lines (logo/counter 0, title 1, sub 2, body 3) | `OnboardingView.swift` |
+| Stage preview swap (Overview <-> collapsed, notch <-> pill) | Appearance preview transition (blur `4`, scale `0.96`) + `subviewSlide` | `OnboardingSetupStage.swift` |
+| "N on" chip, step counter | `.numericText()` + `snap` | stage chip, coach card |
+| Coach card in | `.opacity` + `.scale(0.96, anchor: .top)` under `sequoiaSnappy`; panel grows `330 -> 560` | `OnboardingCoachCard.swift`, `AppCoordinator+Onboarding.swift` |
+| Coach card out | `easeOut(0.18)` (toast exit), panel shrinks after `200ms` | `endTour` |
+| Coach step swap | `silkContentTransition` keyed by step + trust | `OnboardingCoachCard.swift` |
+| Card follows HUD expand/collapse | Lives in the HUD `VStack` under `unifiedMorphHUD`: same transaction, no own animation | `NotchHUDView.swift` |
+| ⌥N keycaps | dip `0.94×` with `primitive`, `140ms`, then advance | `OnboardingTour.hotkeyFired` |
+| Failed drop line | `.settingsTextSwap` | coach step 5 |
 
 ---
 

@@ -66,6 +66,11 @@ struct NotchHUDView: View {
     var body: some View {
         VStack(alignment: outerHorizontalAlignment, spacing: 0) {
             unifiedMorphHUD
+            if let coach = windowState.coach {
+                // Pointer on the card holds an open HUD open, so its controls never jump away.
+                OnboardingCoachCard(tour: coach).onHover { if windowState.isExpanded || !$0 { onHoverChanged($0) } }
+                    .padding(.top, 14).transition(.onboardingCoach)
+            }
             Spacer(minLength: 0)
         }
         .frame(

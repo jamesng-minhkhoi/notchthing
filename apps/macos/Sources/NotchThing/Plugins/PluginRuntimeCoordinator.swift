@@ -302,6 +302,12 @@ public final class PluginRuntimeCoordinator {
         return try? String(contentsOf: scriptURL, encoding: .utf8)
     }
 
+    /// Re-installs ⌥N / plugin shortcut monitors, e.g. after Accessibility is granted mid-session.
+    public func refreshShortcutMonitors() {
+        shortcutManager?.stop()
+        shortcutManager?.start()
+    }
+
     public func isPluginEnabled(_ id: String) -> Bool {
         if id == Self.musicPluginId { return musicEnabled }
         return host.manifests.contains(where: { $0.id == id })

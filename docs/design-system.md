@@ -139,6 +139,6 @@ All UI icons use **monochrome SF Symbols** with **Jiggicons-style** spring micro
 | Open Spotlight Library | `list.bullet` |
 | Detach / Dock Mini-Player | `pip.enter` / `pip.exit` |
 | Missing Local File / Offline | `folder.badge.questionmark` / `wifi.slash` |
-| App Icon | [assets/AppIcon.icns](../assets/AppIcon.icns) + [assets/app-icon.png](../assets/app-icon.png) (`1024×1024` "Plugin Faces" modular stack: black / aluminium / `#F2711C` modules showing eyes, music bars, timer arc, agent dot; simplified art in the 16/32px slots). Web: `apps/web/src/app/{favicon.ico,icon.png,apple-icon.png}`, `apps/web/public/{app-icon.png,brand-mark.png}` (header mark). |
+| App Icon | Three "Plugin Faces" tiles (black / aluminium / `#F2711C` modules: eyes, music bars, timer arc, agent dot): **Paper** (default) [assets/AppIcon.icns](../assets/AppIcon.icns) + [assets/app-icon.png](../assets/app-icon.png) master; **Dusk** and **Pill** in [assets/app-icons/](../assets/app-icons/). 16/32px slots use the two-module art. Picked in Settings › Appearance › App Icon (`AppIconManager`, key `nt.appIcon`; Paper never writes to the bundle). Web: `apps/web/src/app/{favicon.ico,icon.png,apple-icon.png}`, `apps/web/public/{app-icon.png,brand-mark.png}` (header mark). |
 | Menu Bar Template Icon | [assets/menubar-icon.svg](../assets/menubar-icon.svg) (`18×18pt` monochrome template) |
 | Empty Stash Illustration | [assets/empty-notch-drop.svg](../assets/empty-notch-drop.svg) (`168×84` Notch-Drop SVG) |
