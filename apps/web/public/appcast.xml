@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.4.10</title>
+      <sparkle:version>2.4.10</sparkle:version>
+      <sparkle:shortVersionString>2.4.10</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Sat, 05 Dec 2026 18:45:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.4.10 — Settings Click Fix &amp; New Menu Bar Icon</h3>
+        <ul>
+          <li>Fixed: Get plugins, switches and menus next to the Settings preview ignored clicks. The same fix covers the welcome guide and the 2.4.9 sidebar issue.</li>
+          <li>New menu bar icon drawn from the app icon.</li>
+          <li>Settings › Updates shows your chosen app icon; search “icon” to find the App Icon picker.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.4.10/NotchThing-2.4.10-arm64.zip"
+        sparkle:edSignature="VlNL7Yusibjx/ULxAZvRQscL7RDzEYWZOyLRKuoTsAYMAwNjMBHSpaY/KxLpXQwJ8a15owtmNNncpjBLDNpsAA=="
+        length="8107078"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.9</title>
       <sparkle:version>2.4.9</sparkle:version>
       <sparkle:shortVersionString>2.4.9</sparkle:shortVersionString>

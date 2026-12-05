@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.9";
+export const LATEST_VERSION = "2.4.10";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.4.10",
+    date: "December 2026",
+    title: "Settings Click Fix & New Menu Bar Icon",
+    highlights: [
+      "Fixed: Get plugins, switches and menus next to the Settings preview ignored clicks. The same fix covers the welcome guide and the 2.4.9 sidebar issue.",
+      "New menu bar icon drawn from the app icon.",
+      "Settings › Updates shows your chosen app icon; search “icon” to find the App Icon picker.",
+    ],
+  },
   {
     version: "v2.4.9",
     date: "December 2026",
