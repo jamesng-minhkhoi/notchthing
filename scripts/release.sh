@@ -32,35 +32,14 @@ if [[ ! -f "$BIN_PATH" ]]; then
   exit 1
 fi
 
-echo "==> [2/5] Rendering AppIcon.icns from assets/app-icon.svg..."
+echo "==> [2/5] Copying AppIcon.icns from assets/AppIcon.icns..."
 rm -rf "$APP_BUNDLE" "$DMG_STAGE" "$DMG_PATH"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
-
-ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
-mkdir -p "$ICONSET_DIR"
-BASE_PNG="$(mktemp -d)/icon_1024.png"
-
-if command -v rsvg-convert >/dev/null 2>&1; then
-  rsvg-convert -w 1024 -h 1024 "$ROOT_DIR/assets/app-icon.svg" -o "$BASE_PNG"
-else
-  # Native macOS QuickLook SVG rasterizer (zero external dependencies)
-  QL_OUT="$(mktemp -d)"
-  qlmanage -t -s 1024 -o "$QL_OUT" "$ROOT_DIR/assets/app-icon.svg" >/dev/null 2>&1 || true
-  if [[ -f "$QL_OUT/app-icon.svg.png" ]]; then
-    cp "$QL_OUT/app-icon.svg.png" "$BASE_PNG"
-  fi
+if [[ ! -f "$ROOT_DIR/assets/AppIcon.icns" ]]; then
+  echo "FAIL: assets/AppIcon.icns not found"
+  exit 1
 fi
-
-if [[ -f "$BASE_PNG" ]]; then
-  for size in 16 32 128 256 512; do
-    sips -z "$size" "$size" "$BASE_PNG" --out "$ICONSET_DIR/icon_${size}x${size}.png" >/dev/null
-    size2x=$((size * 2))
-    sips -z "$size2x" "$size2x" "$BASE_PNG" --out "$ICONSET_DIR/icon_${size}x${size}@2x.png" >/dev/null
-  done
-  iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
-else
-  echo "    (Skipping AppIcon.icns — SVG rasterizer unavailable)"
-fi
+cp "$ROOT_DIR/assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 
 echo "==> [3/5] Assembling ${APP_NAME}.app bundle..."
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"

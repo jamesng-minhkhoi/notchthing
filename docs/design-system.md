@@ -139,6 +139,6 @@ All UI icons use **monochrome SF Symbols** with **Jiggicons-style** spring micro
 | Open Spotlight Library | `list.bullet` |
 | Detach / Dock Mini-Player | `pip.enter` / `pip.exit` |
 | Missing Local File / Offline | `folder.badge.questionmark` / `wifi.slash` |
-| App Icon | [assets/app-icon.svg](../assets/app-icon.svg) (`512×512` Monochrome Magnetite Squircle) |
+| App Icon | [assets/AppIcon.icns](../assets/AppIcon.icns) + [assets/app-icon.png](../assets/app-icon.png) (`1024×1024` "Plugin Faces" modular stack: black / aluminium / `#F2711C` modules showing eyes, music bars, timer arc, agent dot; simplified art in the 16/32px slots). Legacy SVG `assets/app-icon.svg` still feeds the web favicon. |
 | Menu Bar Template Icon | [assets/menubar-icon.svg](../assets/menubar-icon.svg) (`18×18pt` monochrome template) |
 | Empty Stash Illustration | [assets/empty-notch-drop.svg](../assets/empty-notch-drop.svg) (`168×84` Notch-Drop SVG) |

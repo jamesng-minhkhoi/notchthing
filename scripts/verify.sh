@@ -19,7 +19,8 @@ required_files=(
   "docs/build-spec.md"
   "docs/implementation-plan.md"
   "docs/verification-ledger.md"
-  "assets/app-icon.svg"
+  "assets/AppIcon.icns"
+  "assets/app-icon.png"
   "assets/menubar-icon.svg"
   "assets/empty-notch-drop.svg"
 )
