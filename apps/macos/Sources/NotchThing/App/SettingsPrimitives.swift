@@ -101,7 +101,7 @@ struct SettingsGroupBox<Content: View>: View {
     }
 }
 
-/// 48pt list row: 13pt medium name + 12pt muted inline description on one baseline (truncates; full text in tooltip).
+/// List row (min 48pt): 13pt medium name, 12pt muted description beneath it (wraps to two lines).
 struct SettingsRow<Control: View>: View {
     let title: String
     var subtitle: String?
@@ -110,30 +110,48 @@ struct SettingsRow<Control: View>: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(SettingsPalette.ink)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 12))
-                        .foregroundStyle(SettingsPalette.muted)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .help(subtitle)
-                }
-            }
+            SettingsRowText(title: title, subtitle: subtitle)
             Spacer(minLength: 8)
-            control()
+            control().fixedSize()
         }
+        .padding(.vertical, 9)
         .frame(minHeight: 48)
         .padding(.horizontal, 16)
         .overlay(alignment: .bottom) {
             if !isLast { SettingsRule().padding(.leading, 16) }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Row title with its description on the line below (two lines max; full text in the tooltip).
+struct SettingsRowText: View {
+    let title: String
+    var subtitle: String?
+    var badge: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(SettingsPalette.ink)
+                if let badge {
+                    Text(badge)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(SettingsPalette.muted)
+                }
+            }
+            .lineLimit(1)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(SettingsPalette.muted)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(subtitle)
+            }
+        }
     }
 }
 

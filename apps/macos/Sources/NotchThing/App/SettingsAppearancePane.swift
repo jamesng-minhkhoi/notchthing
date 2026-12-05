@@ -6,7 +6,6 @@ struct SettingsAppearancePane: View {
     @AppStorage(NotchSettingsKey.collapsedHeight) private var collapsedHeight = NotchSettingsDefaults.collapsedHeight
     @AppStorage(NotchSettingsKey.cornerRadius) private var cornerRadius = NotchSettingsDefaults.cornerRadius
     @AppStorage(NotchSettingsKey.pillTopOffset) private var pillTopOffset = NotchSettingsDefaults.pillTopOffset
-    @AppStorage(NotchSettingsKey.horizontalOffset) private var horizontalOffset = NotchSettingsDefaults.horizontalOffset
     @AppStorage(NotchSettingsKey.expandedWidth) private var expandedWidth = NotchSettingsDefaults.expandedWidth
     @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
@@ -16,28 +15,12 @@ struct SettingsAppearancePane: View {
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
     @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
-    @State private var previewExpanded = false
-
     private var previewIsPill: Bool { notchStyle == "pill" }
-
-    private var previewTransition: AnyTransition {
-        guard !MagnetiteMotion.reduceMotion else { return .opacity }
-        return .modifier(
-            active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.96),
-            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
-        )
-    }
 
     var body: some View {
         VStack(spacing: 0) {
-            stage
-            SettingsPaneHeading(title: "Appearance", description: SettingsCategory.appearance.summary) {
-                SettingsSecondaryPill(title: "Reset to defaults") {
-                    NotchSettingsDefaults.resetAppearance()
-                }
-            }
-            .padding(.top, 24)
-            .padding(.bottom, 12)
+            SettingsPaneHeading(title: "Appearance", description: SettingsCategory.appearance.summary)
+                .padding(.bottom, 16)
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
@@ -46,8 +29,13 @@ struct SettingsAppearancePane: View {
                     sizeSection
                     hudLayoutSection
                     SettingsAppIconSection()
+                    HStack {
+                        Spacer()
+                        SettingsSecondaryPill(title: "Reset to defaults") { NotchSettingsDefaults.resetAppearance() }
+                    }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.bottom, 16)
+                .padding(.bottom, 20)
             }
         }
         .onChange(of: notchStyle) { _, _ in notifyLayoutChanged() }
@@ -58,119 +46,56 @@ struct SettingsAppearancePane: View {
         NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)
     }
 
-    // MARK: - Live Stage (same wallpaper panel as Plugins)
-
-    private var stage: some View {
-        SettingsStagePanel {
-            ZStack(alignment: .top) {
-                if previewExpanded {
-                    expandedPreviewSample.transition(previewTransition)
-                } else {
-                    collapsedPreviewSample.transition(previewTransition)
-                }
-            }
-            .animation(MagnetiteMotion.subviewSlide, value: previewExpanded)
-
-            VStack {
-                Spacer()
-                HStack {
-                    Text(previewExpanded
-                         ? "\(Int(expandedWidth)) pt · \(surfaceLabel)"
-                         : "\(Int(collapsedWidth)) × \(Int(collapsedHeight)) pt · r\(Int(cornerRadius))")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(Color.white.opacity(0.85))
-                        .contentTransition(.numericText())
-                        .animation(MagnetiteMotion.snap, value: collapsedWidth)
-                        .animation(MagnetiteMotion.snap, value: collapsedHeight)
-                        .animation(MagnetiteMotion.snap, value: cornerRadius)
-                        .animation(MagnetiteMotion.snap, value: expandedWidth)
-                    Spacer()
-                    SettingsSegmentedControl(
-                        selection: $previewExpanded,
-                        options: [(false, "Collapsed"), (true, "Expanded")]
-                    )
-                    .background(Capsule(style: .continuous).fill(Color.black.opacity(0.28)))
-                }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 14)
-            }
-        }
-    }
-
-    private var surfaceLabel: String {
-        switch surfaceMaterial {
-        case "glass": return "Glass"
-        case "frosted": return "Frosted"
-        default: return "OLED"
-        }
-    }
-
-    private var glowPreviewColor: Color {
-        if hudGlowStyle == "stealth" { return .clear }
-        switch auraColorOverride {
-        case "blue": return Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
-        case "purple": return Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        case "amber": return Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-        case "green": return MagnetiteColor.equalizerGreen
-        default: return Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255)
-        }
-    }
-
     // MARK: - Sections
 
     private var collapsedStyleSection: some View {
-        SettingsSection(title: "Collapsed Style") {
-            SettingsGroupBox {
-                HStack(spacing: 10) {
-                    SettingsVisualCard(label: "Automatic", isSelected: notchStyle == "auto") {
-                        withAnimation(MagnetiteMotion.primitive) { notchStyle = "auto" }
-                    } thumbnail: {
-                        Image(systemName: "macbook")
-                            .font(.system(size: 18, weight: .light))
-                            .foregroundStyle(.white.opacity(0.88))
-                    }
+        SettingsSection(title: "Collapsed style") {
+            HStack(spacing: 8) {
+                SettingsVisualCard(label: "Automatic", isSelected: notchStyle == "auto") {
+                    withAnimation(MagnetiteMotion.primitive) { notchStyle = "auto" }
+                } thumbnail: {
+                    Image(systemName: "macbook")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundStyle(.white.opacity(0.88))
+                }
 
-                    SettingsVisualCard(label: "Notch", isSelected: notchStyle == "notch") {
-                        withAnimation(MagnetiteMotion.primitive) { notchStyle = "notch" }
-                    } thumbnail: {
-                        VStack {
-                            bottomNotchShape(6)
-                                .fill(Color.black)
-                                .overlay(bottomNotchShape(6).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75))
-                                .frame(width: 46, height: 14)
-                            Spacer()
-                        }
-                    }
-
-                    SettingsVisualCard(label: "Floating Pill", isSelected: notchStyle == "pill") {
-                        withAnimation(MagnetiteMotion.primitive) { notchStyle = "pill" }
-                    } thumbnail: {
-                        VStack {
-                            Capsule(style: .continuous)
-                                .fill(Color(red: 11 / 255, green: 11 / 255, blue: 16 / 255))
-                                .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75))
-                                .frame(width: 52, height: 14)
-                                .padding(.top, 10)
-                            Spacer()
-                        }
+                SettingsVisualCard(label: "Notch", isSelected: notchStyle == "notch") {
+                    withAnimation(MagnetiteMotion.primitive) { notchStyle = "notch" }
+                } thumbnail: {
+                    VStack {
+                        bottomNotchShape(6)
+                            .fill(Color.black)
+                            .overlay(bottomNotchShape(6).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75))
+                            .frame(width: 46, height: 14)
+                        Spacer()
                     }
                 }
-                .padding(12)
+
+                SettingsVisualCard(label: "Floating pill", isSelected: notchStyle == "pill") {
+                    withAnimation(MagnetiteMotion.primitive) { notchStyle = "pill" }
+                } thumbnail: {
+                    VStack {
+                        Capsule(style: .continuous)
+                            .fill(Color(red: 11 / 255, green: 11 / 255, blue: 16 / 255))
+                            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75))
+                            .frame(width: 52, height: 14)
+                            .padding(.top, 10)
+                        Spacer()
+                    }
+                }
             }
         }
     }
 
     private var surfaceSection: some View {
-        SettingsSection(title: "Surface & Finish") {
+        SettingsSection(title: "Surface") {
+            HStack(spacing: 8) {
+                surfaceCard(id: "oled", label: "OLED black", fill: Color.black, stroke: 0.18)
+                surfaceCard(id: "glass", label: "Glass", fill: Color(red: 24 / 255, green: 28 / 255, blue: 42 / 255).opacity(0.76), stroke: 0.32)
+                surfaceCard(id: "frosted", label: "Frosted", fill: Color(red: 58 / 255, green: 64 / 255, blue: 84 / 255).opacity(0.74), stroke: 0.26)
+            }
+            .padding(.bottom, 6)
             SettingsGroupBox {
-                HStack(spacing: 10) {
-                    surfaceCard(id: "oled", label: "OLED Black", fill: Color.black, stroke: 0.18)
-                    surfaceCard(id: "glass", label: "Glass", fill: Color(red: 24 / 255, green: 28 / 255, blue: 42 / 255).opacity(0.76), stroke: 0.32)
-                    surfaceCard(id: "frosted", label: "Frosted", fill: Color(red: 58 / 255, green: 64 / 255, blue: 84 / 255).opacity(0.74), stroke: 0.26)
-                }
-                .padding(12)
-                .overlay(alignment: .bottom) { SettingsRule().padding(.leading, 16) }
-
                 SettingsRow(title: "Border") {
                     SettingsSegmentedControl(
                         selection: $rimStyle,
@@ -178,7 +103,7 @@ struct SettingsAppearancePane: View {
                     )
                 }
 
-                SettingsRow(title: "Glow accent", subtitle: "Subtle ambient glow around the expanded HUD") {
+                SettingsRow(title: "Glow accent", subtitle: "Soft light around the open HUD.") {
                     glowSwatches
                 }
 
@@ -310,92 +235,4 @@ struct SettingsAppearancePane: View {
         }
     }
 
-    // MARK: - Live Preview Samples
-
-    private var collapsedPreviewSample: some View {
-        let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
-        let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: previewIsPill)
-        let radius = previewIsPill ? min(cornerRadius * 1.4, collapsedHeight / 2) : cornerRadius
-
-        return HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 60 / 255, green: 122 / 255, blue: 150 / 255), Color(red: 20 / 255, green: 34 / 255, blue: 44 / 255)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 17, height: 17)
-            Text("a little reason to be happy")
-                .font(.system(size: 10.5))
-                .foregroundStyle(SettingsPalette.ink)
-                .lineLimit(1)
-            FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
-        }
-        .padding(.horizontal, previewIsPill ? 10 : 17)
-        .frame(width: previewIsPill ? collapsedWidth : collapsedWidth + 14, height: collapsedHeight)
-        .background(
-            Group {
-                if previewIsPill {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
-                } else {
-                    NotchEarShape(topEarRadius: 7, bottomRadius: radius).fill(fill)
-                }
-            }
-        )
-        .overlay {
-            if previewIsPill {
-                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(rim, lineWidth: rimStyle == "none" ? 0 : 1)
-            } else if rimStyle != "none" {
-                NotchEarShape(topEarRadius: 7, bottomRadius: radius, closeTop: false, inset: 0.5).stroke(rim, lineWidth: 1)
-            }
-        }
-        .padding(.top, previewIsPill ? pillTopOffset : 0)
-        .offset(x: previewIsPill ? max(-96, min(96, horizontalOffset * 0.28)) : 0)
-        .opacity(idleMode == "dim" ? 0.62 : (idleMode == "hide" ? 0.25 : 1.0))
-        .animation(MagnetiteMotion.primitive, value: notchStyle)
-        .animation(MagnetiteMotion.primitive, value: collapsedWidth)
-        .animation(MagnetiteMotion.primitive, value: collapsedHeight)
-        .animation(MagnetiteMotion.primitive, value: cornerRadius)
-        .animation(MagnetiteMotion.primitive, value: pillTopOffset)
-        .animation(MagnetiteMotion.primitive, value: horizontalOffset)
-    }
-
-    private var expandedPreviewSample: some View {
-        let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
-        let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: false)
-
-        return VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(red: 60 / 255, green: 122 / 255, blue: 150 / 255), Color(red: 20 / 255, green: 34 / 255, blue: 44 / 255)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("a little reason to be happy")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(SettingsPalette.ink)
-                        .lineLimit(1)
-                    Text("Sailence · YouTube")
-                        .font(.system(size: 10))
-                        .foregroundStyle(SettingsPalette.muted)
-                }
-                Spacer()
-                FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
-            }
-            Capsule(style: .continuous)
-                .fill(Color.white.opacity(0.14))
-                .frame(height: 3.5)
-                .overlay(alignment: .leading) {
-                    Capsule(style: .continuous).fill(MagnetiteColor.textPrimary).frame(width: 78, height: 3.5)
-                }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 11)
-        .frame(width: expandedWidth * 0.72 + 16)
-        .background(NotchEarShape(topEarRadius: 9, bottomRadius: 18).fill(fill))
-        .shadow(color: glowPreviewColor.opacity(0.36), radius: 14, y: 4)
-        .overlay {
-            if rimStyle != "none" {
-                NotchEarShape(topEarRadius: 9, bottomRadius: 18, closeTop: false, inset: 0.5).stroke(rim, lineWidth: 1)
-            }
-        }
-        .animation(MagnetiteMotion.primitive, value: expandedWidth)
-        .animation(MagnetiteMotion.primitive, value: auraColorOverride)
-        .animation(MagnetiteMotion.primitive, value: hudGlowStyle)
-    }
 }

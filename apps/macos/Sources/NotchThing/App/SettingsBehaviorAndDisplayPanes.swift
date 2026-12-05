@@ -115,36 +115,32 @@ struct SettingsDisplayPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            SettingsSection(title: "Display Placement") {
+            SettingsSection(title: "Display placement") {
+                HStack(spacing: 8) {
+                    SettingsVisualCard(label: "Primary display", isSelected: displayPlacement == "primary") {
+                        withAnimation(MagnetiteMotion.primitive) { displayPlacement = "primary" }
+                    } thumbnail: {
+                        Image(systemName: "display")
+                            .font(.system(size: 18, weight: .light))
+                            .foregroundStyle(.white.opacity(0.88))
+                    }
+                    SettingsVisualCard(label: "Follow cursor", isSelected: displayPlacement == "cursor") {
+                        withAnimation(MagnetiteMotion.primitive) { displayPlacement = "cursor" }
+                    } thumbnail: {
+                        Image(systemName: "cursorarrow.rays")
+                            .font(.system(size: 17, weight: .light))
+                            .foregroundStyle(.white.opacity(0.88))
+                    }
+                    SettingsVisualCard(label: "Built-in display", isSelected: displayPlacement == "builtin") {
+                        withAnimation(MagnetiteMotion.primitive) { displayPlacement = "builtin" }
+                    } thumbnail: {
+                        Image(systemName: "laptopcomputer")
+                            .font(.system(size: 18, weight: .light))
+                            .foregroundStyle(.white.opacity(0.88))
+                    }
+                }
+                .padding(.bottom, 6)
                 SettingsGroupBox {
-                    HStack(spacing: 10) {
-                        SettingsVisualCard(label: "Primary Display", isSelected: displayPlacement == "primary") {
-                            withAnimation(MagnetiteMotion.primitive) { displayPlacement = "primary" }
-                        } thumbnail: {
-                            Image(systemName: "display")
-                                .font(.system(size: 18, weight: .light))
-                                .foregroundStyle(.white.opacity(0.88))
-                        }
-                        SettingsVisualCard(label: "Follow Cursor", isSelected: displayPlacement == "cursor") {
-                            withAnimation(MagnetiteMotion.primitive) { displayPlacement = "cursor" }
-                        } thumbnail: {
-                            Image(systemName: "cursorarrow.rays")
-                                .font(.system(size: 17, weight: .light))
-                                .foregroundStyle(.white.opacity(0.88))
-                        }
-                        SettingsVisualCard(label: "Built-in Display", isSelected: displayPlacement == "builtin") {
-                            withAnimation(MagnetiteMotion.primitive) { displayPlacement = "builtin" }
-                        } thumbnail: {
-                            Image(systemName: "laptopcomputer")
-                                .font(.system(size: 18, weight: .light))
-                                .foregroundStyle(.white.opacity(0.88))
-                        }
-                    }
-                    .padding(12)
-                    .overlay(alignment: .bottom) {
-                        SettingsRule().padding(.leading, 16)
-                    }
-
                     SettingsRow(
                         title: "Floating pill alignment",
                         subtitle: notchStyle == "pill"

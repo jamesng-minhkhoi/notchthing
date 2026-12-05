@@ -301,21 +301,14 @@ extension AppCoordinator {
     func openSettings() {
         spotlightController.close()
         if settingsWindow == nil {
-            let view = SettingsAndLicenseView(licenseManager: licenseManager, pluginRuntime: pluginRuntime, updateManager: updateManager)
-            let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 790, height: 620), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-            win.title = "NotchThing Settings"
-            win.titleVisibility = .hidden
-            win.titlebarAppearsTransparent = true
-            win.appearance = NSAppearance(named: .darkAqua)
-            win.backgroundColor = NSColor(red: 16 / 255, green: 18 / 255, blue: 15 / 255, alpha: 1)
-            win.isReleasedWhenClosed = false
-            win.level = .floating
-            let hosting = NSHostingView(rootView: view)
-            hosting.safeAreaRegions = []
-            win.contentView = hosting
-            win.center()
+            let win = SettingsAndLicenseView.makeWindow(
+                SettingsAndLicenseView(licenseManager: licenseManager, pluginRuntime: pluginRuntime, updateManager: updateManager)
+            )
+            if !win.setFrameUsingName("NotchThingSettings") { win.center() }
+            win.setFrameAutosaveName("NotchThingSettings")
             settingsWindow = win
         }
+        if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
     }

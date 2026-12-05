@@ -10,15 +10,17 @@ struct SettingsPinStage: View {
     private static let maxChips = 7
 
     var body: some View {
-        SettingsStagePanel {
-            ZStack(alignment: .top) {
-                notch
-                VStack {
-                    Spacer()
-                    tray.padding(.bottom, 14)
-                }
-            }
+        VStack(spacing: 0) {
+            notch
+            Spacer(minLength: 12)
+            tray
+            Spacer(minLength: 12)
+            SettingsStageChip(text: drag.inFlight ? "Drop on a side to pin · on the tray to unpin" : "Drag a plugin onto a side to pin it")
+                .animation(MagnetiteMotion.snap, value: drag.inFlight)
+                .padding(.bottom, 16)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
         .dropDestination(for: String.self) { _, _ in false } isTargeted: { setFlag(\.stage, $0) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Notch preview. Drag a plugin onto a side of the notch to pin it")
@@ -37,7 +39,7 @@ struct SettingsPinStage: View {
             Spacer(minLength: 0)
             wing(.right)
         }
-        .frame(width: 370, height: 34)
+        .frame(width: 320, height: 34)
         .background(UnevenRoundedRectangle(bottomLeadingRadius: 13, bottomTrailingRadius: 13, style: .continuous).fill(Color.black))
     }
 
@@ -115,10 +117,18 @@ struct SettingsPinStage: View {
 
     // MARK: - Tray & chips
 
+    /// Chips in rows of three so the tray fits the narrowest stage.
+    private var trayRows: [[PluginManifest]] {
+        let chips = Array(host.manifests.prefix(Self.maxChips))
+        return stride(from: 0, to: chips.count, by: 3).map { Array(chips[$0..<min($0 + 3, chips.count)]) }
+    }
+
     private var tray: some View {
-        HStack(spacing: 6) {
-            ForEach(host.manifests.prefix(Self.maxChips), id: \.id) { manifest in
-                chip(manifest)
+        VStack(spacing: 6) {
+            ForEach(Array(trayRows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    ForEach(row, id: \.id) { manifest in chip(manifest) }
+                }
             }
             if host.manifests.isEmpty {
                 Text("Turn on a plugin below to pin it")
@@ -190,34 +200,28 @@ struct SettingsPinStage: View {
     }
 }
 
-/// Heading line 2 for the Plugins pane: the trailing phrase rolls to reflect real wing targeting.
+/// Heading line 2 for the Plugins pane: the line rolls to reflect real wing targeting.
 struct SettingsPinPhrase: View {
     let targetedSide: PinSide?
 
     private var phrase: String {
         switch targetedSide {
-        case .left: return "on the left."
-        case .right: return "on the right."
-        case nil: return "on either side."
+        case .left: return "Drop to pin it on the left."
+        case .right: return "Drop to pin it on the right."
+        case nil: return SettingsCategory.plugins.summary
         }
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            Text("Drag one onto the notch to pin it ")
-            ZStack(alignment: .leading) {
-                Text("on either side.").hidden()
-                Text(phrase)
-                    .foregroundStyle(targetedSide == nil ? SettingsPalette.inkSoft : SettingsPalette.accent)
-                    .fixedSize()
-                    .id(phrase)
-                    .transition(.settingsRoll)
-            }
-            .frame(height: 26, alignment: .leading)
-            .padding(.trailing, 4)
-            .clipped()
-            .animation(MagnetiteMotion.snap, value: phrase)
+        ZStack(alignment: .topLeading) {
+            Text(SettingsCategory.plugins.summary).hidden()
+            Text(phrase)
+                .foregroundStyle(targetedSide == nil ? SettingsPalette.inkSoft : SettingsPalette.accent)
+                .id(phrase)
+                .transition(.settingsRoll)
         }
+        .clipped()
+        .animation(MagnetiteMotion.snap, value: phrase)
         .accessibilityElement(children: .combine)
     }
 }

@@ -27,7 +27,6 @@ struct SettingsAppIconSection: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
         }
     }
 }

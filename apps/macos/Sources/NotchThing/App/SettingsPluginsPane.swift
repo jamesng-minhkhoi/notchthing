@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsPluginsPane: View {
     let pluginRuntime: PluginRuntimeCoordinator
+    /// Owned by the window so the stage's wing targeting can drive this pane's heading.
+    let pinDrag: PinDragState
     @State private var searchText: String = ""
     @State private var pendingInstall: RegistryEntry?
     @State private var stagedInstall: StagedPluginInstall?
@@ -12,7 +14,6 @@ struct SettingsPluginsPane: View {
     @State private var lastConsumedRoute: NotchDeepLinkRoute?
     @State private var statusBanner: String?
     @State private var configuringManifest: PluginManifest?
-    @State private var pinDrag = PinDragState()
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
 
     private struct PendingRegistryPrompt: Identifiable {
@@ -35,25 +36,21 @@ struct SettingsPluginsPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SettingsPinStage(host: pluginRuntime.host, drag: $pinDrag)
             SettingsPaneHeading(title: "Plugins") {
                 SettingsPinPhrase(targetedSide: pinDrag.targetedSide)
             } accessory: {
-                SettingsPrimaryPill(title: "Get plugins") {
-                    statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
-                }
+                EmptyView()
             }
-            .padding(.top, 24)
-            .padding(.bottom, 12)
+            .padding(.bottom, 16)
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
                     banners
-                    enabledCard
+                    enabledSection
                     if !axTrusted { accessibilityCard }
                     availableSection
                 }
-                .padding(.bottom, 16)
+                .padding(.bottom, 20)
             }
         }
         .sheet(isPresented: $showAddSheet) {
@@ -169,6 +166,22 @@ struct SettingsPluginsPane: View {
             }
             .font(.system(size: 12))
             .padding(.horizontal, 16)
+        }
+    }
+
+    private var enabledSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("On")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SettingsPalette.muted)
+                Spacer()
+                SettingsPrimaryPill(title: "Get plugins") {
+                    statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
+                }
+            }
+            .padding(.horizontal, 16)
+            enabledCard
         }
     }
 

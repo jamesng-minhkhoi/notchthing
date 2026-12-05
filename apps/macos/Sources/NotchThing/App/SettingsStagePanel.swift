@@ -1,19 +1,16 @@
 import SwiftUI
 
-/// 214pt fake-desktop stage (wallpaper + menu bar) shared by the Plugins and Appearance panes.
+/// Right-hand stage of the Settings window: the shared wallpaper, filling its column.
 struct SettingsStagePanel<Content: View>: View {
-    var height: CGFloat = 214
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         ZStack(alignment: .top) {
             SettingsWallpaper()
-            SettingsMenuBarStrip()
             content()
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -47,30 +44,5 @@ struct SettingsWallpaper: View {
             .fill(EllipticalGradient(colors: [color, color.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5 * stop))
             .frame(width: 2 * radii.width * size.width, height: 2 * radii.height * size.height)
             .position(x: center.x * size.width, y: center.y * size.height)
-    }
-}
-
-struct SettingsMenuBarStrip: View {
-    var body: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Text("Finder").fontWeight(.semibold)
-                Text("File")
-                Text("Edit")
-                Text("View")
-            }
-            Spacer()
-            TimelineView(.everyMinute) { context in
-                Text(context.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-                    + Text("  ")
-                    + Text(context.date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
-            }
-        }
-        .font(.system(size: 12, weight: .medium))
-        .tracking(-0.12)
-        .foregroundStyle(Color.white.opacity(0.92))
-        .padding(.horizontal, 14)
-        .frame(height: 26)
-        .accessibilityHidden(true)
     }
 }

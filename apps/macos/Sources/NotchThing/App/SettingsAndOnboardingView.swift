@@ -1,3 +1,4 @@
+import AppKit
 import ServiceManagement
 import SwiftUI
 
@@ -46,17 +47,21 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
     }
 }
 
+/// Settings window (onboarding split): labelled sidebar, controls column, and a live stage
+/// that previews the pane being edited. The window resizes; the stage takes the extra width.
 struct SettingsAndLicenseView: View {
     let licenseManager: LicenseManager
     let pluginRuntime: PluginRuntimeCoordinator
     let updateManager: UpdateManager
 
-    @State private var selectedCategory: SettingsCategory = .appearance
-    @State private var hoveredCategory: SettingsCategory?
-    @State private var searchOpen = false
+    @State var selectedCategory: SettingsCategory = .appearance
     @State private var searchText = ""
+    @State private var pinDrag = PinDragState()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var axTrusted = GlobalShortcutManager.isAccessibilityTrusted
+
+    static let defaultSize = CGSize(width: 1020, height: 660)
+    static let minSize = CGSize(width: 940, height: 600)
 
     private var filteredCategories: [SettingsCategory] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -66,26 +71,28 @@ struct SettingsAndLicenseView: View {
         }
     }
 
-    private var activePluginCount: Int {
-        pluginRuntime.host.manifests.count + (pluginRuntime.musicEnabled ? 1 : 0)
-    }
-
     var body: some View {
         HStack(spacing: 0) {
-            rail
-            VStack(spacing: 0) {
-                ZStack(alignment: .top) {
-                    pane(selectedCategory)
-                        .id(selectedCategory)
-                        .transition(MagnetiteMotion.silkContentTransition)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 12)
-                footer
+            SettingsSidebar(
+                selection: selectedCategory,
+                categories: filteredCategories,
+                searchText: $searchText,
+                updateManager: updateManager,
+                onSelect: select
+            )
+            ZStack(alignment: .top) {
+                pane(selectedCategory)
+                    .id(selectedCategory)
+                    .transition(MagnetiteMotion.silkContentTransition)
             }
-            .padding(.trailing, 12)
+            .padding(.top, 44)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 400, maxWidth: 560, maxHeight: .infinity, alignment: .top)
+            SettingsPaneStage(category: selectedCategory, pluginRuntime: pluginRuntime, updateManager: updateManager, pinDrag: $pinDrag)
+                .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
+                .padding([.top, .bottom, .trailing], 12)
         }
-        .frame(width: 790, height: 620)
+        .frame(minWidth: Self.minSize.width, minHeight: Self.minSize.height)
         .background(SettingsPalette.paper)
         .ignoresSafeArea()
         .tint(SettingsPalette.ink)
@@ -125,7 +132,7 @@ struct SettingsAndLicenseView: View {
         case .appearance:
             SettingsAppearancePane()
         case .plugins:
-            SettingsPluginsPane(pluginRuntime: pluginRuntime)
+            SettingsPluginsPane(pluginRuntime: pluginRuntime, pinDrag: pinDrag)
         case .behavior:
             headed(category) { SettingsBehaviorPane(launchAtLogin: $launchAtLogin, axTrusted: axTrusted) }
         case .display:
@@ -137,138 +144,48 @@ struct SettingsAndLicenseView: View {
         }
     }
 
-    /// Stage-less pane: heading at the 12pt top gutter, then scrolling grouped cards.
+    /// Two-tone heading at the column top, then scrolling grouped cards.
     private func headed<Content: View>(_ category: SettingsCategory, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
             SettingsPaneHeading(title: category.rawValue, description: category.summary)
-                .padding(.bottom, 12)
+                .padding(.bottom, 16)
             ScrollView(.vertical, showsIndicators: false) {
                 content()
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 20)
             }
         }
     }
+}
 
-    // MARK: - Rail
-
-    private var rail: some View {
-        VStack(spacing: 4) {
-            ForEach(SettingsCategory.allCases) { category in
-                railButton(category)
-            }
-            Spacer(minLength: 0)
-            searchButton
-        }
-        .padding(.top, 44)
-        .frame(width: 64)
-        .frame(maxHeight: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Settings sections")
+extension SettingsAndLicenseView {
+    /// The Settings window: resizable down to `minSize`, minimizable. The hosting view reports only
+    /// its minimum, so the window (not SwiftUI's ideal size) owns the frame.
+    static func makeWindow(_ view: SettingsAndLicenseView) -> NSWindow {
+        let win = NSWindow(
+            contentRect: NSRect(origin: .zero, size: defaultSize),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        win.title = "NotchThing Settings"
+        win.titleVisibility = .hidden
+        win.titlebarAppearsTransparent = true
+        win.appearance = NSAppearance(named: .darkAqua)
+        win.backgroundColor = NSColor(red: 16 / 255, green: 18 / 255, blue: 15 / 255, alpha: 1)
+        win.isReleasedWhenClosed = false
+        win.level = .floating
+        let hosting = FirstClickHostingView(rootView: view)
+        hosting.safeAreaRegions = []
+        hosting.sizingOptions = [.minSize]
+        win.contentView = hosting
+        win.contentMinSize = minSize
+        return win
     }
+}
 
-    private func railButton(_ category: SettingsCategory) -> some View {
-        let isSelected = selectedCategory == category
-        let hasBadge = category == .updates && updateManager.availableVersion != nil
-        return Button { select(category) } label: {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? SettingsPalette.railActive : (hoveredCategory == category ? SettingsPalette.ink.opacity(0.04) : .clear))
-                .frame(width: 36, height: 36)
-                .overlay(
-                    Image(systemName: category.icon)
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(isSelected ? SettingsPalette.ink : SettingsPalette.railInactive)
-                )
-                .overlay(alignment: .topTrailing) {
-                    if hasBadge {
-                        Circle().fill(SettingsPalette.ink).frame(width: 6, height: 6).padding(7)
-                    }
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
-        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.94))
-        .focusEffectDisabled()
-        .help(category.rawValue)
-        .accessibilityLabel(hasBadge ? "\(category.rawValue), update available" : category.rawValue)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .animation(MagnetiteMotion.primitive, value: isSelected)
-        .onHover { hovering in
-            withAnimation(MagnetiteMotion.primitive) {
-                hoveredCategory = hovering ? category : (hoveredCategory == category ? nil : hoveredCategory)
-            }
-        }
-    }
-
-    private var searchButton: some View {
-        Button { searchOpen.toggle() } label: {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(searchOpen ? SettingsPalette.ink : SettingsPalette.railInactive)
-                .frame(width: 36, height: 36)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.94))
-        .focusEffectDisabled()
-        .help("Search settings")
-        .accessibilityLabel("Search settings")
-        .keyboardShortcut("f", modifiers: .command)
-        .popover(isPresented: $searchOpen, arrowEdge: .trailing) { searchPopover }
-    }
-
-    private var searchPopover: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            TextField("Search settings", text: $searchText)
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .foregroundStyle(SettingsPalette.ink)
-                .padding(.horizontal, 10)
-                .frame(height: 28)
-                .background(Capsule(style: .continuous).fill(SettingsPalette.segmentTrack))
-                .onSubmit {
-                    if let first = filteredCategories.first { select(first); searchOpen = false }
-                }
-            ForEach(filteredCategories) { category in
-                Button {
-                    select(category)
-                    searchOpen = false
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: category.icon).frame(width: 18)
-                        Text(category.rawValue)
-                        Spacer()
-                    }
-                    .font(.system(size: 13))
-                    .foregroundStyle(category == selectedCategory ? SettingsPalette.ink : SettingsPalette.muted)
-                    .frame(height: 26)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(10)
-        .frame(width: 230)
-        .preferredColorScheme(.dark)
-    }
-
-    // MARK: - Footer
-
-    private var footer: some View {
-        HStack(spacing: 16) {
-            Text("notchthing \(updateManager.currentShortVersion)")
-                .foregroundStyle(SettingsPalette.ink)
-            Rectangle().fill(SettingsPalette.rule).frame(height: 0.5)
-            Button { select(.updates) } label: {
-                Text(updateManager.availableVersion.map { "update \($0) available" } ?? "up to date")
-                    .foregroundStyle(updateManager.availableVersion == nil ? SettingsPalette.railInactive : SettingsPalette.ink)
-            }
-            .buttonStyle(.plain)
-            .focusEffectDisabled()
-            Text("\(activePluginCount) plugin\(activePluginCount == 1 ? "" : "s") active")
-        }
-        .font(.system(size: 11, design: .monospaced))
-        .foregroundStyle(SettingsPalette.railInactive)
-        .lineLimit(1)
-        .padding(.horizontal, 16)
-        .frame(height: 36)
-    }
+/// Acts on the first click even while its window isn't key. The notch panel takes key on every
+/// hover-open, and a plain NSHostingView spends that click on re-focusing, so sidebar taps seemed dead.
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

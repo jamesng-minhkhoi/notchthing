@@ -22,9 +22,10 @@ struct SettingsPluginRow: View {
             HStack(spacing: 16) {
                 nameAndDescription
                 Spacer(minLength: 8)
-                trailingControls(enabled: enabled, configurable: configurable)
+                trailingControls(enabled: enabled, configurable: configurable).fixedSize()
             }
-            .frame(height: 48)
+            .padding(.vertical, 9)
+            .frame(minHeight: 48)
             .overlay(alignment: .bottom) { if !isLast { SettingsRule() } }
         }
         .padding(.horizontal, 16)
@@ -58,25 +59,11 @@ struct SettingsPluginRow: View {
     }
 
     private var nameAndDescription: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(entry.name)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(SettingsPalette.ink)
-                .lineLimit(1)
-                .layoutPriority(1)
-            if let origin = entry.originLabel, entry.official != true {
-                Text(origin)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(SettingsPalette.muted)
-                    .lineLimit(1)
-            }
-            Text(entry.description)
-                .font(.system(size: 12))
-                .foregroundStyle(SettingsPalette.muted)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(entry.description)
-        }
+        SettingsRowText(
+            title: entry.name,
+            subtitle: entry.description,
+            badge: entry.official != true ? entry.originLabel : nil
+        )
     }
 
     @ViewBuilder

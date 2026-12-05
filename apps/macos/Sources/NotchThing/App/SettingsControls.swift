@@ -239,8 +239,10 @@ struct SettingsPaneHeading<Line2: View, Accessory: View>: View {
                     .modifier(SettingsTextsReveal(line: 0))
                 line2()
                     .foregroundStyle(SettingsPalette.inkSoft)
-                    .lineLimit(1)
-                    .frame(height: 26, alignment: .leading)
+                    .lineLimit(2)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 26, alignment: .topLeading)
                     .modifier(SettingsTextsReveal(line: 1))
             }
             .font(.system(size: 21, weight: .medium))

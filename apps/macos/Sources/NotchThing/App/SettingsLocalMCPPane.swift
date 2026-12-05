@@ -7,14 +7,16 @@ struct SettingsLocalMCPPane: View {
     @State private var reloaded = false
     @State private var lastTestResult: String?
 
-    private var mcpConfigJSON: String {
+    @State private var revealed = false
+
+    static func config(port: UInt16, token: String) -> String {
         """
         {
           "mcpServers": {
             "notchthing": {
-              "url": "http://127.0.0.1:\(pluginRuntime.mcpServer.port)/mcp",
+              "url": "http://127.0.0.1:\(port)/mcp",
               "headers": {
-                "Authorization": "Bearer \(pluginRuntime.mcpServer.bearerToken)"
+                "Authorization": "Bearer \(token)"
               }
             }
           }
@@ -22,13 +24,20 @@ struct SettingsLocalMCPPane: View {
         """
     }
 
+    /// Bearer token as shown at rest: dots plus the last four characters.
+    static func masked(_ token: String) -> String {
+        String(repeating: "•", count: 12) + String(token.suffix(4))
+    }
+
+    private var token: String { pluginRuntime.mcpServer.bearerToken }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            SettingsSection(title: "Local MCP Server") {
+            SettingsSection(title: "Local MCP server") {
                 SettingsGroupBox {
                     SettingsRow(
-                        title: "Enable Local MCP Server",
-                        subtitle: "Localhost only (127.0.0.1:\(pluginRuntime.mcpServer.port)) for Claude Code, Codex, and Cursor"
+                        title: "Local MCP server",
+                        subtitle: "Localhost only · 127.0.0.1:\(pluginRuntime.mcpServer.port) · for Claude Code, Codex and Cursor."
                     ) {
                         Toggle("Enable Local MCP Server", isOn: Bindable(pluginRuntime).mcpEnabled)
                             .labelsHidden()
@@ -36,28 +45,21 @@ struct SettingsLocalMCPPane: View {
                             .focusEffectDisabled()
                     }
 
-                    ZStack(alignment: .topTrailing) {
-                        Text(mcpConfigJSON)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(SettingsPalette.ink)
-                            .textSelection(.enabled)
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(SettingsPalette.paper.opacity(0.6))
-
-                        SettingsSecondaryPill(title: copied ? "Copied ✓" : "Copy JSON") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(mcpConfigJSON, forType: .string)
-                            withAnimation(MagnetiteMotion.snap) { copied = true }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                withAnimation(MagnetiteMotion.snap) { copied = false }
+                    SettingsRow(title: "Access token", subtitle: revealed ? token : Self.masked(token)) {
+                        HStack(spacing: 8) {
+                            SettingsSecondaryPill(title: revealed ? "Hide" : "Reveal") {
+                                withAnimation(MagnetiteMotion.snap) { revealed.toggle() }
+                            }
+                            SettingsSecondaryPill(title: copied ? "Copied ✓" : "Copy config") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(Self.config(port: pluginRuntime.mcpServer.port, token: token), forType: .string)
+                                withAnimation(MagnetiteMotion.snap) { copied = true }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation(MagnetiteMotion.snap) { copied = false }
+                                }
                             }
                         }
-                        .padding(10)
                         .focusEffectDisabled()
-                    }
-                    .overlay(alignment: .bottom) {
-                        SettingsRule()
                     }
 
                     SettingsRow(
@@ -86,7 +88,7 @@ struct SettingsLocalMCPPane: View {
                 }
             }
 
-            SettingsSection(title: "Plugin Development") {
+            SettingsSection(title: "Plugin development") {
                 SettingsGroupBox {
                     SettingsRow(
                         title: "DevPlugins folder",

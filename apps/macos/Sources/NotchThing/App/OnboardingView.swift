@@ -188,7 +188,7 @@ struct OnboardingView: View {
     }
 }
 
-/// 48pt row as in `SettingsPluginRow`: 28pt tile, name + inline muted description, trailing control.
+/// Row as in `SettingsPluginRow`: 28pt tile, name with its description beneath, trailing control.
 struct OnboardingRow<Control: View>: View {
     let symbol: String
     let title: String
@@ -204,16 +204,12 @@ struct OnboardingRow<Control: View>: View {
                 .overlay(Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(SettingsPalette.ink))
                 .accessibilityHidden(true)
             HStack(spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(SettingsPalette.ink)
-                        .lineLimit(1).layoutPriority(1)
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(SettingsPalette.muted)
-                        .lineLimit(1).truncationMode(.tail).help(subtitle)
-                }
+                SettingsRowText(title: title, subtitle: subtitle)
                 Spacer(minLength: 8)
-                control()
+                control().fixedSize()
             }
-            .frame(height: 48)
+            .padding(.vertical, 9)
+            .frame(minHeight: 48)
             .overlay(alignment: .bottom) { if !isLast { SettingsRule() } }
         }
         .padding(.horizontal, 16)
