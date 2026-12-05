@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic";
 
 const REGISTRY_URL =
   "https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing-registry/main/registry.json";
+// Mirrors registry.json in jamesng-minhkhoi/notchthing-registry; shown only when the feed is unreachable.
 const FALLBACK_PLUGINS: RegistryPlugin[] = [
   {
     id: "com.notchthing.music",
@@ -29,9 +30,9 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Drop YouTube, Spotify, SoundCloud links or local audio files straight into your MacBook notch.",
+      "Drop YouTube, Spotify, SoundCloud links or local audio straight into your notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "1.0.0",
     permissions: ["files"],
     dropTypes: ["drop:url", "drop:audio"],
   },
@@ -42,19 +43,19 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "StandBy Precision Dial & circular OLED Pomodoro ring beside the notch with auto-pause on lid sleep.",
+      "NotchOwl-style Pomodoro countdown beside the closed notch with quick +5m and pause controls.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "1.0.0",
     permissions: ["notifications", "mcp"],
   },
   {
     id: "com.notchthing.agent-monitor",
-    name: "AI Agents",
+    name: "AI Agent Monitor",
     shortName: "Agents",
     author: "notchthing",
     official: true,
     description:
-      "Tracks live Antigravity, Claude Code, Codex, OpenCode & Pi sessions plus local account quota & emails.",
+      "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi with monochrome brand marks, live status & account usage.",
     repo: "jamesng-minhkhoi/notchthing",
     latestVersion: "2.2.0",
     permissions: ["mcp", "notifications", "processes", "clipboard"],
@@ -79,9 +80,9 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Two-way macOS Apple Notes sync in your notch: capture directly to Notes.app and browse recent notes.",
+      "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "2.0.0",
     permissions: ["notes", "clipboard"],
     dropTypes: ["drop:text"],
   },
@@ -92,9 +93,9 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Track teammate time zones with live day/night sun & moon indicators inside Overview.",
+      "Glanceable time zones for remote teams — customize cities and 24-hour format in Settings.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "1.0.0",
     permissions: [],
   },
   {
@@ -106,7 +107,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "HabitKit-inspired daily habit check-ins, streaks, and 26-week heatmaps right in your notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "1.0.0",
     permissions: ["mcp"],
   },
 ];

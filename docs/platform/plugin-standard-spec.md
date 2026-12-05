@@ -182,29 +182,33 @@ export default definePlugin({
 
 ## 5. Open Registry Schema (`jamesng-minhkhoi/notchthing-registry`)
 
-`registry.json` hosted at the root of `jamesng-minhkhoi/notchthing-registry`:
+`registry.json` hosted at the root of `jamesng-minhkhoi/notchthing-registry`. Official `com.notchthing.*` entries ship inside the app and omit `downloadUrl`/`sha256`; a community entry looks like this:
 
 ```json
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30T00:00:00Z",
+  "updatedAt": "2026-12-06T00:00:00.000Z",
   "plugins": [
     {
-      "id": "com.notchthing.focus-timer",
-      "name": "Focus Timer",
-      "author": "notchthing",
-      "official": true,
-      "description": "Pomodoro countdown beside the closed notch with ambient chimes.",
-      "repo": "jamesng-minhkhoi/notchthing-plugin-focus",
+      "id": "com.your-name.my-widget",
+      "name": "My Widget",
+      "shortName": "Widget",
+      "author": "your-github-handle",
+      "official": false,
+      "description": "One sentence on what it shows in the notch.",
+      "repo": "your-github-handle/my-widget",
       "latestVersion": "1.0.0",
-      "minHostVersion": "2.0.0",
-      "permissions": ["notifications", "mcp"],
-      "downloadUrl": "https://github.com/jamesng-minhkhoi/notchthing-plugin-focus/releases/download/v1.0.0/plugin-bundle.zip",
-      "sha256": "<hex-digest>"
+      "minHostVersion": "2.4.0",
+      "permissions": ["network"],
+      "dropTypes": [],
+      "downloadUrl": "https://github.com/your-github-handle/my-widget/releases/download/v1.0.0/my-widget-1.0.0.zip",
+      "sha256": "<64 lowercase hex characters>"
     }
   ]
 }
 ```
+
+`scripts/validate.mjs` in the registry repo enforces this in CI (known `permissions`/`dropTypes`, reverse-DNS `id`, reserved `com.notchthing.*` namespace, https `.zip`, 64-hex `sha256`).
 
 ---
 
