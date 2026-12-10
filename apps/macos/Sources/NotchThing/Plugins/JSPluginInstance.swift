@@ -106,6 +106,9 @@ public final class JSPluginInstance: NotchPlugin {
 
     public func teardown() {
         dispatchLifecycle("onUnmount")
+        onNotify = nil
+        onLog = nil
+        onAsyncStateChange = nil
         context.exceptionHandler = nil
         context.setObject(nil, forKeyedSubscript: "__ntHostNotify" as NSString)
         context.setObject(nil, forKeyedSubscript: "__ntNotifyAsyncMutation" as NSString)

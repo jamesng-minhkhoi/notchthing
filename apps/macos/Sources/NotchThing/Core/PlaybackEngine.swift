@@ -379,6 +379,8 @@ extension PlaybackEngine {
         stop()
         currentTrack = nil
         durationSeconds = 0
+        externalMirrorTitle = nil
+        externalMirrorArtist = nil
     }
 
     func syncCurrentTrack(_ updated: TrackRecord) {

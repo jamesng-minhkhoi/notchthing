@@ -79,21 +79,29 @@ struct NotchAdChip: View {
 
 struct NotchDropOverlay: View {
     let folders: [FolderRecord]
+    var musicEnabled: Bool = true
+    var hasDropTarget: Bool = true
     let onDropProviders: ([NSItemProvider], String) -> Bool
 
     var body: some View {
         VStack(spacing: MagnetiteSpace.s2) {
-            Image(systemName: "arrow.down.circle.fill")
+            Image(systemName: hasDropTarget ? "arrow.down.circle.fill" : "slash.circle")
                 .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(MagnetiteColor.textPrimary)
-            Text("Drop to Stash")
+                .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
+            Text(overlayTitle)
                 .font(MagnetiteFont.rowTitle)
-                .foregroundStyle(MagnetiteColor.textPrimary)
-            HStack(spacing: MagnetiteSpace.s2) {
-                dropPill(LibraryStore.defaultFolder, isPrimary: true)
-                ForEach(folders.prefix(3)) { folder in
-                    dropPill(folder.name, isPrimary: false)
+                .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
+            if musicEnabled {
+                HStack(spacing: MagnetiteSpace.s2) {
+                    dropPill(LibraryStore.defaultFolder, isPrimary: true)
+                    ForEach(folders.prefix(3)) { folder in
+                        dropPill(folder.name, isPrimary: false)
+                    }
                 }
+            } else if !hasDropTarget {
+                Text("Enable Music Stash or Pocket in Settings")
+                    .font(MagnetiteFont.caption)
+                    .foregroundStyle(MagnetiteColor.textMuted)
             }
         }
         .padding(.vertical, 12)
@@ -107,6 +115,11 @@ struct NotchDropOverlay: View {
                         .strokeBorder(Color.white.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                 )
         )
+    }
+
+    private var overlayTitle: String {
+        if musicEnabled { return "Drop to Stash" }
+        return hasDropTarget ? "Drop into Notch" : "No drop plugins enabled"
     }
 
     private func dropPill(_ name: String, isPrimary: Bool) -> some View {

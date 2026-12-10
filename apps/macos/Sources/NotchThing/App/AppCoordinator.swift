@@ -13,15 +13,17 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     let notchController: NotchPanelController
     let spotlightController = SpotlightPanelController()
 
-    private var statusItem: NSStatusItem?
-    private var hoverMenuItem: NSMenuItem?
+    var statusItem: NSStatusItem?
+    var libraryMenuItem: NSMenuItem?
+    var pasteMenuItem: NSMenuItem?
+    var hoverMenuItem: NSMenuItem?
     private var settingsWindow: NSWindow?
     let onboardingController = OnboardingWindowController()
-    @ObservationIgnored nonisolated(unsafe) private var localKeyMonitor: Any?
-    @ObservationIgnored nonisolated(unsafe) private var globalKeyMonitor: Any?
-    @ObservationIgnored nonisolated(unsafe) private var externalMirrorTask: Task<Void, Never>?
-    @ObservationIgnored nonisolated(unsafe) private var sleepObservers: [NSObjectProtocol] = []
-    private var isSystemSleeping = false
+    @ObservationIgnored nonisolated(unsafe) var localKeyMonitor: Any?
+    @ObservationIgnored nonisolated(unsafe) var globalKeyMonitor: Any?
+    @ObservationIgnored nonisolated(unsafe) var externalMirrorTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) var sleepObservers: [NSObjectProtocol] = []
+    var isSystemSleeping = false
 
     override init() {
         self.library = LibraryStore(isPro: true)
@@ -29,10 +31,13 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
         super.init()
         self.playback.onDurationLearned = { [weak self] id, seconds in self?.library.updateDuration(for: id, seconds: seconds) }
         self.playback.onTrackEnded = { [weak self] in self?.handleTrackEnded() }
-        self.playback.onRemoteSkip = { [weak self] forward in self?.skip(forward: forward) }
+        self.playback.onRemoteSkip = { [weak self] forward in
+            guard self?.pluginRuntime.musicEnabled == true else { return }
+            self?.skip(forward: forward)
+        }
         self.playback.onPlaybackError = { [weak self] in self?.handlePlaybackErrorAutoAdvance() }
         self.updateManager.isPlaybackActive = { [weak playback] in playback?.isPlaying ?? false }
-        if let first = library.tracks.first { playback.prime(first) }
+        if pluginRuntime.musicEnabled, let first = library.tracks.first { playback.prime(first) }
     }
 
     deinit {
@@ -53,6 +58,20 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             guard let self else { return }
             withAnimation(MagnetiteMotion.expand) { self.windowState.isExpanded = true }
             self.notchController.panel?.makeKeyAndOrderFront(nil)
+        }
+        pluginRuntime.onMusicEnabledChanged = { [weak self] enabled in
+            guard let self else { return }
+            if enabled {
+                if self.playback.currentTrack == nil, let first = self.library.tracks.first {
+                    self.playback.prime(first)
+                }
+            } else {
+                self.playback.clearCurrentTrack()
+                self.playback.setSubView(.player)
+                self.windowState.isInSubView = false
+                self.notchController.dockMiniPlayer()
+                self.spotlightController.close()
+            }
         }
         notchController.onExpand = { [weak self] in _ = self?.pluginRuntime.host.broadcastSystemEvent(name: "hud:open") }
         pluginRuntime.start()
@@ -92,6 +111,10 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func toggleSpotlight() {
+        guard pluginRuntime.musicEnabled else {
+            spotlightController.close()
+            return
+        }
         let view = SpotlightLibraryView(
             library: library,
             playback: playback,
@@ -121,7 +144,18 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
 
     func pasteFromClipboard() {
         guard let str = NSPasteboard.general.string(forType: .string) else {
-            showErrorToast("Clipboard is empty", "Copy a YouTube, Spotify, or SoundCloud link")
+            showErrorToast(
+                "Clipboard is empty",
+                pluginRuntime.musicEnabled ? "Copy a YouTube, Spotify, or SoundCloud link" : "Copy a link or text for an enabled plugin"
+            )
+            return
+        }
+        if !pluginRuntime.musicEnabled {
+            if let pluginName = pluginRuntime.routeClipboardPastePluginName(text: str) {
+                notchController.showToast(title: "Stashed in \(pluginName)", subtitle: "Routed via Smart Drop Router", kind: .success, showPlayAction: false)
+            } else {
+                showErrorToast("Music Stash is disabled", "Enable Music Stash in Settings to stash audio links")
+            }
             return
         }
         switch DropParser.parse(text: str) {
@@ -135,6 +169,20 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
 
     func ingest(urls: [URL], folder: String) async {
         TraceLog.write("Drop", "ingest count=\(urls.count) urls=\(urls.map(\.absoluteString))")
+        if !pluginRuntime.musicEnabled {
+            var result = IngestBatchResult(total: urls.count, folder: folder)
+            for url in urls {
+                if let pluginName = pluginRuntime.routeDropPluginName(url: url) {
+                    result.routedCount += 1
+                    if result.routedPluginName == nil { result.routedPluginName = pluginName }
+                } else {
+                    result.skipped += 1
+                    if result.firstErrorReason == nil { result.firstErrorReason = "Music Stash is disabled" }
+                }
+            }
+            finalizeIngest(result)
+            return
+        }
         if windowState.toastMessage == nil || windowState.toastKind != .resolving {
             let hostHint = urls.count == 1 ? (urls.first?.host ?? urls.first?.lastPathComponent ?? folder) : "\(urls.count) items"
             notchController.showToast(title: "Fetching track info…", subtitle: "\(hostHint) · \(folder)", kind: .resolving, showPlayAction: false)
@@ -311,107 +359,5 @@ extension AppCoordinator {
         if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
-    }
-
-    private func setupMenuBar() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = MenuBarGlyph.image()
-        let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Open Library (⌘K)", action: #selector(menuOpenSpotlight), keyEquivalent: "k"))
-        menu.addItem(NSMenuItem(title: "Paste URL from Clipboard (⌘⇧V)", action: #selector(menuPasteURL), keyEquivalent: "V"))
-        let hoverItem = NSMenuItem(title: "Expand Notch on Hover", action: #selector(menuToggleHover), keyEquivalent: "")
-        hoverItem.state = (UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true) ? .on : .off
-        self.hoverMenuItem = hoverItem
-        menu.addItem(hoverItem)
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(menuCheckForUpdates), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Welcome Guide…", action: #selector(menuOpenOnboarding), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Settings…", action: #selector(menuOpenSettings), keyEquivalent: ","))
-        menu.addItem(NSMenuItem(title: "Quit", action: #selector(menuQuit), keyEquivalent: "q"))
-        menu.items.forEach { $0.target = self }
-        menu.delegate = self
-        item.menu = menu
-        self.statusItem = item
-    }
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        hoverMenuItem?.state = (UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true) ? .on : .off
-    }
-
-    @objc private func menuOpenSpotlight() { toggleSpotlight() }
-    @objc private func menuPasteURL() { pasteFromClipboard() }
-    @objc private func menuToggleHover() {
-        let next = !(UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true)
-        UserDefaults.standard.set(next, forKey: "nmp.hoverToExpand")
-        hoverMenuItem?.state = next ? .on : .off
-    }
-    @objc private func menuCheckForUpdates() { updateManager.checkForUpdates() }
-    @objc private func menuOpenOnboarding() { openOnboarding() }
-    @objc private func menuOpenSettings() { openSettings() }
-    @objc private func menuQuit() { NSApplication.shared.terminate(nil) }
-
-    private func registerHotkeys() {
-        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            let key = event.charactersIgnoringModifiers?.lowercased()
-            if mods == .command, key == "q" { NSApp.terminate(nil); return nil }
-            if mods == .command, key == "," { self?.openSettings(); return nil }
-            if mods == .command, key == "w" { NSApp.keyWindow?.performClose(nil); return nil }
-            if mods == .command, key == "k" { self?.toggleSpotlight(); return nil }
-            if mods == .command, key == "z",
-               NSApp.keyWindow is SpotlightPanel,
-               !(NSApp.keyWindow?.firstResponder is NSTextView) {
-                self?.library.undoLastDelete()
-                return nil
-            }
-            if mods.contains(.option), event.keyCode == 49 { self?.toggleSpotlight(); return nil }
-            if mods == [.command, .shift], key == "v" { self?.pasteFromClipboard(); return nil }
-            if let self, self.windowState.isExpanded,
-               !(NSApp.keyWindow?.firstResponder is NSTextView),
-               let mapped = GlobalShortcutManager.mappedPluginKey(for: event),
-               self.pluginRuntime.host.dispatchKey(pluginId: self.pluginRuntime.activeTabId, key: mapped) {
-                return nil
-            }
-            return event
-        }
-        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            let isOptSpace = event.modifierFlags.contains(.option) && event.keyCode == 49
-            let isCmdShiftK = event.modifierFlags.contains([.command, .shift]) && event.charactersIgnoringModifiers?.lowercased() == "k"
-            if isOptSpace || isCmdShiftK { Task { @MainActor in self?.toggleSpotlight() } }
-        }
-    }
-
-    private func observeSleepAndStartExternalMirror() {
-        let nc = NSWorkspace.shared.notificationCenter
-        sleepObservers.append(nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.isSystemSleeping = true }
-        })
-        sleepObservers.append(nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.isSystemSleeping = false }
-        })
-        externalMirrorTask?.cancel()
-        externalMirrorTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
-                guard !Task.isCancelled, let self else { break }
-                guard !self.isSystemSleeping else { continue }
-                let enabled = UserDefaults.standard.object(forKey: "nmp.mirrorExternal") as? Bool ?? true
-                guard self.playback.status == .stopped || self.playback.status == .mirroringExternal else { continue }
-                let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-                let checkMusic = enabled && running.contains("com.apple.Music")
-                let checkSpotify = enabled && running.contains("com.spotify.client")
-                guard checkMusic || checkSpotify else {
-                    if self.playback.status == .mirroringExternal {
-                        self.playback.updateExternalMirror(title: nil, artist: nil, isExternalPlaying: false)
-                    }
-                    continue
-                }
-                let match = await Task.detached(priority: .utility) {
-                    ExternalMediaBridge.poll(checkMusic: checkMusic, checkSpotify: checkSpotify)
-                }.value
-                guard !Task.isCancelled else { break }
-                self.playback.updateExternalMirror(title: match?.title, artist: match?.artist, isExternalPlaying: match != nil)
-            }
-        }
     }
 }

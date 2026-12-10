@@ -14,6 +14,7 @@ public final class PluginRuntimeCoordinator {
     public var activeTabId: String = overviewTabId
     public var pendingDeepLink: NotchDeepLinkRoute?
     public var onRequestExpandHUD: (() -> Void)?
+    public var onMusicEnabledChanged: ((Bool) -> Void)?
     public var mcpEnabled: Bool {
         didSet {
             UserDefaults.standard.set(mcpEnabled, forKey: "nt.mcpEnabled")
@@ -78,6 +79,7 @@ public final class PluginRuntimeCoordinator {
         BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: pluginsDirectory)
         loadEnabledPlugins()
         reloadDevPlugins()
+        reconcileActiveTab()
         let watcher = PluginDevWatcher(devPluginsURL: devPluginsDirectory) { [weak self] in self?.reloadDevPlugins() }
         watcher.start()
         devWatcher = watcher
@@ -363,11 +365,9 @@ public final class PluginRuntimeCoordinator {
         if id == Self.musicPluginId {
             musicEnabled = enabled
             UserDefaults.standard.set(enabled, forKey: "nt.musicEnabled")
-            if !enabled && activeTabId == Self.musicPluginId {
-                activeTabId = Self.overviewTabId
-            } else if enabled && activeTabId.isEmpty {
-                activeTabId = Self.musicPluginId
-            }
+            reconcileActiveTab()
+            host.bumpRenderRevision()
+            onMusicEnabledChanged?(enabled)
             return
         }
         if enabled {
@@ -385,30 +385,12 @@ public final class PluginRuntimeCoordinator {
             }
         } else {
             host.unloadPlugin(id: id)
-            if activeTabId == id {
-                activeTabId = Self.overviewTabId
-            }
         }
+        reconcileActiveTab()
         persistEnabledPluginIDs()
     }
 
-    /// Routes non-music dropped files to enabled File Shelf / drop plugins.
-    @discardableResult
-    public func routeNonMusicFileDrop(url: URL) -> Bool {
-        routeNonMusicFileDropPluginName(url: url) != nil
-    }
-
-    /// Routes non-music dropped files and returns the matched plugin's display name.
-    public func routeNonMusicFileDropPluginName(url: URL) -> String? {
-        let ext = url.pathExtension.lowercased()
-        let imageExts: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "gif"]
-        let kind: DropType = imageExts.contains(ext) ? .image : .file
-        guard let targetId = host.routeDrop(PluginDropPayload(kind: kind, value: url.path, fileName: url.lastPathComponent)) else {
-            return nil
-        }
-        activeTabId = targetId
-        return host.manifests.first(where: { $0.id == targetId })?.name
-    }
+    static var overviewIdentifier: String { Self.overviewTabId }
 
     private func loadEnabledPlugins() {
         let defaults = UserDefaults.standard.stringArray(forKey: "nt.enabledPlugins")

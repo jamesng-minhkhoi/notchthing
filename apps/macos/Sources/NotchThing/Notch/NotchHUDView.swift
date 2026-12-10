@@ -52,9 +52,13 @@ struct NotchHUDView: View {
         windowState.isExpanded || windowState.toastMessage != nil
     }
 
+    private var effectiveTabId: String {
+        pluginRuntime.effectiveTabId(layoutMode: hudLayoutMode)
+    }
+
     private var isStudioOverview: Bool {
         hudLayoutMode == "studio"
-            && pluginRuntime.activeTabId == NotchPluginTabBar.overviewTabId
+            && effectiveTabId == NotchPluginTabBar.overviewTabId
             && windowState.toastMessage == nil
             && playback.activeSubView == .player
     }
@@ -89,10 +93,18 @@ struct NotchHUDView: View {
             }
         }
         .onChange(of: playback.activeSubView) { _, subView in
-            windowState.isInSubView = (subView != .player && pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId)
+            let isMusic = pluginRuntime.musicEnabled && effectiveTabId == PluginRuntimeCoordinator.musicPluginId
+            windowState.isInSubView = (subView != .player && isMusic)
         }
-        .onChange(of: pluginRuntime.activeTabId) { _, tabId in
-            windowState.isInSubView = (playback.activeSubView != .player && tabId == PluginRuntimeCoordinator.musicPluginId)
+        .onChange(of: pluginRuntime.activeTabId) { _, _ in
+            let isMusic = pluginRuntime.musicEnabled && effectiveTabId == PluginRuntimeCoordinator.musicPluginId
+            windowState.isInSubView = (playback.activeSubView != .player && isMusic)
+        }
+        .onChange(of: pluginRuntime.musicEnabled) { _, enabled in
+            if !enabled {
+                if playback.activeSubView != .player { playback.setSubView(.player) }
+                windowState.isInSubView = false
+            }
         }
         .onChange(of: windowState.toastID) { _, _ in
             guard windowState.toastKind == .error, !MagnetiteMotion.reduceMotion else { return }
@@ -124,7 +136,7 @@ struct NotchHUDView: View {
             useNotchStyle: useNotchStyle,
             hasHardwareNotch: windowState.hasHardwareNotch,
             hardwareNotchHeight: windowState.hardwareNotchHeight,
-            isAdPlaying: playback.isAdPlaying,
+            isAdPlaying: pluginRuntime.musicEnabled && playback.isAdPlaying,
             collapsedWidth: collapsedWidth,
             collapsedHeight: collapsedHeight,
             expandedWidth: expandedWidth,
@@ -208,6 +220,7 @@ struct NotchHUDView: View {
         .animation(MagnetiteMotion.sequoiaSilk, value: overview)
         .animation(MagnetiteMotion.sequoiaSilk, value: pillTopOffset)
         .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.activeTabId)
+        .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.musicEnabled)
         .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.host.renderRevision)
         .animation(MagnetiteMotion.sequoiaSilk, value: playback.activeSubView)
         .animation(MagnetiteMotion.morph, value: cornerRadius)
@@ -242,7 +255,7 @@ struct NotchHUDView: View {
                     .transition(subviewTransition)
                 } else {
                     VStack(spacing: MagnetiteSpace.s2) {
-                        if pluginRuntime.activeTabId == PluginRuntimeCoordinator.musicPluginId {
+                        if pluginRuntime.musicEnabled && effectiveTabId == PluginRuntimeCoordinator.musicPluginId {
                             NotchMicroBar(playback: playback, windowState: windowState, onCollapse: onCollapse)
                         }
                         dedicatedSubViewStage
@@ -254,7 +267,11 @@ struct NotchHUDView: View {
             .opacity(windowState.isDraggingOver ? 0.25 : 1.0)
             .overlay {
                 if windowState.isDraggingOver {
-                    NotchDropOverlay(folders: library.folders) { providers, folder in handleDrop(providers: providers, folder: folder) }
+                    NotchDropOverlay(
+                        folders: library.folders,
+                        musicEnabled: pluginRuntime.musicEnabled,
+                        hasDropTarget: pluginRuntime.hasDropTarget
+                    ) { providers, folder in handleDrop(providers: providers, folder: folder) }
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
@@ -280,6 +297,12 @@ struct NotchHUDView: View {
             onDetachMiniPlayer: onDetachMiniPlayer,
             onOpenSpotlight: onOpenSpotlight
         )
+    }
+
+    func resolvedTitle(fallback: String) -> String {
+        guard pluginRuntime.musicEnabled else { return fallback }
+        if playback.status == .mirroringExternal, let ext = playback.externalMirrorTitle, !ext.isEmpty { return ext }
+        return liveTrack?.title ?? playback.externalMirrorTitle ?? fallback
     }
 }
 
@@ -318,47 +341,19 @@ private extension NotchHUDView {
     }
 
     func collapsedContent(isPill: Bool) -> some View {
-        let _ = pluginRuntime.host.renderRevision
-        let pluginSlot = pluginRuntime.host.resolveCollapsedSlots()
-        let ear: CGFloat = isPill ? 0 : 7
-        return HStack(spacing: isPill ? 8 : 10) {
-            if let leftNode = pluginSlot?.left, !playback.isPlaying {
-                NotchNodeRenderer(node: leftNode) { _, _ in }
-            } else if isPill || playback.isPlaying || (pluginRuntime.musicEnabled && liveTrack != nil) {
-                NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
-                    .matchedGeometryEffect(id: "art", in: morphNS)
-            } else {
-                Circle().fill(MagnetiteColor.equalizerGreen).frame(width: 6, height: 6)
-            }
-
-            if !isPill && windowState.hasHardwareNotch {
-                Spacer().frame(width: 166)
-            } else {
-                if playback.isAdPlaying { NotchAdChip() }
-                Text(resolvedTitle(fallback: "NotchThing"))
-                    .font(MagnetiteFont.rowSub)
-                    .foregroundStyle(MagnetiteColor.textPrimary)
-                    .lineLimit(1)
-                    .frame(maxWidth: isPill ? nil : max(80, collapsedWidth - 82))
-            }
-
-            if let rightNode = pluginSlot?.right, !playback.isPlaying {
-                NotchNodeRenderer(node: rightNode) { _, _ in }
-            } else if (playback.isPlaying || pluginRuntime.musicEnabled) && eqStyle != "off" {
-                FourBarEqualizer(
-                    isPlaying: playback.isPlaying,
-                    isDimmed: !isPill && playback.status == .mirroringExternal,
-                    tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint
-                )
-                .matchedGeometryEffect(id: "eq", in: morphNS)
-            } else if !isPill {
-                Text("Ready").font(.system(size: 10, weight: .medium)).foregroundStyle(MagnetiteColor.textMuted)
-            }
-        }
-        .padding(.horizontal, MagnetiteSpace.s3 + ear)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture { withAnimation(MagnetiteMotion.expand) { windowState.isExpanded = true } }
+        NotchCollapsedView(
+            windowState: windowState,
+            playback: playback,
+            pluginRuntime: pluginRuntime,
+            liveTrack: liveTrack,
+            isPill: isPill,
+            collapsedWidth: collapsedWidth,
+            eqStyle: eqStyle,
+            equalizerTint: equalizerTint,
+            resolvedTitle: resolvedTitle(fallback: "NotchThing"),
+            morphNS: morphNS,
+            onExpand: { withAnimation(MagnetiteMotion.expand) { windowState.isExpanded = true } }
+        )
     }
 
     private var eqStyle: String {
@@ -370,7 +365,7 @@ private extension NotchHUDView {
     }
 
     private var collapsedIdleOpacity: Double {
-        guard !playback.isPlaying, !windowState.isDraggingOver else { return 1.0 }
+        guard !(pluginRuntime.musicEnabled && playback.isPlaying), !windowState.isDraggingOver else { return 1.0 }
         return idleMode == "dim" ? 0.55 : (idleMode == "hide" ? 0.02 : 1.0)
     }
 
@@ -380,12 +375,9 @@ private extension NotchHUDView {
 
     private var collapsedRimColor: Color {
         if windowState.isDraggingOver { return Color.white.opacity(0.65) }
-        return playback.isAdPlaying ? MagnetiteColor.warning.opacity(0.55) : NotchSettingsDefaults.rimColor(for: rimStyle)
-    }
-
-    func resolvedTitle(fallback: String) -> String {
-        if playback.status == .mirroringExternal, let ext = playback.externalMirrorTitle, !ext.isEmpty { return ext }
-        return liveTrack?.title ?? playback.externalMirrorTitle ?? fallback
+        return (pluginRuntime.musicEnabled && playback.isAdPlaying)
+            ? MagnetiteColor.warning.opacity(0.55)
+            : NotchSettingsDefaults.rimColor(for: rimStyle)
     }
 
     @ViewBuilder
@@ -401,8 +393,8 @@ private extension NotchHUDView {
                     onPlay: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; playback.play(track) },
                     onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }
                 ).transition(subviewTransition)
-            } else if pluginRuntime.activeTabId != PluginRuntimeCoordinator.musicPluginId {
-                NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: pluginRuntime.activeTabId)
+            } else if !pluginRuntime.musicEnabled || effectiveTabId != PluginRuntimeCoordinator.musicPluginId {
+                NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: effectiveTabId)
                     .transition(subviewTransition)
             } else if playback.activeSubView == .lyrics {
                 NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) {
