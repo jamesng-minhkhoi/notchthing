@@ -310,7 +310,7 @@ private struct StudioOLEDCard<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.white.opacity(isHovered ? 0.22 : 0.09), lineWidth: 0.5)
+                    .strokeBorder(Color.white.opacity(0.09), lineWidth: 0.5)
             )
             .offset(y: (isHovered && !MagnetiteMotion.reduceMotion) ? -2 : 0)
             .scaleEffect(appeared ? (isHovered && !MagnetiteMotion.reduceMotion ? 1.01 : 1.0) : 0.96)
