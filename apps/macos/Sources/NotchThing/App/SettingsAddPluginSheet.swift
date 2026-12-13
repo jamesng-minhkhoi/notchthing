@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 struct SettingsAddPluginSheet: View {
     let pluginRuntime: PluginRuntimeCoordinator
     let initialInput: String?
-    var expectedSHA256: String? = nil
+    var expectedSHA256: String?
     let onStaged: (StagedPluginInstall) -> Void
     let onSubscribed: (String) -> Void
     let onCancel: () -> Void
@@ -16,6 +16,11 @@ struct SettingsAddPluginSheet: View {
 
     private var detectedKind: PluginSourceInputKind? {
         PluginSourceInputKind.classify(sourceInput)
+    }
+
+    private var defaultRegistryURLString: String {
+        BuiltInPluginCatalog.registryURL?.absoluteString
+            ?? "https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing-registry/main/registry.json"
     }
 
     var body: some View {
@@ -39,6 +44,8 @@ struct SettingsAddPluginSheet: View {
         .onAppear {
             if let initialInput, !initialInput.isEmpty, sourceInput.isEmpty {
                 sourceInput = initialInput
+            } else if sourceInput.isEmpty {
+                sourceInput = defaultRegistryURLString
             }
         }
     }
@@ -103,7 +110,7 @@ struct SettingsAddPluginSheet: View {
                 errorMessage = nil
             }
             sourceTile(title: "Registry", symbol: "tray.full", active: isRegistrySelected) {
-                sourceInput = "https://example.com/registry.json"
+                sourceInput = defaultRegistryURLString
                 errorMessage = nil
             }
         }
@@ -217,6 +224,23 @@ private extension SettingsAddPluginSheet {
                     let count = try await pluginRuntime.subscribeRegistryFeed(feedURL)
                     let label = feedURL.host ?? "registry"
                     onSubscribed("Added \(count) plugin\(count == 1 ? "" : "s") from \(label)")
+                } else if case .githubRepo(let owner, let repo) = kind {
+                    do {
+                        let trimmed = sourceInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let matchedSHA = trimmed == initialInput?.trimmingCharacters(in: .whitespacesAndNewlines) ? expectedSHA256 : nil
+                        let staged = try await CommunityPluginImportService.prepareDirectInstall(
+                            input: sourceInput,
+                            expectedSHA256: matchedSHA
+                        )
+                        onStaged(staged)
+                    } catch {
+                        if let rawFeed = URL(string: "https://raw.githubusercontent.com/\(owner)/\(repo)/main/registry.json"),
+                           let count = try? await pluginRuntime.subscribeRegistryFeed(rawFeed) {
+                            onSubscribed("Added \(count) plugin\(count == 1 ? "" : "s") from \(owner)/\(repo)")
+                        } else {
+                            throw error
+                        }
+                    }
                 } else {
                     let trimmed = sourceInput.trimmingCharacters(in: .whitespacesAndNewlines)
                     let matchedSHA = trimmed == initialInput?.trimmingCharacters(in: .whitespacesAndNewlines) ? expectedSHA256 : nil

@@ -11,18 +11,15 @@ public enum PluginSourceInputKind: Equatable, Sendable {
         guard !trimmed.isEmpty else { return nil }
 
         if let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(), scheme == "https" {
+            if url.host?.lowercased() == "github.com" {
+                return classifyGitHubURL(url)
+            }
             let lowerPath = url.path.lowercased()
             if lowerPath.hasSuffix("registry.json") {
                 return .registryFeed(url)
             }
             if lowerPath.hasSuffix(".zip") {
                 return .zipBundle(url)
-            }
-            if url.host?.lowercased() == "github.com" {
-                let parts = url.path.split(separator: "/").map(String.init)
-                if parts.count >= 2 {
-                    return .githubRepo(owner: parts[0], repo: parts[1].replacingOccurrences(of: ".git", with: ""))
-                }
             }
             return nil
         }
@@ -34,9 +31,30 @@ public enum PluginSourceInputKind: Equatable, Sendable {
            !parts[1].isEmpty,
            !parts[0].contains("."),
            !trimmed.contains("://") {
+            if parts[1].lowercased().contains("registry"),
+               let raw = URL(string: "https://raw.githubusercontent.com/\(parts[0])/\(parts[1])/main/registry.json") {
+                return .registryFeed(raw)
+            }
             return .githubRepo(owner: parts[0], repo: parts[1])
         }
         return nil
+    }
+
+    private static func classifyGitHubURL(_ url: URL) -> PluginSourceInputKind? {
+        let parts = url.path.split(separator: "/").map(String.init)
+        if parts.count >= 4, parts[2] == "blob", parts.last?.lowercased() == "registry.json" {
+            let tail = parts.dropFirst(4).joined(separator: "/")
+            if let raw = URL(string: "https://raw.githubusercontent.com/\(parts[0])/\(parts[1])/\(parts[3])/\(tail)") {
+                return .registryFeed(raw)
+            }
+        }
+        guard parts.count >= 2 else { return nil }
+        let repoName = parts[1].replacingOccurrences(of: ".git", with: "")
+        if repoName.lowercased().contains("registry"),
+           let raw = URL(string: "https://raw.githubusercontent.com/\(parts[0])/\(repoName)/main/registry.json") {
+            return .registryFeed(raw)
+        }
+        return .githubRepo(owner: parts[0], repo: repoName)
     }
 }
 

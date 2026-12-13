@@ -97,4 +97,16 @@ struct CommunityInstallTests {
         #expect(localEntries.first?.id == "dev.acme.sample")
         #expect(localEntries.first?.originLabel == "acme-dev/sample-notch")
     }
+
+    @Test("Classifies GitHub registry repo URLs and blob registry.json links as registry feeds")
+    func classifiesGitHubRegistryURLs() throws {
+        let expected1 = try #require(
+            URL(string: "https://raw.githubusercontent.com/jamesng-minhkhoi/notchthing-registry/main/registry.json")
+        )
+        let expected2 = try #require(
+            URL(string: "https://raw.githubusercontent.com/acme/plugins/main/registry.json")
+        )
+        #expect(PluginSourceInputKind.classify("https://github.com/jamesng-minhkhoi/notchthing-registry") == .registryFeed(expected1))
+        #expect(PluginSourceInputKind.classify("https://github.com/acme/plugins/blob/main/registry.json") == .registryFeed(expected2))
+    }
 }
