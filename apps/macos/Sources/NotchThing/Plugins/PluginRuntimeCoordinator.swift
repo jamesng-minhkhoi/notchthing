@@ -33,25 +33,30 @@ public final class PluginRuntimeCoordinator {
     @ObservationIgnored nonisolated(unsafe) private var processMonitorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var usageMonitorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var clipboardMonitorTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) var telemetryMonitorTask: Task<Void, Never>?
     private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
     private var lastUsageSignature: String = ""
     private var registryGeneration: Int = 0
     private var isRefreshingUsage: Bool = false
     private let processProvider: any ProcessSnapshotProvider
     private let usageProvider: any AccountUsageProvider
+    let telemetryProvider: any TelemetrySnapshotProvider
     @ObservationIgnored nonisolated(unsafe) private var tickTimer: Timer?
     private var tickCount: Int = 0
     @ObservationIgnored nonisolated(unsafe) private var sleepWakeObservers: [NSObjectProtocol] = []
 
     public init(
         processProvider: any ProcessSnapshotProvider = SystemProcessSnapshotProvider(),
-        usageProvider: any AccountUsageProvider = LocalCLIUsageScanner()
+        usageProvider: any AccountUsageProvider = LocalCLIUsageScanner(),
+        telemetryProvider: any TelemetrySnapshotProvider = MacSystemTelemetryProvider(),
+        appSupportRootURL: URL? = nil
     ) {
         self.processProvider = processProvider
         self.usageProvider = usageProvider
+        self.telemetryProvider = telemetryProvider
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        let root = appSupport.appendingPathComponent("NotchThing")
+        let root = appSupportRootURL ?? appSupport.appendingPathComponent("NotchThing")
         self.pluginsDirectory = root.appendingPathComponent("Plugins")
         self.devPluginsDirectory = root.appendingPathComponent("DevPlugins")
 
@@ -105,6 +110,7 @@ public final class PluginRuntimeCoordinator {
         startProcessMonitorLoop()
         startUsageMonitorLoop()
         startClipboardMonitorLoop()
+        startTelemetryMonitorLoop()
     }
 
     private func pauseBackgroundLoops() {
@@ -116,6 +122,8 @@ public final class PluginRuntimeCoordinator {
         usageMonitorTask = nil
         clipboardMonitorTask?.cancel()
         clipboardMonitorTask = nil
+        telemetryMonitorTask?.cancel()
+        telemetryMonitorTask = nil
     }
 
     private func observeSystemSleepWake() {
@@ -142,6 +150,7 @@ public final class PluginRuntimeCoordinator {
         processMonitorTask?.cancel()
         usageMonitorTask?.cancel()
         clipboardMonitorTask?.cancel()
+        telemetryMonitorTask?.cancel()
         devWatcher?.stop()
         shortcutManager?.stop()
         let server = mcpServer
@@ -166,7 +175,7 @@ public final class PluginRuntimeCoordinator {
         }
     }
 
-    private func hasAllowedPlugin(_ permission: PluginPermission) -> Bool {
+    func hasAllowedPlugin(_ permission: PluginPermission) -> Bool {
         host.manifests.contains { host.permissionStore.isAllowed(pluginId: $0.id, permission: permission) }
     }
 
@@ -265,6 +274,9 @@ public final class PluginRuntimeCoordinator {
             if FileManager.default.fileExists(atPath: manifestURL.path) {
                 _ = try? host.loadPlugin(from: dir, autoApprovePermissions: true)
             }
+        }
+        if hasAllowedPlugin(.telemetry) {
+            Task { await self.refreshTelemetryNow() }
         }
     }
 
@@ -380,6 +392,9 @@ public final class PluginRuntimeCoordinator {
                 _ = try host.loadPlugin(from: dir, autoApprovePermissions: shouldAutoApprove)
                 installError = nil
                 if activeTabId.isEmpty { activeTabId = id }
+                if host.permissionStore.isAllowed(pluginId: id, permission: .telemetry) {
+                    Task { await self.refreshTelemetryNow() }
+                }
             } catch {
                 installError = error.localizedDescription
             }

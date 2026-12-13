@@ -6,7 +6,8 @@ export type PluginPermission =
   | "calendar"
   | "notes"
   | "mcp"
-  | "processes";
+  | "processes"
+  | "telemetry";
 
 export type DropType =
   | "drop:url"
@@ -64,6 +65,63 @@ export interface RunningProcessInfo {
   command: string;
   cwd?: string;
   cpu: number;
+}
+
+export interface SystemTelemetrySnapshot {
+  cpu: {
+    totalPercent: number;
+    userPercent: number;
+    systemPercent: number;
+    gpuPercent?: number | null;
+    cores: number;
+  };
+  memory: {
+    usedGB: number;
+    totalGB: number;
+    percent: number;
+    swapGB: number;
+    pressure: "Normal" | "Elevated" | "High" | string;
+  };
+  network: {
+    iface: string;
+    ip?: string | null;
+    rxBytesPerSec: number;
+    txBytesPerSec: number;
+    sessionRxBytes: number;
+    sessionTxBytes: number;
+  };
+  disk: {
+    freeGB: number;
+    totalGB: number;
+    usedPercent: number;
+    readBytesPerSec: number;
+    writeBytesPerSec: number;
+  };
+  power: {
+    batteryPercent?: number | null;
+    isCharging: boolean;
+    watts?: number | null;
+    cycleCount?: number | null;
+    healthPercent?: number | null;
+  };
+  thermal: {
+    state: string;
+    tempC?: number | null;
+  };
+  fans: Array<{
+    index: number;
+    name: string;
+    rpm: number;
+    minRPM: number;
+    maxRPM: number;
+    mode: string;
+  }>;
+  topProcesses: Array<{
+    pid: number;
+    name: string;
+    cpu: number;
+    memoryMB: number;
+  }>;
 }
 
 export interface LocalAccountUsageInfo {

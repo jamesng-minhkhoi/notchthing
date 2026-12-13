@@ -255,6 +255,7 @@ export const PERMISSION_MATRIX = [
   { permission: "clipboard", apis: "ctx.clipboard.*, event 'clipboard:change'", scope: "pasteToActiveApp() also requires macOS Accessibility trust" },
   { permission: "notes", apis: "ctx.notes.list / create / open / delete", scope: "Two-way Notes.app Apple Events sync (triggers macOS Automation prompt)" },
   { permission: "processes", apis: "events 'processes' & 'usage'", scope: "Requires manifest.processMatch[] or watchedProcesses preference" },
+  { permission: "telemetry", apis: "event 'telemetry' (2s live snapshot)", scope: "CPU, GPU, RAM, network, disk, battery/watts, thermal & read-only fan RPM" },
   { permission: "mcp", apis: "manifest.mcpTools[], onMCP(tool, args, ctx)", scope: "Exposes tools on loopback 127.0.0.1:41920/mcp (token in Settings → Advanced)" },
   { permission: "notifications", apis: "ctx.notify(title, body)", scope: "Renders in-HUD toast banners (note: 'calendar' is reserved/unimplemented)" },
 ] as const;

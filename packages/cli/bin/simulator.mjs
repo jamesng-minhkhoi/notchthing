@@ -155,6 +155,7 @@ const SIMULATOR_HTML = `<!DOCTYPE html>
     <button onclick="send('/tick')">Tick (1s)</button>
     <button onclick="send('/event',{name:'processes',payload:[{pid:101,name:'claude',command:'claude',cwd:'~/app',cpu:14},{pid:102,name:'codex',command:'codex',cwd:'~/sdk',cpu:0}]})">Mock Processes</button>
     <button onclick="send('/event',{name:'usage',payload:[{id:'claude',agent:'Claude Code',brand:'claude',email:'dev@acme.dev',plan:'Max',percentUsed:64,detail:'1.2M tok'}]})">Mock Usage</button>
+    <button onclick="send('/event',{name:'telemetry',payload:{cpu:{totalPercent:28,userPercent:20,systemPercent:8,gpuPercent:14,cores:10},memory:{usedGB:16.2,totalGB:32,percent:51,swapGB:0,pressure:'Normal'},network:{iface:'en0',ip:'192.168.1.42',rxBytesPerSec:2400000,txBytesPerSec:400000,sessionRxBytes:4200000000,sessionTxBytes:680000000},disk:{freeGB:200,totalGB:512,usedPercent:61,readBytesPerSec:18000000,writeBytesPerSec:6000000},power:{batteryPercent:88,isCharging:false,watts:11.8,cycleCount:114,healthPercent:96},thermal:{state:'Nominal',tempC:52},fans:[{index:0,name:'Left Fan',rpm:1840,minRPM:1200,maxRPM:5800,mode:'auto'},{index:1,name:'Right Fan',rpm:1810,minRPM:1200,maxRPM:5800,mode:'auto'}],topProcesses:[{pid:4120,name:'Xcode',cpu:42,memoryMB:3890}]}})">Mock Telemetry</button>
     <button onclick="send('/event',{name:'system:sleep',payload:{}})">Mock Sleep</button>
     <button onclick="refresh()">↻ Reload</button>
   </div>

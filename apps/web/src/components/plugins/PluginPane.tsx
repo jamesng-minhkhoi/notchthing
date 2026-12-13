@@ -7,6 +7,7 @@ const permissionCopy: Record<string, string> = {
   notifications: "Show banners inside the notch",
   mcp: "Give your agents tools on 127.0.0.1",
   processes: "See when claude, codex or cursor run",
+  telemetry: "Read CPU, RAM, network, disk, power & fan telemetry",
   clipboard: "Read what you copy, when you ask",
   notes: "Read and add Apple Notes",
 };

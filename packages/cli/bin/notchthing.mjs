@@ -18,6 +18,7 @@ const VALID_PERMISSIONS = new Set([
   "notes",
   "mcp",
   "processes",
+  "telemetry",
 ]);
 
 function usage() {

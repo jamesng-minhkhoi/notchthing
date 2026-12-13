@@ -9,6 +9,7 @@ public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable 
     case notes
     case mcp
     case processes
+    case telemetry
 
     public var displayTitle: String {
         switch self {
@@ -20,6 +21,7 @@ public enum PluginPermission: String, Codable, CaseIterable, Hashable, Sendable 
         case .notes: return "Apple Notes"
         case .mcp: return "Local MCP Bridge"
         case .processes: return "Running Processes"
+        case .telemetry: return "System Telemetry"
         }
     }
 }
