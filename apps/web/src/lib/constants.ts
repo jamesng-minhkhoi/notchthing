@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.4.10";
+export const LATEST_VERSION = "2.5.0";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.5.0",
+    date: "December 2026",
+    title: "System Telemetry Capability & Registry UX",
+    highlights: [
+      "Added generic `telemetry` host capability streaming CPU, GPU, memory, network, disk, battery, thermal, and read-only SMC fan readings to authorized plugins.",
+      "Add Plugin now defaults to the official NotchThing Registry and resolves GitHub registry URLs directly.",
+      "Disabled plugins are cleanly hidden and deactivated across all HUD surfaces, with Overview card hover outline polish.",
+    ],
+  },
   {
     version: "v2.4.10",
     date: "December 2026",
