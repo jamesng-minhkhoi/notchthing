@@ -346,8 +346,10 @@ extension AppCoordinator {
         }
     }
 
-    func openSettings() {
+    /// Opens Settings; `category` (e.g. from the menu bar header) picks the pane, new window or not.
+    func openSettings(category: SettingsCategory? = nil) {
         spotlightController.close()
+        SettingsAndLicenseView.requestedCategory = category
         if settingsWindow == nil {
             let win = SettingsAndLicenseView.makeWindow(
                 SettingsAndLicenseView(licenseManager: licenseManager, pluginRuntime: pluginRuntime, updateManager: updateManager)
@@ -359,5 +361,6 @@ extension AppCoordinator {
         if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        if category != nil { NotificationCenter.default.post(name: SettingsAndLicenseView.selectCategoryNote, object: nil) }
     }
 }

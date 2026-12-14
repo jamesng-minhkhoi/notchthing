@@ -6,12 +6,16 @@ extension AppCoordinator {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = MenuBarGlyph.image()
         let menu = NSMenu()
-        let libraryItem = NSMenuItem(title: "Open Library (⌘K)", action: #selector(menuOpenSpotlight), keyEquivalent: "k")
+        let header = NSMenuItem(title: "NotchThing", action: #selector(menuOpenUpdates), keyEquivalent: "")
+        header.view = MenuBarHeaderView(updateManager: updateManager) { [weak self] in self?.openSettings(category: .updates) }
+        menu.addItem(header)
+        menu.addItem(.separator())
+        let libraryItem = NSMenuItem(title: "Open Library", action: #selector(menuOpenSpotlight), keyEquivalent: "k")
         libraryItem.isHidden = !pluginRuntime.musicEnabled
         self.libraryMenuItem = libraryItem
         menu.addItem(libraryItem)
         let pasteItem = NSMenuItem(
-            title: pluginRuntime.musicEnabled ? "Paste URL from Clipboard (⌘⇧V)" : "Paste into Notch (⌘⇧V)",
+            title: pluginRuntime.musicEnabled ? "Paste URL from Clipboard" : "Paste into Notch",
             action: #selector(menuPasteURL),
             keyEquivalent: "V"
         )
@@ -26,7 +30,8 @@ extension AppCoordinator {
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(menuCheckForUpdates), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Welcome Guide…", action: #selector(menuOpenOnboarding), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Settings…", action: #selector(menuOpenSettings), keyEquivalent: ","))
-        menu.addItem(NSMenuItem(title: "Quit", action: #selector(menuQuit), keyEquivalent: "q"))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit NotchThing", action: #selector(menuQuit), keyEquivalent: "q"))
         menu.items.forEach { $0.target = self }
         menu.delegate = self
         item.menu = menu
@@ -36,7 +41,7 @@ extension AppCoordinator {
     func menuNeedsUpdate(_ menu: NSMenu) {
         libraryMenuItem?.isHidden = !pluginRuntime.musicEnabled
         pasteMenuItem?.isHidden = !pluginRuntime.hasDropTarget
-        pasteMenuItem?.title = pluginRuntime.musicEnabled ? "Paste URL from Clipboard (⌘⇧V)" : "Paste into Notch (⌘⇧V)"
+        pasteMenuItem?.title = pluginRuntime.musicEnabled ? "Paste URL from Clipboard" : "Paste into Notch"
         hoverMenuItem?.state = (UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true) ? .on : .off
     }
 
@@ -50,6 +55,7 @@ extension AppCoordinator {
     @objc private func menuCheckForUpdates() { updateManager.checkForUpdates() }
     @objc private func menuOpenOnboarding() { openOnboarding() }
     @objc private func menuOpenSettings() { openSettings() }
+    @objc private func menuOpenUpdates() { openSettings(category: .updates) }
     @objc private func menuQuit() { NSApplication.shared.terminate(nil) }
 
     func registerHotkeys() {

@@ -55,6 +55,9 @@ struct SettingsAndLicenseView: View {
     let updateManager: UpdateManager
 
     @State var selectedCategory: SettingsCategory = .appearance
+    /// Pane asked for by another surface; read on appear (new window) or on `selectCategoryNote`.
+    static var requestedCategory: SettingsCategory?
+    static let selectCategoryNote = Notification.Name("nt.selectSettingsCategory")
     @State private var searchText = ""
     @State private var pinDrag = PinDragState()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -102,6 +105,7 @@ struct SettingsAndLicenseView: View {
             launchAtLogin = SMAppService.mainApp.status == .enabled
             axTrusted = GlobalShortcutManager.isAccessibilityTrusted
             if pluginRuntime.pendingDeepLink != nil { selectedCategory = .plugins }
+            if let requested = Self.requestedCategory { selectedCategory = requested; Self.requestedCategory = nil }
         }
         .onChange(of: pluginRuntime.pendingDeepLink) { _, route in
             if route != nil { select(.plugins) }
@@ -111,6 +115,9 @@ struct SettingsAndLicenseView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nt.selectPluginsTab"))) { _ in
             select(.plugins)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Self.selectCategoryNote)) { _ in
+            if let requested = Self.requestedCategory { select(requested); Self.requestedCategory = nil }
         }
         .onChange(of: searchText) { _, _ in
             if let first = filteredCategories.first, !filteredCategories.contains(selectedCategory) {
