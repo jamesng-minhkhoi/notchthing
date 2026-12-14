@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.5.1";
+export const LATEST_VERSION = "2.5.2";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,15 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.5.2",
+    date: "December 2026",
+    title: "Menu Bar Identity",
+    highlights: [
+      "The menu bar menu now opens with your NotchThing icon, its name and a live update status. Click it to go straight to Updates in Settings.",
+      "Cleaner menu: shortcuts show only in the shortcut column, and Quit NotchThing sits on its own.",
+    ],
+  },
   {
     version: "v2.5.1",
     date: "December 2026",

@@ -6,6 +6,26 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.5.2</title>
+      <sparkle:version>2.5.2</sparkle:version>
+      <sparkle:shortVersionString>2.5.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 02:45:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.5.2 — Menu Bar Identity</h3>
+        <ul>
+          <li>The menu bar menu now opens with your NotchThing icon, its name and a live update status. Click it to go straight to Updates in Settings.</li>
+          <li>Cleaner menu: shortcuts show only in the shortcut column, and Quit NotchThing sits on its own.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.5.2/NotchThing-2.5.2-arm64.zip"
+        sparkle:edSignature="Zj3U+MisJg7CPTNlOp4a/lDIHe7nvAFIcjAHYR6TqM5QhN7gWaaHRCAzIobt7C+PBgTA+f9cACRlghIYuLcpAg=="
+        length="8215170"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.5.1</title>
       <sparkle:version>2.5.1</sparkle:version>
       <sparkle:shortVersionString>2.5.1</sparkle:shortVersionString>
