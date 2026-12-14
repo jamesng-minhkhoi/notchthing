@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.5.0</title>
+      <sparkle:version>2.5.0</sparkle:version>
+      <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 01:00:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.5.0 — System Telemetry Capability &amp; Registry UX</h3>
+        <ul>
+          <li>New <code>telemetry</code> capability: CPU, GPU, memory, network, disk, battery, thermal, fan readings and top processes for plugins you allow (used by System Monitor).</li>
+          <li>Add Plugin now opens on the official NotchThing Registry and accepts GitHub registry links.</li>
+          <li>Disabled plugins are hidden and stopped everywhere in the notch; Overview cards no longer flash an outline on hover.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.5.0/NotchThing-2.5.0-arm64.zip"
+        sparkle:edSignature="SJZ5yCkCMvFK5vkjfu9Ynlm7iKKLR1eu2VFWVbvUJNcqK8YJZps5FCz9tQrLryPmNlrTUXb60ZuEdrZ7M/7cBg=="
+        length="8189202"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.4.10</title>
       <sparkle:version>2.4.10</sparkle:version>
       <sparkle:shortVersionString>2.4.10</sparkle:shortVersionString>
