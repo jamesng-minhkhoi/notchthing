@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Appearance's live preview on the Settings stage: the collapsed notch or pill, or the open
-/// HUD, drawn from the same settings the controls column edits.
+/// Appearance's live preview on the Settings stage, drawn from the same settings the controls
+/// column edits. The collapsed notch itself is the stage's one notch (`SettingsStageNotch`);
+/// this view draws only what replaces it: the floating pill or the open HUD.
 struct SettingsAppearanceStage: View {
     @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
     @AppStorage(NotchSettingsKey.collapsedWidth) private var collapsedWidth = NotchSettingsDefaults.collapsedWidth
@@ -16,7 +17,7 @@ struct SettingsAppearanceStage: View {
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
-    @State private var previewExpanded = false
+    @Binding var previewExpanded: Bool
 
     private var previewIsPill: Bool { notchStyle == "pill" }
 
@@ -24,12 +25,13 @@ struct SettingsAppearanceStage: View {
         ZStack(alignment: .top) {
             ZStack(alignment: .top) {
                 if previewExpanded {
-                    expandedPreviewSample.transition(.settingsStageSwap)
-                } else {
-                    collapsedPreviewSample.transition(.settingsStageSwap)
+                    expandedPreviewSample.transition(MagnetiteMotion.silkContentTransition)
+                } else if previewIsPill {
+                    pillPreviewSample.transition(MagnetiteMotion.silkContentTransition)
                 }
             }
             .animation(MagnetiteMotion.subviewSlide, value: previewExpanded)
+            .animation(MagnetiteMotion.subviewSlide, value: previewIsPill)
 
             VStack(spacing: 10) {
                 Spacer()
@@ -71,48 +73,25 @@ struct SettingsAppearanceStage: View {
     }
 
 
-    private var collapsedPreviewSample: some View {
+    private var pillPreviewSample: some View {
         let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
-        let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: previewIsPill)
-        let radius = previewIsPill ? min(cornerRadius * 1.4, collapsedHeight / 2) : cornerRadius
+        let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: true)
+        let radius = min(cornerRadius * 1.4, collapsedHeight / 2)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
 
-        return HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 60 / 255, green: 122 / 255, blue: 150 / 255), Color(red: 20 / 255, green: 34 / 255, blue: 44 / 255)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 17, height: 17)
-            Text("a little reason to be happy")
-                .font(.system(size: 10.5))
-                .foregroundStyle(SettingsPalette.ink)
-                .lineLimit(1)
-            FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
-        }
-        .padding(.horizontal, previewIsPill ? 10 : 17)
-        .frame(width: previewIsPill ? collapsedWidth : collapsedWidth + 14, height: collapsedHeight)
-        .background(
-            Group {
-                if previewIsPill {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
-                } else {
-                    NotchEarShape(topEarRadius: 7, bottomRadius: radius).fill(fill)
-                }
-            }
-        )
-        .overlay {
-            if previewIsPill {
-                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(rim, lineWidth: rimStyle == "none" ? 0 : 1)
-            } else if rimStyle != "none" {
-                NotchEarShape(topEarRadius: 7, bottomRadius: radius, closeTop: false, inset: 0.5).stroke(rim, lineWidth: 1)
-            }
-        }
-        .padding(.top, previewIsPill ? pillTopOffset : 0)
-        .offset(x: previewIsPill ? max(-96, min(96, horizontalOffset * 0.28)) : 0)
-        .opacity(idleMode == "dim" ? 0.62 : (idleMode == "hide" ? 0.25 : 1.0))
-        .animation(MagnetiteMotion.primitive, value: notchStyle)
-        .animation(MagnetiteMotion.primitive, value: collapsedWidth)
-        .animation(MagnetiteMotion.primitive, value: collapsedHeight)
-        .animation(MagnetiteMotion.primitive, value: cornerRadius)
-        .animation(MagnetiteMotion.primitive, value: pillTopOffset)
-        .animation(MagnetiteMotion.primitive, value: horizontalOffset)
+        return SettingsNotchLiveSample()
+            .padding(.horizontal, 10)
+            .frame(width: collapsedWidth, height: collapsedHeight)
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(rim, lineWidth: rimStyle == "none" ? 0 : 1))
+            .padding(.top, pillTopOffset)
+            .offset(x: max(-96, min(96, horizontalOffset * 0.28)))
+            .opacity(idleMode == "dim" ? 0.62 : (idleMode == "hide" ? 0.25 : 1.0))
+            .animation(MagnetiteMotion.primitive, value: collapsedWidth)
+            .animation(MagnetiteMotion.primitive, value: collapsedHeight)
+            .animation(MagnetiteMotion.primitive, value: cornerRadius)
+            .animation(MagnetiteMotion.primitive, value: pillTopOffset)
+            .animation(MagnetiteMotion.primitive, value: horizontalOffset)
     }
 
     private var expandedPreviewSample: some View {
@@ -156,5 +135,21 @@ struct SettingsAppearanceStage: View {
         .animation(MagnetiteMotion.primitive, value: expandedWidth)
         .animation(MagnetiteMotion.primitive, value: auraColorOverride)
         .animation(MagnetiteMotion.primitive, value: hudGlowStyle)
+    }
+}
+
+/// The collapsed live activity drawn inside the notch or pill preview.
+struct SettingsNotchLiveSample: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(LinearGradient(colors: [Color(red: 60 / 255, green: 122 / 255, blue: 150 / 255), Color(red: 20 / 255, green: 34 / 255, blue: 44 / 255)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 17, height: 17)
+            Text("a little reason to be happy")
+                .font(.system(size: 10.5))
+                .foregroundStyle(SettingsPalette.ink)
+                .lineLimit(1)
+            FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
+        }
     }
 }

@@ -1,30 +1,22 @@
 import SwiftUI
 
-extension AnyTransition {
-    /// Stage content swap (Appearance's preview swap): blur 4, scale .96; opacity under Reduce Motion.
-    static var settingsStageSwap: AnyTransition {
-        guard !MagnetiteMotion.reduceMotion else { return .opacity }
-        return .modifier(
-            active: BlurDissolveModifier(opacity: 0, blur: 4, scale: 0.96),
-            identity: BlurDissolveModifier(opacity: 1, blur: 0, scale: 1.0)
-        )
-    }
-}
-
-/// The Settings window's right column. The wallpaper stays put; only what sits on it changes
-/// with the pane. Panes with nothing to preview show what their settings produce.
+/// The Settings window's right column. The wallpaper and the one notch stay put; the notch
+/// morphs its size and only what sits under it dissolves. Panes with nothing to preview show
+/// what their settings produce.
 struct SettingsPaneStage: View {
     let category: SettingsCategory
     let pluginRuntime: PluginRuntimeCoordinator
     let updateManager: UpdateManager
     @Binding var pinDrag: PinDragState
+    @State private var appearanceExpanded = false
 
     var body: some View {
         SettingsStagePanel {
             ZStack(alignment: .top) {
                 content
                     .id(category)
-                    .transition(.settingsStageSwap)
+                    .transition(MagnetiteMotion.silkContentTransition)
+                SettingsStageNotch(category: category, host: pluginRuntime.host, drag: $pinDrag, appearanceExpanded: appearanceExpanded)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -32,7 +24,7 @@ struct SettingsPaneStage: View {
 
     @ViewBuilder private var content: some View {
         switch category {
-        case .appearance: SettingsAppearanceStage()
+        case .appearance: SettingsAppearanceStage(previewExpanded: $appearanceExpanded)
         case .plugins: SettingsPinStage(host: pluginRuntime.host, drag: $pinDrag)
         case .behavior: SettingsBehaviorStage()
         case .display: SettingsDisplayStage()
@@ -57,22 +49,13 @@ struct SettingsStageChip: View {
     }
 }
 
-/// Pure-black collapsed notch at the stage's top edge.
-private struct StageNotch: View {
-    var body: some View {
-        UnevenRoundedRectangle(bottomLeadingRadius: 13, bottomTrailingRadius: 13, style: .continuous)
-            .fill(.black)
-            .frame(width: 220, height: 30)
-    }
-}
-
 private struct StageLayout<Center: View>: View {
     let chip: String
     @ViewBuilder let center: () -> Center
 
     var body: some View {
         VStack(spacing: 0) {
-            StageNotch()
+            Color.clear.frame(height: SettingsStageNotch.wingsSize.height) // under the stage's notch
             Spacer(minLength: 12)
             center()
             Spacer(minLength: 12)

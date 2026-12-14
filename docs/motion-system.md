@@ -27,7 +27,8 @@ Built only from the tokens above; Reduce Motion falls back as they do.
 | Moment | Motion | Source |
 |---|---|---|
 | Setup step 1 <-> 2 | `ZStack` + `.id(step)` + `silkContentTransition` under `withAnimation(subviewSlide)`; `SettingsTextsReveal` lines (logo/counter 0, title 1, sub 2, body 3) | `OnboardingView.swift` |
-| Stage preview swap (Overview <-> collapsed, notch <-> pill) | Appearance preview transition (blur `4`, scale `0.96`) + `subviewSlide` | `OnboardingSetupStage.swift` |
+| Stage preview swap (Overview <-> collapsed, notch <-> pill) | Onboarding preview transition (blur `4`, scale `0.96`) + `subviewSlide` | `OnboardingSetupStage.swift` |
+| Settings pane switch | One stage-owned notch (`SettingsStageNotch`) morphs size under `morph`, top edge pinned at `0`; pane content and notch contents swap with `silkContentTransition` (blur `2`, scale `1`). Never scale stage content: a `0.96` scale about the stage centre dropped the notch `12.7pt` off the top edge | `SettingsPaneStage.swift`, `SettingsStageNotch.swift` |
 | "N on" chip, step counter | `.numericText()` + `snap` | stage chip, coach card |
 | Coach card in | `.opacity` + `.scale(0.96, anchor: .top)` under `sequoiaSnappy`; panel grows `330 -> 560` | `OnboardingCoachCard.swift`, `AppCoordinator+Onboarding.swift` |
 | Coach card out | `easeOut(0.18)` (toast exit), panel shrinks after `200ms` | `endTour` |

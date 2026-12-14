@@ -29,6 +29,8 @@
 
 The Settings window deliberately **reverses the OLED `#000` rule**: it uses warm paper neutrals so it reads as a document, not a HUD. The notch, its preview silhouette inside the Settings stage, and every HUD surface stay pure `#000`. Tokens live in `SettingsPalette` (`App/SettingsPrimitives.swift`).
 
+**Stage grain:** the Settings/onboarding wallpaper carries static monochrome film grain matching the website's scene photos: additive (one `plusLighter` tile, one `plusDarker` tile), `±5.5/255` SD, the same on R, G and B, `1pt` cells, seeded `256pt` tile, never animated (`SettingsGrain`). It sits on the wallpaper only; the notch stays pure `#000`. Never use an overlay blend for it: overlay scales grain by channel brightness and reads as coloured speckle on the blue wallpaper.
+
 | Token | Value | Usage |
 |---|---|---|
 | `settings.paper` | `#10120F` | Window background, sidebar, primary-pill text, ON-switch knob |

@@ -11,7 +11,8 @@ struct SettingsPinStage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            notch
+            // The wings live in the stage's one notch (`SettingsStageNotch`); keep its room.
+            Color.clear.frame(height: SettingsStageNotch.wingsSize.height)
             Spacer(minLength: 12)
             tray
             Spacer(minLength: 12)
@@ -29,90 +30,6 @@ struct SettingsPinStage: View {
     private func setFlag(_ key: WritableKeyPath<PinDragState, Bool>, _ value: Bool) {
         guard drag[keyPath: key] != value else { return }
         withAnimation(MagnetiteMotion.snap) { drag[keyPath: key] = value }
-    }
-
-    // MARK: - Notch & wings
-
-    private var notch: some View {
-        HStack(spacing: 0) {
-            wing(.left)
-            Spacer(minLength: 0)
-            wing(.right)
-        }
-        .frame(width: 320, height: 34)
-        .background(UnevenRoundedRectangle(bottomLeadingRadius: 13, bottomTrailingRadius: 13, style: .continuous).fill(Color.black))
-    }
-
-    private func wing(_ side: PinSide) -> some View {
-        let pinned = SettingsPinning.pinnedId(side, in: host).flatMap { SettingsPinning.manifest(for: $0, in: host) }
-        let targeted = drag.targetedSide == side
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 6,
-            bottomLeadingRadius: side == .left ? 10 : 6,
-            bottomTrailingRadius: side == .right ? 10 : 6,
-            topTrailingRadius: 6,
-            style: .continuous
-        )
-        return ZStack {
-            shape.fill(targeted ? SettingsPalette.accentSoft : Color.clear)
-            shape.strokeBorder(outline(pinned: pinned != nil, targeted: targeted), lineWidth: targeted ? 1.5 : 1)
-            wingContent(side, pinned: pinned, targeted: targeted)
-        }
-        .frame(width: 104, height: 28)
-        .padding(3)
-        .contentShape(Rectangle())
-        .dropDestination(for: String.self) { items, _ in
-            guard let id = items.first else { return false }
-            withAnimation(MagnetiteMotion.expand) { _ = SettingsPinning.pin(id, to: side, in: host) }
-            return SettingsPinning.pinnedId(side, in: host) == id
-        } isTargeted: { setFlag(side == .left ? \.left : \.right, $0) }
-        .animation(MagnetiteMotion.snap, value: targeted)
-        .animation(MagnetiteMotion.snap, value: drag.inFlight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(wingAccessibilityLabel(side, pinned: pinned))
-    }
-
-    private func outline(pinned: Bool, targeted: Bool) -> Color {
-        if targeted || (drag.inFlight && !pinned) { return SettingsPalette.accent }
-        return pinned ? Color.clear : SettingsPalette.ink.opacity(0.14)
-    }
-
-    @ViewBuilder
-    private func wingContent(_ side: PinSide, pinned: PluginManifest?, targeted: Bool) -> some View {
-        Group {
-            if targeted || (drag.inFlight && pinned == nil) {
-                Text("Drop to pin")
-                    .foregroundStyle(SettingsPalette.accent)
-                    .id("drop")
-            } else if let pinned {
-                pinnedLabel(pinned)
-                    .draggable(pinned.id) { chipPreview(pinned) }
-                    .id(pinned.id)
-            } else {
-                Text(side == .left ? "Left · empty" : "Right · empty")
-                    .foregroundStyle(SettingsPalette.wingEmpty)
-                    .id("empty")
-            }
-        }
-        .font(.system(size: 11.5, weight: .semibold))
-        .lineLimit(1)
-        .transition(.settingsTextSwap)
-    }
-
-    private func pinnedLabel(_ manifest: PluginManifest) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: manifest.icon).font(.system(size: 12, weight: .medium))
-            Text(manifest.shortName).font(.system(size: 12, weight: .semibold))
-        }
-        .foregroundStyle(SettingsPalette.ink)
-        .frame(width: 100, height: 26)
-        .contentShape(Rectangle())
-    }
-
-    private func wingAccessibilityLabel(_ side: PinSide, pinned: PluginManifest?) -> String {
-        let name = side == .left ? "Left side of notch" : "Right side of notch"
-        if let pinned { return "\(name), \(pinned.shortName) pinned" }
-        return "\(name), empty"
     }
 
     // MARK: - Tray & chips
@@ -159,11 +76,11 @@ struct SettingsPinStage: View {
 
     private func chip(_ manifest: PluginManifest) -> some View {
         let pinnedSide = SettingsPinning.side(of: manifest.id, in: host)
-        return chipBody(manifest, fill: Color.white.opacity(0.14))
+        return Self.chipBody(manifest, fill: Color.white.opacity(0.14))
             .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.3), lineWidth: 0.5))
             .opacity(pinnedSide != nil ? 0.4 : 1)
             .animation(MagnetiteMotion.expand, value: pinnedSide)
-            .draggable(manifest.id) { chipPreview(manifest) }
+            .draggable(manifest.id) { Self.chipPreview(manifest) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(manifest.shortName), drag to pin")
             .accessibilityValue(pinnedSide.map { "Pinned \($0.rawValue)" } ?? "Not pinned")
@@ -175,7 +92,7 @@ struct SettingsPinStage: View {
         withAnimation(MagnetiteMotion.expand) { _ = SettingsPinning.pin(id, to: side, in: host) }
     }
 
-    private func chipBody(_ manifest: PluginManifest, fill: Color) -> some View {
+    static func chipBody(_ manifest: PluginManifest, fill: Color) -> some View {
         HStack(spacing: 6) {
             Image(systemName: manifest.icon).font(.system(size: 12, weight: .medium))
             Text(manifest.shortName)
@@ -191,12 +108,104 @@ struct SettingsPinStage: View {
     }
 
     /// Lifted chip (`to-do-reorder`): 1.02× scale, accent ring, elevation.
-    private func chipPreview(_ manifest: PluginManifest) -> some View {
+    static func chipPreview(_ manifest: PluginManifest) -> some View {
         chipBody(manifest, fill: SettingsPalette.tile)
             .overlay(Capsule(style: .continuous).strokeBorder(SettingsPalette.accent, lineWidth: 1))
             .scaleEffect(MagnetiteMotion.reduceMotion ? 1 : 1.02)
             .shadow(color: .black.opacity(0.55), radius: 15, y: 8)
             .padding(16)
+    }
+}
+
+/// The two pin targets inside the Plugins notch: dropping a chip on a wing pins it to that side;
+/// a pinned label drags back to the tray to unpin.
+struct SettingsPinWings: View {
+    let host: PluginHostManager
+    @Binding var drag: PinDragState
+
+    var body: some View {
+        HStack(spacing: 0) {
+            wing(.left)
+            Spacer(minLength: 0)
+            wing(.right)
+        }
+    }
+
+    private func wing(_ side: PinSide) -> some View {
+        let pinned = SettingsPinning.pinnedId(side, in: host).flatMap { SettingsPinning.manifest(for: $0, in: host) }
+        let targeted = drag.targetedSide == side
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: 6,
+            bottomLeadingRadius: side == .left ? 10 : 6,
+            bottomTrailingRadius: side == .right ? 10 : 6,
+            topTrailingRadius: 6,
+            style: .continuous
+        )
+        return ZStack {
+            shape.fill(targeted ? SettingsPalette.accentSoft : Color.clear)
+            shape.strokeBorder(outline(pinned: pinned != nil, targeted: targeted), lineWidth: targeted ? 1.5 : 1)
+            wingContent(side, pinned: pinned, targeted: targeted)
+        }
+        .frame(width: 104, height: 28)
+        .padding(3)
+        .contentShape(Rectangle())
+        .dropDestination(for: String.self) { items, _ in
+            guard let id = items.first else { return false }
+            withAnimation(MagnetiteMotion.expand) { _ = SettingsPinning.pin(id, to: side, in: host) }
+            return SettingsPinning.pinnedId(side, in: host) == id
+        } isTargeted: { setFlag(side == .left ? \.left : \.right, $0) }
+        .animation(MagnetiteMotion.snap, value: targeted)
+        .animation(MagnetiteMotion.snap, value: drag.inFlight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(wingAccessibilityLabel(side, pinned: pinned))
+    }
+
+    private func outline(pinned: Bool, targeted: Bool) -> Color {
+        if targeted || (drag.inFlight && !pinned) { return SettingsPalette.accent }
+        return pinned ? Color.clear : SettingsPalette.ink.opacity(0.14)
+    }
+
+    @ViewBuilder
+    private func wingContent(_ side: PinSide, pinned: PluginManifest?, targeted: Bool) -> some View {
+        Group {
+            if targeted || (drag.inFlight && pinned == nil) {
+                Text("Drop to pin")
+                    .foregroundStyle(SettingsPalette.accent)
+                    .id("drop")
+            } else if let pinned {
+                pinnedLabel(pinned)
+                    .draggable(pinned.id) { SettingsPinStage.chipPreview(pinned) }
+                    .id(pinned.id)
+            } else {
+                Text(side == .left ? "Left · empty" : "Right · empty")
+                    .foregroundStyle(SettingsPalette.wingEmpty)
+                    .id("empty")
+            }
+        }
+        .font(.system(size: 11.5, weight: .semibold))
+        .lineLimit(1)
+        .transition(.settingsTextSwap)
+    }
+
+    private func pinnedLabel(_ manifest: PluginManifest) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: manifest.icon).font(.system(size: 12, weight: .medium))
+            Text(manifest.shortName).font(.system(size: 12, weight: .semibold))
+        }
+        .foregroundStyle(SettingsPalette.ink)
+        .frame(width: 100, height: 26)
+        .contentShape(Rectangle())
+    }
+
+    private func wingAccessibilityLabel(_ side: PinSide, pinned: PluginManifest?) -> String {
+        let name = side == .left ? "Left side of notch" : "Right side of notch"
+        if let pinned { return "\(name), \(pinned.shortName) pinned" }
+        return "\(name), empty"
+    }
+
+    private func setFlag(_ key: WritableKeyPath<PinDragState, Bool>, _ value: Bool) {
+        guard drag[keyPath: key] != value else { return }
+        withAnimation(MagnetiteMotion.snap) { drag[keyPath: key] = value }
     }
 }
 

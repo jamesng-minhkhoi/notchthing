@@ -36,6 +36,7 @@ struct SettingsWallpaper: View {
                 blob(Color(red: 75 / 255, green: 47 / 255, blue: 114 / 255), at: CGPoint(x: 0.20, y: 1.10), radii: CGSize(width: 0.40, height: 0.60), stop: 0.70, in: size)
                 blob(Color(red: 123 / 255, green: 63 / 255, blue: 134 / 255), at: CGPoint(x: 0.85, y: 1.10), radii: CGSize(width: 0.50, height: 0.70), stop: 0.65, in: size)
                 blob(Color(red: 95 / 255, green: 131 / 255, blue: 230 / 255), at: CGPoint(x: 0.12, y: 0.0), radii: CGSize(width: 0.60, height: 0.80), stop: 0.60, in: size)
+                SettingsGrain().frame(width: size.width, height: size.height)
             }
         }
         // Blobs reach far past the frame (one is 1.2× the width, centred near the left edge).
