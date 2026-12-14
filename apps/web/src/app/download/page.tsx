@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { DownloadAction } from "@/components/ui/DownloadAction";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { WaitlistForm } from "@/components/ui/WaitlistForm";
 import { GITHUB_ISSUES_URL, GITHUB_RELEASES_URL } from "@/lib/constants";
 import { getLatestRelease } from "@/lib/release";
 
@@ -54,6 +55,15 @@ export default async function DownloadPage() {
           <p className="m-0 text-[14px] leading-[1.5] text-[var(--muted)]">Found a bug or have an idea? <a className="text-[var(--ink)] underline underline-offset-4" href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>. <Link className="text-[var(--ink)] underline underline-offset-4" href="/changelog">See what’s new in {release.version}</Link>.</p>
         </section>
       </div>
+
+      <section aria-labelledby="windows-waitlist" className="mt-2 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-2xl bg-[var(--panel)] p-7 sm:px-10">
+        <div className="max-w-[460px]">
+          <p className="font-mono-tabular mb-2 text-xs text-[var(--muted)]">Windows waitlist</p>
+          <h2 id="windows-waitlist" className="m-0 text-[20px] font-medium tracking-[-.01em]">On Windows?</h2>
+          <p className="mt-1.5 mb-0 text-[14px] leading-[1.55] text-[var(--muted)]">NotchThing is Mac-only today. Leave your email and you’ll hear first if a Windows version ships. <Link className="text-[var(--ink)] underline underline-offset-4" href="/privacy">How your email is handled</Link>.</p>
+        </div>
+        <WaitlistForm />
+      </section>
     </div>
   );
 }

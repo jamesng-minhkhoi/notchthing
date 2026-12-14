@@ -47,6 +47,7 @@ export default function PrivacyPage() {
     <section className="mt-12">
       <h2 className="mb-3 text-[19px] font-normal text-[var(--ink)]">This website</h2>
       <p className="m-0 text-[15px] leading-[1.65] text-[var(--body)]"><span className="text-[var(--ink)]">Vercel Analytics</span> counts page views in aggregate, with no cross-site cookies and no personal data.</p>
+      <p className="mt-3 mb-0 text-[15px] leading-[1.65] text-[var(--body)]"><span className="text-[var(--ink)]">Windows waitlist.</span> If you join it on the download page, your email address is stored with Buttondown and used only to tell you about NotchThing for Windows. You confirm it first, and every email has an unsubscribe link.</p>
     </section>
   </main>;
 }
