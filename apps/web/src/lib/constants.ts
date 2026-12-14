@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.5.0";
+export const LATEST_VERSION = "2.5.1";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.5.1",
+    date: "December 2026",
+    title: "Plugin Data Fix & Settings Polish",
+    highlights: [
+      "Fixed: plugin lists (File Shelf items, habits, notes) were not saved, so they disappeared when NotchThing restarted or updated. They are now kept across restarts.",
+      "Settings preview no longer jumps: the notch stays at the top edge and resizes smoothly between panes.",
+      "Settings wallpaper grain now matches the website.",
+    ],
+  },
   {
     version: "v2.5.0",
     date: "December 2026",

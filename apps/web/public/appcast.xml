@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.5.1</title>
+      <sparkle:version>2.5.1</sparkle:version>
+      <sparkle:shortVersionString>2.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Tue, 15 Dec 2026 02:00:00 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.5.1 — Plugin Data Fix &amp; Settings Polish</h3>
+        <ul>
+          <li>Fixed: plugin lists (File Shelf items, habits, notes) were not saved, so they disappeared when NotchThing restarted or updated. They are now kept across restarts.</li>
+          <li>Settings preview no longer jumps: the notch stays at the top edge and resizes smoothly between panes.</li>
+          <li>Settings wallpaper grain now matches the website.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.5.1/NotchThing-2.5.1-arm64.zip"
+        sparkle:edSignature="6yI5tLcrdiCUXe7UcVUtaP7nrWMgyPLaDSABc4PHsh30w8IqI76fue4JzTGq0pMQ94FvilMgYARdsNwFVJgOBQ=="
+        length="8203240"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.5.0</title>
       <sparkle:version>2.5.0</sparkle:version>
       <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
