@@ -62,7 +62,11 @@ struct SettingsRenderTests {
         // The notch panel takes key on hover-open; the first click back on Settings must still act.
         #expect(win.contentView?.acceptsFirstMouse(for: nil) == true)
         win.orderFrontRegardless()
-        for size in [CGSize(width: 1400, height: 880), CGSize(width: 960, height: 610)] {
+        // CI runners have small virtual displays; AppKit clamps windows to the visible frame.
+        let visible = (win.screen ?? NSScreen.main)?.visibleFrame.size ?? CGSize(width: 1400, height: 880)
+        let chrome = win.frame.height - (win.contentView?.frame.height ?? 0)
+        let large = CGSize(width: min(1400, visible.width).rounded(.down), height: min(880, visible.height - chrome).rounded(.down))
+        for size in [large, CGSize(width: 960, height: 610)] {
             win.setContentSize(size)
             win.contentView?.layoutSubtreeIfNeeded()
             try? await Task.sleep(for: .milliseconds(300))
