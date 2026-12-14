@@ -4,16 +4,24 @@ public enum AnyCodableValue: Codable, Equatable, Hashable, Sendable {
     case string(String)
     case number(Double)
     case bool(Bool)
+    case array([AnyCodableValue])
+    case object([String: AnyCodableValue])
     case null
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
-        if let v = try? c.decode(Bool.self) {
+        if c.decodeNil() {
+            self = .null
+        } else if let v = try? c.decode(Bool.self) {
             self = .bool(v)
         } else if let v = try? c.decode(Double.self) {
             self = .number(v)
         } else if let v = try? c.decode(String.self) {
             self = .string(v)
+        } else if let v = try? c.decode([AnyCodableValue].self) {
+            self = .array(v)
+        } else if let v = try? c.decode([String: AnyCodableValue].self) {
+            self = .object(v)
         } else {
             self = .null
         }
@@ -25,6 +33,8 @@ public enum AnyCodableValue: Codable, Equatable, Hashable, Sendable {
         case .string(let v): try c.encode(v)
         case .number(let v): try c.encode(v)
         case .bool(let v): try c.encode(v)
+        case .array(let v): try c.encode(v)
+        case .object(let v): try c.encode(v)
         case .null: try c.encodeNil()
         }
     }
