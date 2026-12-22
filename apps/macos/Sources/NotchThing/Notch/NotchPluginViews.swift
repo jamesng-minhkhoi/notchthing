@@ -317,7 +317,7 @@ struct NotchActivePluginStage: View {
                     .lineLimit(1)
                 Text(cell.subLabel)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .foregroundStyle(MagnetiteColor.textSecondary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
@@ -331,54 +331,30 @@ struct NotchActivePluginStage: View {
 
     @ViewBuilder
     private func singlePluginView(for targetId: String) -> some View {
-        if let faultMessage = pluginRuntime.host.faultInfo(pluginId: targetId) {
-            HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 16))
-                    .foregroundStyle(Color(red: 1.0, green: 159 / 255, blue: 10 / 255))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Plugin paused after repeated errors")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                    Text(faultMessage)
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(MagnetiteColor.textMuted)
-                        .lineLimit(2)
-                }
-                Spacer()
-                Button("Reload") {
-                    pluginRuntime.host.resetFault(pluginId: targetId)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                Button("Disable") {
-                    pluginRuntime.setPluginEnabled(targetId, enabled: false)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-            .padding(10)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .padding(.vertical, 4)
-        } else if let node = pluginRuntime.host.renderExpanded(pluginId: targetId) {
+        if let node = pluginRuntime.host.renderExpanded(pluginId: targetId) {
             NotchNodeRenderer(node: node) { actionId, payloadJSON in
-                pluginRuntime.host.dispatchAction(
-                    pluginId: targetId,
-                    actionId: actionId,
-                    payloadJSON: payloadJSON
-                )
+                // Taps morph; background updates deliberately do not animate the HUD.
+                withAnimation(MagnetiteMotion.sequoiaSilk) {
+                    pluginRuntime.host.dispatchAction(pluginId: targetId, actionId: actionId, payloadJSON: payloadJSON)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
             .transition(MagnetiteMotion.silkContentTransition)
-            .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.host.renderRevision)
             .animation(MagnetiteMotion.sequoiaSilk, value: targetId)
+        } else if let fault = pluginRuntime.host.faultInfo(pluginId: targetId) {
+            PluginFaultView(
+                detail: fault,
+                onReload: { pluginRuntime.host.resetFault(pluginId: targetId) },
+                onDisable: { pluginRuntime.setPluginEnabled(targetId, enabled: false) }
+            )
+            .padding(.vertical, 4)
         } else if targetId.isEmpty {
             emptyPluginsView
         } else {
             Text("Plugin idle")
                 .font(.system(size: 12))
-                .foregroundStyle(MagnetiteColor.textMuted)
+                .foregroundStyle(MagnetiteColor.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 48)
         }
     }
@@ -390,7 +366,7 @@ struct NotchActivePluginStage: View {
                 .foregroundStyle(MagnetiteColor.textPrimary)
             Text("Click + above to choose what lives in your notch")
                 .font(.system(size: 11))
-                .foregroundStyle(MagnetiteColor.textMuted)
+                .foregroundStyle(MagnetiteColor.textSecondary)
         }
         .frame(maxWidth: .infinity, minHeight: 72)
     }

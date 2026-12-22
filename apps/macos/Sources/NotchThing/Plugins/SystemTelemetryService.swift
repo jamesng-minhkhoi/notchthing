@@ -31,13 +31,14 @@ public final class MacSystemTelemetryProvider: TelemetrySnapshotProvider, @unche
         var sessionRx: Double = 0
         var sessionTx: Double = 0
         var prevDisk: ByteSample?
+        var topProcesses: [SystemTelemetrySnapshot.TopProcess] = []
     }
 
     private nonisolated let counters = OSAllocatedUnfairLock(initialState: Counters())
 
     public init() {}
 
-    public nonisolated func captureSnapshot() async -> SystemTelemetrySnapshot {
+    public nonisolated func captureSnapshot(refreshProcesses: Bool) async -> SystemTelemetrySnapshot {
         await Task.detached(priority: .utility) { [self] in
             let now = CFAbsoluteTimeGetCurrent()
             let cpu = self.sampleCPU()
@@ -50,7 +51,12 @@ public final class MacSystemTelemetryProvider: TelemetrySnapshotProvider, @unche
                 state: SystemTelemetryIO.thermalStateLabel(ProcessInfo.processInfo.thermalState),
                 tempC: smc.tempC
             )
-            let top = SystemTelemetryIO.sampleTopProcesses()
+            var top = self.counters.withLock { $0.topProcesses }
+            if refreshProcesses || top.isEmpty {
+                top = SystemTelemetryIO.sampleTopProcesses()
+                let sampled = top
+                self.counters.withLock { $0.topProcesses = sampled }
+            }
             return SystemTelemetrySnapshot(
                 cpu: cpu,
                 memory: memory,

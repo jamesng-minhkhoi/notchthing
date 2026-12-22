@@ -17,6 +17,7 @@
 | `motion.overlay` | `spring(response: 0.30, dampingFraction: 0.78)` | Centered Spotlight (`⌘K`) & Detached Mini-Player | Scale `0.95 -> 1.0` + opacity `0 -> 1`; not for onboarding (overshoots) |
 | `motion.scrub` | `interactiveSpring(response: 0.14, dampingFraction: 0.90)` | Precision Pill Scrub tracking cursor | 1:1 cursor tracking with zero lag |
 | `motion.toast` | in with the HUD transaction -> hold `3.0s` (`3.4s` error, `12s` resolving) -> `easeOut(0.18)` fade | Drop toasts (`NotchPanelController.showToast`) | Auto-dismisses; a new drop interrupts cleanly |
+| `motion.digits` | Core Animation push `0.28s`, `cubic-bezier(0.2, 0.8, 0.2, 1)`, changed characters only; up when the number rises, down when it falls | Plugin text with `mono: true` or `size: "hero"` that contains a digit (`RollingDigitsText`) | Never SwiftUI `numericText` on live plugin values (CPU redraw every frame, memory growth), and never animate the HUD on `renderRevision` |
 
 ---
 

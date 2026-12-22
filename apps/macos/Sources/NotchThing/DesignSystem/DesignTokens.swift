@@ -22,6 +22,11 @@ enum MagnetiteColor {
     static let textMuted = Color(red: 82 / 255, green: 82 / 255, blue: 91 / 255) // #52525B
 
     static let success = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)
+    // Accents behind `NotchColorToken`; plugin content, aura and Settings swatches share these.
+    static let accentBlue = Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
+    static let accentPurple = Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
+    static let accentAmber = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+    static let accentRed = Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
     static let equalizerGreen = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255) // #30D158 Apple System Green
     static let warning = Color(red: 251 / 255, green: 191 / 255, blue: 36 / 255)
     static let error = Color(red: 248 / 255, green: 113 / 255, blue: 113 / 255)

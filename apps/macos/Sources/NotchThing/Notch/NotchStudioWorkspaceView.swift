@@ -224,6 +224,12 @@ struct NotchStudioWorkspaceView: View {
     private func pluginCardContent(_ manifest: PluginManifest) -> some View {
         let collapsed = pluginRuntime.host.collapsedRender(for: manifest.id)
         let accent = NotchAuraStyle.color(for: collapsed?.accentColor)
+        // Taps morph; background updates deliberately do not animate the HUD.
+        let dispatch: (String, String?) -> Void = { actionId, payloadJSON in
+            withAnimation(MagnetiteMotion.sequoiaSilk) {
+                pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: actionId, payloadJSON: payloadJSON)
+            }
+        }
         let statusTag = NotchAuraStyle.textValue(of: collapsed?.right)
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -252,25 +258,17 @@ struct NotchStudioWorkspaceView: View {
             .buttonStyle(.plain)
             .focusEffectDisabled()
 
-            if let fault = pluginRuntime.host.faultInfo(pluginId: manifest.id) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(fault).font(.system(size: 10)).foregroundStyle(MagnetiteColor.textMuted).lineLimit(2)
-                    Button("Reload") { pluginRuntime.host.resetFault(pluginId: manifest.id) }
-                        .buttonStyle(.borderedProminent).controlSize(.mini)
-                }
-            } else if let node = pluginRuntime.host.renderCard(pluginId: manifest.id) {
+            if let node = pluginRuntime.host.renderCard(pluginId: manifest.id) {
                 ViewThatFits(in: .vertical) {
-                    NotchNodeRenderer(node: node) { actionId, payloadJSON in
-                        pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: actionId, payloadJSON: payloadJSON)
-                    }
+                    NotchNodeRenderer(node: node, onAction: dispatch)
                     ScrollView(.vertical, showsIndicators: false) {
-                        NotchNodeRenderer(node: node) { actionId, payloadJSON in
-                            pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: actionId, payloadJSON: payloadJSON)
-                        }
+                        NotchNodeRenderer(node: node, onAction: dispatch)
                     }
                 }
+            } else if let fault = pluginRuntime.host.faultInfo(pluginId: manifest.id, card: true) {
+                PluginFaultView(detail: fault, onReload: { pluginRuntime.host.resetFault(pluginId: manifest.id) })
             } else {
-                Text("Idle").font(.system(size: 11)).foregroundStyle(MagnetiteColor.textMuted)
+                Text("Idle").font(.system(size: 11)).foregroundStyle(MagnetiteColor.textSecondary)
             }
 
             Spacer(minLength: 0)
@@ -284,7 +282,7 @@ struct NotchStudioWorkspaceView: View {
                 .foregroundStyle(MagnetiteColor.textPrimary)
             Text("Click + above to build your notch workspace.")
                 .font(.system(size: 11))
-                .foregroundStyle(MagnetiteColor.textMuted)
+                .foregroundStyle(MagnetiteColor.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

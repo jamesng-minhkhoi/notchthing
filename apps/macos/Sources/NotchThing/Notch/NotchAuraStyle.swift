@@ -36,11 +36,11 @@ enum NotchAuraStyle {
 
     static func color(for token: NotchColorToken?) -> Color {
         switch token {
-        case .purple: Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        case .amber: Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-        case .blue: Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255)
-        case .green: Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-        case .red: Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
+        case .purple: MagnetiteColor.accentPurple
+        case .amber: MagnetiteColor.accentAmber
+        case .blue: MagnetiteColor.accentBlue
+        case .green: MagnetiteColor.equalizerGreen
+        case .red: MagnetiteColor.accentRed
         default: Color.white
         }
     }

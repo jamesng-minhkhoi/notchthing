@@ -189,7 +189,8 @@ public struct SystemTelemetrySnapshot: Codable, Equatable, Sendable {
 
 /// Dependency-Inverted telemetry provider contract (live Mach/IOKit vs deterministic test mock).
 public protocol TelemetrySnapshotProvider: Sendable {
-    func captureSnapshot() async -> SystemTelemetrySnapshot
+    /// `refreshProcesses: false` keeps the last process list instead of launching `ps`.
+    func captureSnapshot(refreshProcesses: Bool) async -> SystemTelemetrySnapshot
 }
 
 /// Deterministic mock telemetry provider for Swift unit tests.
@@ -200,7 +201,7 @@ public struct MockTelemetrySnapshotProvider: TelemetrySnapshotProvider {
         self.fixture = fixture
     }
 
-    public nonisolated func captureSnapshot() async -> SystemTelemetrySnapshot {
+    public nonisolated func captureSnapshot(refreshProcesses: Bool) async -> SystemTelemetrySnapshot {
         fixture
     }
 }

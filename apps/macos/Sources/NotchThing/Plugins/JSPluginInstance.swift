@@ -28,6 +28,8 @@ public final class JSPluginInstance: NotchPlugin {
 
     public private(set) var consecutiveErrors: Int = 0
     public private(set) var isFaulted: Bool = false
+    public private(set) var cardError: String?
+    public private(set) var expandedError: String?
     public private(set) var lastError: String?
     private static let faultThreshold = 3
 
@@ -173,6 +175,7 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return nil }
         if hasCachedExpanded { return cachedExpanded }
         let beforeErrors = consecutiveErrors
+        defer { expandedError = consecutiveErrors > beforeErrors ? lastError : nil }
         guard let json = evaluateBudgeted("__ntRenderExpanded()", label: "renderExpanded")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {
@@ -189,6 +192,7 @@ public final class JSPluginInstance: NotchPlugin {
         guard !isFaulted else { return nil }
         if hasCachedCard { return cachedCard }
         let beforeErrors = consecutiveErrors
+        defer { cardError = consecutiveErrors > beforeErrors ? lastError : nil }
         guard let json = evaluateBudgeted("__ntRenderCard()", label: "renderCard")?.toString(),
               json != "null", json != "undefined",
               let data = json.data(using: .utf8) else {

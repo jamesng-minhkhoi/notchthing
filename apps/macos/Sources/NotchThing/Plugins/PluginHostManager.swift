@@ -148,9 +148,11 @@ public final class PluginHostManager {
         return manifest
     }
 
-    public func faultInfo(pluginId: String) -> String? {
-        guard let instance = instances[pluginId], instance.isFaulted else { return nil }
-        return instance.lastError ?? "Plugin paused after repeated errors."
+    /// A tripped breaker, or the error thrown by the surface being shown.
+    public func faultInfo(pluginId: String, card: Bool = false) -> String? {
+        guard let instance = instances[pluginId] else { return nil }
+        if instance.isFaulted { return instance.lastError ?? "Plugin paused after repeated errors." }
+        return card ? instance.cardError : instance.expandedError
     }
 
     public func resetFault(pluginId: String) {
@@ -293,7 +295,9 @@ public final class PluginHostManager {
 
         guard leftNode != nil || rightNode != nil else { return nil }
         let priority = sorted.first?.render.priority ?? sorted.first?.manifest.collapsed?.defaultPriority
-        return CollapsedRender(left: leftNode, right: rightNode, priority: priority)
+        let accentOwner = active.first { leftNode != nil && $0.render.left == leftNode }
+            ?? active.first { rightNode != nil && $0.render.right == rightNode }
+        return CollapsedRender(left: leftNode, right: rightNode, priority: priority, accentColor: accentOwner?.render.accentColor)
     }
 
     public func activeAccentColor(for pluginId: String) -> NotchColorToken? {

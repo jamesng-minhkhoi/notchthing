@@ -6,6 +6,7 @@ Binding UI/UX engineering rules learned from real macOS 14.2+ / hardware-notch r
 
 ## 1. Physical MacBook Pro Camera Safe Zones (`186×34pt`)
 - **Wide Overview (`744pt`):** Always reserve `Spacer(minLength: 186)` between the left `⊞ Overview` wing and the right plugin pill tray when `isWideOverview && hasHardwareNotch`.
+- **Toasts in an open Overview keep `744pt`:** only the height follows the message. A toast raised from the closed notch stays compact (`expandedWidth + 22`).
 - **Dedicated Plugin View (`460pt`) & Expanded Touch Bar Strip:** Always reserve `max(34, windowState.hardwareNotchHeight + 2)` top padding on hardware-notch Macs so no tab or control ever sits behind the physical camera cutout.
 - **NEVER** allow navigator controls to center-align across the top `34pt` of a hardware-notch display.
 

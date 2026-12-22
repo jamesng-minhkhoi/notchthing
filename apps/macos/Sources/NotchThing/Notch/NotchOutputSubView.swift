@@ -133,8 +133,7 @@ struct NotchOutputSubView: View {
                 )
             )
             .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.mini)
+            .toggleStyle(.settingsSwitch)
         }
     }
 

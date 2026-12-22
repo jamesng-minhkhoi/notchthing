@@ -196,9 +196,9 @@ struct SettingsAppearancePane: View {
     private var glowSwatches: some View {
         let items: [(id: String, label: String, color: Color?)] = [
             ("auto", "Automatic (Active Plugin)", nil),
-            ("blue", "Blue", Color(red: 10 / 255, green: 132 / 255, blue: 1.0)),
-            ("purple", "Purple", Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)),
-            ("amber", "Amber", Color(red: 1.0, green: 159 / 255, blue: 10 / 255)),
+            ("blue", "Blue", MagnetiteColor.accentBlue),
+            ("purple", "Purple", MagnetiteColor.accentPurple),
+            ("amber", "Amber", MagnetiteColor.accentAmber),
             ("green", "Green", MagnetiteColor.equalizerGreen)
         ]
         return HStack(spacing: 8) {
@@ -219,7 +219,7 @@ struct SettingsAppearancePane: View {
                             Circle().fill(color)
                         } else {
                             Circle().fill(AngularGradient(
-                                colors: [MagnetiteColor.equalizerGreen, Color(red: 10 / 255, green: 132 / 255, blue: 1.0), .purple, .orange, MagnetiteColor.equalizerGreen],
+                                colors: [MagnetiteColor.equalizerGreen, MagnetiteColor.accentBlue, .purple, .orange, MagnetiteColor.equalizerGreen],
                                 center: .center
                             ))
                         }

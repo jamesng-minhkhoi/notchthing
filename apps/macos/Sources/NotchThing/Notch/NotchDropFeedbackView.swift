@@ -2,14 +2,6 @@ import AppKit
 import ImageIO
 import SwiftUI
 
-enum NotchToastKind: Equatable, Sendable {
-    case resolving
-    case success
-    case duplicate
-    case error
-    case batch(count: Int)
-}
-
 struct ChromaPalette: Sendable, Equatable {
     let primary: Color
     let secondary: Color
@@ -327,20 +319,22 @@ struct NotchToastBanner: View {
             leadingTile
                 .scaleEffect(artScale)
             VStack(alignment: .leading, spacing: 2) {
-                Text(tagLabel)
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(activePalette.primary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1.5)
-                    .background(
-                        Capsule(style: .continuous)
-                            .fill(activePalette.primary.opacity(0.15))
-                            .overlay(
-                                Capsule(style: .continuous)
-                                    .strokeBorder(activePalette.primary.opacity(0.30), lineWidth: 0.75)
-                            )
-                    )
+                if !kind.isPlain(track: track) {
+                    Text(tagLabel)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(activePalette.primary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(activePalette.primary.opacity(0.15))
+                                .overlay(
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(activePalette.primary.opacity(0.30), lineWidth: 0.75)
+                                )
+                        )
+                }
                 if let track, kind == .success || kind == .duplicate {
                     Text(track.title)
                         .font(MagnetiteFont.rowTitle)
@@ -435,6 +429,12 @@ struct NotchToastBanner: View {
             }
             .frame(width: 48, height: 48)
             .shadow(color: activePalette.primary.opacity(0.38), radius: 14)
+        case .success where track == nil:
+            Image(systemName: "checkmark")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(MagnetiteColor.textPrimary)
+                .frame(width: 48, height: 48)
+                .background(MagnetiteColor.rowActive, in: RoundedRectangle(cornerRadius: MagnetiteRadius.art, style: .continuous))
         case .success, .duplicate:
             NotchArtworkTile(size: 48, radius: MagnetiteRadius.art, artworkURLString: track?.artworkURLString)
                 .shadow(color: activePalette.primary.opacity(0.42), radius: 14)

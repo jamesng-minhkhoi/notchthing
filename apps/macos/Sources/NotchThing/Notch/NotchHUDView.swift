@@ -59,7 +59,8 @@ struct NotchHUDView: View {
     private var isStudioOverview: Bool {
         hudLayoutMode == "studio"
             && effectiveTabId == NotchPluginTabBar.overviewTabId
-            && windowState.toastMessage == nil
+            // An open Overview keeps its width under a toast; a toast from the closed notch stays compact.
+            && (windowState.isExpanded || windowState.toastMessage == nil)
             && playback.activeSubView == .player
     }
 
@@ -84,7 +85,8 @@ struct NotchHUDView: View {
         .animation(MagnetiteMotion.morph, value: useNotchStyle)
         .animation(MagnetiteMotion.morph, value: pillAlignment)
         .focusEffectDisabled()
-        .onChange(of: windowState.isExpanded) { _, expanded in
+        .onChange(of: windowState.isExpanded, initial: true) { _, expanded in
+            pluginRuntime.isHUDExpanded = expanded
             if !expanded {
                 isTabStripExpanded = false
                 if playback.activeSubView != .player {
@@ -179,7 +181,7 @@ struct NotchHUDView: View {
             ZStack {
                 if expanded {
                     NotchHUDBackground(surfaceMaterial: surfaceMaterial)
-                    if windowState.toastMessage != nil {
+                    if windowState.toastMessage != nil, !windowState.toastKind.isPlain(track: windowState.toastTrack) {
                         NotchChromaBloomOverlay(kind: windowState.toastKind, artworkURLString: windowState.toastTrack?.artworkURLString)
                             .id(windowState.toastID)
                             .transition(.opacity)
@@ -217,11 +219,10 @@ struct NotchHUDView: View {
         .onExitCommand(perform: onCollapse)
         .animation(expanded ? MagnetiteMotion.expand : MagnetiteMotion.collapse, value: expanded)
         .animation(MagnetiteMotion.sequoiaSilk, value: useNotchStyle)
-        .animation(MagnetiteMotion.sequoiaSilk, value: overview)
+        .animation(MagnetiteMotion.sequoiaSilk, value: overview && windowState.toastMessage == nil)
         .animation(MagnetiteMotion.sequoiaSilk, value: pillTopOffset)
         .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.activeTabId)
         .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.musicEnabled)
-        .animation(MagnetiteMotion.sequoiaSilk, value: pluginRuntime.host.renderRevision)
         .animation(MagnetiteMotion.sequoiaSilk, value: playback.activeSubView)
         .animation(MagnetiteMotion.morph, value: cornerRadius)
     }
@@ -241,7 +242,7 @@ struct NotchHUDView: View {
                 onOpenPluginStore: onOpenPluginStore
             )
             ZStack {
-                if overview {
+                if overview, windowState.toastMessage == nil {
                     NotchStudioWorkspaceView(
                         pluginRuntime: pluginRuntime,
                         playback: playback,

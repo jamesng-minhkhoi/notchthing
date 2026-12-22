@@ -103,11 +103,12 @@ struct SystemTelemetryTests {
     @Test("Live MacSystemTelemetryProvider captures valid CPU, memory, and disk readings")
     func liveTelemetrySmoke() async {
         let provider = MacSystemTelemetryProvider()
-        _ = await provider.captureSnapshot()
-        let snap = await provider.captureSnapshot()
+        _ = await provider.captureSnapshot(refreshProcesses: true)
+        let snap = await provider.captureSnapshot(refreshProcesses: false)
         #expect(snap.cpu.cores > 0)
         #expect(snap.memory.totalGB > 0)
         #expect(snap.disk.totalGB > 0)
+        #expect(!snap.topProcesses.isEmpty)
         #expect(["Nominal", "Warm", "High", "Critical"].contains(snap.thermal.state))
     }
 }

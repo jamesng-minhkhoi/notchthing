@@ -116,6 +116,7 @@ export interface SystemTelemetrySnapshot {
     maxRPM: number;
     mode: string;
   }>;
+  /** Refreshed only while the notch is expanded; holds the last list while collapsed. */
   topProcesses: Array<{
     pid: number;
     name: string;

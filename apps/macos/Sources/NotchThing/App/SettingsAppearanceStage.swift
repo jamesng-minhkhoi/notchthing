@@ -64,9 +64,9 @@ struct SettingsAppearanceStage: View {
     private var glowPreviewColor: Color {
         if hudGlowStyle == "stealth" { return .clear }
         switch auraColorOverride {
-        case "blue": return Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
-        case "purple": return Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        case "amber": return Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+        case "blue": return MagnetiteColor.accentBlue
+        case "purple": return MagnetiteColor.accentPurple
+        case "amber": return MagnetiteColor.accentAmber
         case "green": return MagnetiteColor.equalizerGreen
         default: return Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255)
         }

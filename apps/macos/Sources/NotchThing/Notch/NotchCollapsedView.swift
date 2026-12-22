@@ -55,7 +55,7 @@ struct NotchCollapsedView: View {
                 )
                 .matchedGeometryEffect(id: "eq", in: morphNS)
             } else if !isPill {
-                Text("Ready").font(.system(size: 10, weight: .medium)).foregroundStyle(MagnetiteColor.textMuted)
+                Text("Ready").font(.system(size: 10, weight: .medium)).foregroundStyle(MagnetiteColor.textSecondary)
             }
         }
         .padding(.horizontal, MagnetiteSpace.s3 + ear)

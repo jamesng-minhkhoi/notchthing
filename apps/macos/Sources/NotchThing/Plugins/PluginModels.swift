@@ -114,6 +114,9 @@ public protocol NotchPlugin: AnyObject {
     var manifest: PluginManifest { get }
     var isFaulted: Bool { get }
     var lastError: String? { get }
+    /// Why the last card / expanded render threw; nil when it succeeded or was empty on purpose.
+    var cardError: String? { get }
+    var expandedError: String? { get }
     func renderCollapsed() -> CollapsedRender?
     func renderExpanded() -> NotchNode?
     func renderCard() -> NotchNode?
@@ -129,6 +132,8 @@ public protocol NotchPlugin: AnyObject {
 }
 
 public extension NotchPlugin {
+    var cardError: String? { nil }
+    var expandedError: String? { nil }
     func renderCard() -> NotchNode? { renderExpanded() }
     func dispatchKey(_ key: String) -> Bool { false }
 }

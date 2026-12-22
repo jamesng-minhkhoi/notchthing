@@ -90,7 +90,7 @@ struct NotchDropOverlay: View {
                 .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
             Text(overlayTitle)
                 .font(MagnetiteFont.rowTitle)
-                .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
+                .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
             if musicEnabled {
                 HStack(spacing: MagnetiteSpace.s2) {
                     dropPill(LibraryStore.defaultFolder, isPrimary: true)
@@ -101,7 +101,7 @@ struct NotchDropOverlay: View {
             } else if !hasDropTarget {
                 Text("Enable Music Stash or Pocket in Settings")
                     .font(MagnetiteFont.caption)
-                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .foregroundStyle(MagnetiteColor.textSecondary)
             }
         }
         .padding(.vertical, 12)
@@ -154,7 +154,7 @@ struct NotchMicroBar: View {
             } else {
                 Text(playback.currentTrack?.source.rawValue ?? "NotchThing")
                     .font(MagnetiteFont.caption)
-                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .foregroundStyle(MagnetiteColor.textSecondary)
                 if playback.isAdPlaying {
                     Text("· Ad Playing")
                         .font(MagnetiteFont.caption.weight(.medium))

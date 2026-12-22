@@ -17,7 +17,7 @@ extension PluginRuntimeCoordinator {
     @discardableResult
     public func refreshTelemetryNow() async -> Bool {
         guard hasAllowedPlugin(.telemetry) else { return false }
-        let snapshot = await telemetryProvider.captureSnapshot()
+        let snapshot = await telemetryProvider.captureSnapshot(refreshProcesses: isHUDExpanded)
         guard !Task.isCancelled else { return false }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

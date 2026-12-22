@@ -69,13 +69,20 @@ public struct NotchNodeRenderer: View {
             Spacer(minLength: minLength.map { CGFloat($0) })
 
         case let .text(value, size, weight, color, mono, lines):
-            let isNumeric = size == .hero || mono == true
-            Text(value)
-                .font(resolvedFont(size: size, weight: weight, mono: mono ?? false))
-                .foregroundStyle(resolvedColor(color ?? .primary))
-                .lineLimit(lines)
-                .contentTransition(isNumeric && !MagnetiteMotion.reduceMotion ? .numericText(countsDown: true) : .identity)
-                .animation(isNumeric && !MagnetiteMotion.reduceMotion ? .snappy(duration: 0.28) : .none, value: value)
+            let tint = resolvedColor(color ?? .primary)
+            if size == .hero || mono == true, value.contains(where: \.isNumber) {
+                RollingDigitsText(
+                    value: value,
+                    font: resolvedFont(size: size, weight: weight, mono: mono ?? false),
+                    color: tint,
+                    lines: lines
+                )
+            } else {
+                Text(value)
+                    .font(Font(resolvedFont(size: size, weight: weight, mono: mono ?? false)))
+                    .foregroundStyle(tint)
+                    .lineLimit(lines)
+            }
 
         case let .icon(sfSymbol, color, size):
             if sfSymbol.hasPrefix("brand:") {
@@ -183,8 +190,7 @@ public struct NotchNodeRenderer: View {
                     set: { newVal in onAction(actionId, #"{"value":\#(newVal)}"#) }
                 ))
                 .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.mini)
+                .toggleStyle(.settingsSwitch)
             }
 
         case let .input(placeholder, value, actionId, submitActionId):
@@ -343,10 +349,7 @@ public struct NotchNodeRenderer: View {
         }
     }
 
-    private func resolvedFont(size: NotchTextSize?, weight: String?, mono: Bool) -> Font {
-        if size == .hero {
-            return .system(size: 44, weight: .semibold, design: .rounded).monospacedDigit()
-        }
+    private func resolvedFont(size: NotchTextSize?, weight: String?, mono: Bool) -> NSFont {
         let pt: CGFloat = switch size {
         case .xs: 11
         case .sm: 12.5
@@ -355,14 +358,16 @@ public struct NotchNodeRenderer: View {
         case .xl: 26
         case .hero: 44
         }
-        let w: Font.Weight = switch weight {
+        if size == .hero {
+            let base = NSFont.monospacedDigitSystemFont(ofSize: pt, weight: .semibold)
+            return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: pt) } ?? base
+        }
+        let w: NSFont.Weight = switch weight {
         case "semibold": .semibold
         case "medium": .medium
         default: .regular
         }
-        return mono
-            ? .system(size: pt, weight: w, design: .monospaced).monospacedDigit()
-            : .system(size: pt, weight: w)
+        return mono ? .monospacedSystemFont(ofSize: pt, weight: w) : .systemFont(ofSize: pt, weight: w)
     }
 
     private func resolvedColor(_ token: NotchColorToken) -> Color {
@@ -370,11 +375,11 @@ public struct NotchNodeRenderer: View {
         case .primary: return Color(red: 0.93, green: 0.93, blue: 0.94)
         case .secondary: return Color.white.opacity(0.72)
         case .muted: return Color(red: 0.56, green: 0.56, blue: 0.58)
-        case .green: return Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-        case .amber: return Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
-        case .blue: return Color(red: 10 / 255, green: 132 / 255, blue: 1.0)
-        case .purple: return Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
-        case .red: return Color(red: 1.0, green: 69 / 255, blue: 58 / 255)
+        case .green: return MagnetiteColor.equalizerGreen
+        case .amber: return MagnetiteColor.accentAmber
+        case .blue: return MagnetiteColor.accentBlue
+        case .purple: return MagnetiteColor.accentPurple
+        case .red: return MagnetiteColor.accentRed
         }
     }
 }

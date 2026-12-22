@@ -282,7 +282,7 @@ struct NotchVisualDeckView: View {
                         Spacer()
                         Text("\(idx + 1) of \(items.count)")
                             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                            .foregroundStyle(MagnetiteColor.textMuted)
+                            .foregroundStyle(MagnetiteColor.textSecondary)
                         Spacer()
                         stepButton(icon: "chevron.right", delta: 1)
                     }
@@ -391,7 +391,7 @@ private struct VisualEmptyWell: View {
                 .foregroundStyle(MagnetiteColor.textPrimary)
             Text(subtitle)
                 .font(.system(size: compact ? 9.5 : 10.5))
-                .foregroundStyle(MagnetiteColor.textMuted)
+                .foregroundStyle(MagnetiteColor.textSecondary)
         }
         .accessibilityElement(children: .combine)
         .multilineTextAlignment(.center)

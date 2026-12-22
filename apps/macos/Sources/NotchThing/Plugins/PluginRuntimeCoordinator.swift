@@ -12,6 +12,7 @@ public final class PluginRuntimeCoordinator {
     public let mcpServer: LocalMCPServer
     public var musicEnabled: Bool
     public var activeTabId: String = overviewTabId
+    @ObservationIgnored var isHUDExpanded = false
     public var pendingDeepLink: NotchDeepLinkRoute?
     public var onRequestExpandHUD: (() -> Void)?
     public var onMusicEnabledChanged: ((Bool) -> Void)?
