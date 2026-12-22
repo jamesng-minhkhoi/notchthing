@@ -1,7 +1,7 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.5.2";
+export const LATEST_VERSION = "2.5.3";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -125,6 +125,17 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.5.3",
+    date: "December 2026",
+    title: "Lighter & More Consistent",
+    highlights: [
+      "Live numbers still roll, but use far less CPU, and memory no longer climbs while the notch is open.",
+      "When a plugin fails, the notch now shows the error and a Reload button instead of \"Idle\".",
+      "Messages such as \"Focus Complete\" no longer say \"Playing now\", and an open Overview keeps its width while one shows.",
+      "Blue, purple, amber and red look the same everywhere, the Overview glow follows the plugin colour, and small text is easier to read.",
+    ],
+  },
   {
     version: "v2.5.2",
     date: "December 2026",
