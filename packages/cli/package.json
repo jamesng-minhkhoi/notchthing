@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "bin": {
-    "notchthing": "./bin/notchthing.mjs"
+    "notchthing": "bin/notchthing.mjs"
   },
   "files": [
     "bin",
@@ -20,7 +20,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/jamesng-minhkhoi/notchthing.git",
+    "url": "git+https://github.com/jamesng-minhkhoi/notchthing.git",
     "directory": "packages/cli"
   },
   "homepage": "https://notchthing.vercel.app/docs",
