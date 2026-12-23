@@ -10,12 +10,6 @@ export const metadata: Metadata = {
   description: "Every release of NotchThing for macOS.",
 };
 
-const latestHighlights = [
-  "Two-finger trackpad swipe now pages the Overview: cards follow your fingers and settle on the next page, with clickable page dots instead of arrow buttons.",
-  "The “Two-finger swipe to skip” setting now really skips tracks on a trackpad swipe in the player.",
-  "Steadier heatmap hover, Agents account moved to row 2, new plugin context menus, and a confirm step before deleting a habit.",
-];
-
 const recentHighlights: Record<string, readonly string[]> = {
   "v2.4.6": [
     "Added configurable Horizontal Hub Offset and Hover Trigger Zone controls in Settings → Behavior & Displays so you can fine-tune notch/pill positioning and hover sensitivity.",
@@ -55,9 +49,9 @@ export default async function ChangelogPage() {
         <article className="changelog-hero relative flex min-h-[500px] flex-col justify-end overflow-hidden rounded-2xl p-6 sm:p-10 md:min-h-[460px]">
           <div aria-hidden="true" className="absolute left-1/2 top-0 flex h-9 w-[240px] -translate-x-1/2 items-center justify-between rounded-b-2xl bg-black px-4 font-mono-tabular text-xs"><span className="text-[var(--accent)]">▮▮</span>{release.version}</div>
           <div className="relative z-10 flex flex-col gap-3">
-            <p className="font-mono-tabular m-0 text-xs text-white/80">v{latest.version} · {latest.date} · latest</p>
+            <p className="font-mono-tabular m-0 text-xs text-white/80">{latest.version} · {latest.date} · latest</p>
             <h2 className="m-0 text-[24px] leading-[1.2] font-medium tracking-[-.02em]">{latest.title}</h2>
-            <ReleaseHighlights items={latestHighlights} light />
+            <ReleaseHighlights items={latest.highlights} light />
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
               <DownloadAction href={release.dmgUrl} />
               <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white/[.12] px-[18px] text-sm font-medium text-white no-underline ring-1 ring-inset ring-white/25 hover:bg-white/[.16] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"><ExternalLink aria-hidden="true" size={13} />On GitHub</a>
