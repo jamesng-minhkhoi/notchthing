@@ -81,6 +81,23 @@ definePlugin({
     };
   },
 
+  renderCard(state) {
+    const row = function (tz, label, time) {
+      const day = isDaylight(tz);
+      return ui.vstack({ align: "leading", spacing: 1 }, [
+        ui.hstack({ align: "center", spacing: 4 }, [
+          ui.icon(day ? "sun.max.fill" : "moon.stars.fill", { color: day ? "amber" : "blue", size: 10 }),
+          ui.text(label, { size: "xs", color: "muted", lines: 1 }),
+        ]),
+        ui.text(time || "--:--", { size: "lg", weight: "semibold", mono: true, lines: 1 }),
+      ]);
+    };
+    return ui.vstack({ align: "leading", spacing: 10 }, [
+      row(state.primaryZone || "America/New_York", state.primaryLabel || "New York", state.primaryTime),
+      row(state.secondaryZone || "Asia/Tokyo", state.secondaryLabel || "Tokyo", state.secondaryTime),
+    ]);
+  },
+
   renderExpanded(state) {
     const z1 = state.primaryZone || "America/New_York";
     const z2 = state.secondaryZone || "Asia/Tokyo";

@@ -11,7 +11,6 @@ struct NotchOrbButton: View {
 
     @State private var isHovered = false
     @State private var resetRotation: Double = 0
-    @State private var breathing = false
 
     private var isSolidAmber: Bool { style == "orb_amber_solid" }
     private var isAmber: Bool { style == "orb_amber" || isSolidAmber }
@@ -28,11 +27,7 @@ struct NotchOrbButton: View {
         } label: {
             ZStack {
                 if isSolidAmber, !MagnetiteMotion.reduceMotion {
-                    Circle()
-                        .fill(amber.opacity(breathing ? 0.34 : 0.16))
-                        .frame(width: diameter + 10, height: diameter + 10)
-                        .blur(radius: 8)
-                        .scaleEffect(breathing ? 1.12 : 0.96)
+                    LoopingLayer(loop: .breathe, color: amber).frame(width: diameter + 10, height: diameter + 10)
                 }
                 ZStack {
                     if let icon, !icon.isEmpty {
@@ -63,24 +58,12 @@ struct NotchOrbButton: View {
         .buttonStyle(OrbPressButtonStyle())
         .focusEffectDisabled()
         .onHover { hovering in isHovered = hovering }
-        .onAppear { startBreathingIfNeeded() }
-        .onChange(of: isSolidAmber) { _, _ in startBreathingIfNeeded() }
     }
 
     private var backgroundFill: Color {
         if isSolidAmber { return amber }
         if isAmber { return amber.opacity(isHovered ? 0.28 : 0.20) }
         return Color.white.opacity(isHovered ? 0.17 : 0.09)
-    }
-
-    private func startBreathingIfNeeded() {
-        guard isSolidAmber, !MagnetiteMotion.reduceMotion else {
-            breathing = false
-            return
-        }
-        withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
-            breathing = true
-        }
     }
 }
 
@@ -130,20 +113,13 @@ struct NotchPrecisionRuler: View {
 struct PulsingBadgeDot: View {
     let color: Color
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
-    @State private var pulsing = false
 
     var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 6, height: 6)
-            .shadow(color: color.opacity(pulsing ? 0.85 : 0.25), radius: pulsing ? 5 : 1)
-            .scaleEffect(pulsing ? 1.24 : 1.0)
-            .onAppear {
-                guard !MagnetiteMotion.reduceMotion, statusSignalStyle == "alive" else { return }
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
-                    pulsing = true
-                }
-            }
+        LoopingLayer(
+            loop: .pulse(halo: true), color: color,
+            isRunning: !MagnetiteMotion.reduceMotion && statusSignalStyle == "alive"
+        )
+        .frame(width: 6, height: 6)
     }
 }
 

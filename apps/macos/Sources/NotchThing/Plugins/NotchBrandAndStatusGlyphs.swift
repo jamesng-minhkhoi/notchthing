@@ -199,9 +199,6 @@ struct NotchStatusGlyph: View {
     let tint: Color
 
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
-    @State private var angle: Double = 0
-    @State private var sonarPhase = false
-    @State private var dotStep = 0
     @State private var checkHalo: CGFloat = 0
 
     private var animateContinuously: Bool {
@@ -213,61 +210,24 @@ struct NotchStatusGlyph: View {
         case "status:orbit":
             ZStack {
                 Circle().stroke(Color.white.opacity(0.14), lineWidth: 1.5)
-                Circle()
-                    .trim(from: 0, to: 0.28)
-                    .stroke(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                    .rotationEffect(.degrees(angle))
+                LoopingLayer(loop: .spin(lineWidth: 1.8), color: Color.white.opacity(0.92), isRunning: animateContinuously)
             }
             .frame(width: 14, height: 14)
-            .onAppear {
-                guard animateContinuously else { return }
-                withAnimation(.linear(duration: 0.95).repeatForever(autoreverses: false)) {
-                    angle = 360
-                }
-            }
 
         case "status:dots":
-            HStack(spacing: 2.5) {
-                ForEach(0..<3, id: \.self) { idx in
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 3, height: 3)
-                        .opacity(dotStep == idx ? 1.0 : 0.28)
-                        .scaleEffect(dotStep == idx ? 1.15 : 0.85)
-                }
-            }
-            .frame(height: 13)
-            .task(id: statusSignalStyle) {
-                guard animateContinuously else { return }
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(320))
-                    withAnimation(.easeInOut(duration: 0.24)) {
-                        dotStep = (dotStep + 1) % 3
-                    }
-                }
-            }
+            DotsLayer(color: .white, isRunning: animateContinuously).frame(width: 14, height: 13)
 
         case "status:sonar":
             let amber = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
             ZStack {
                 if animateContinuously {
-                    Circle()
-                        .stroke(amber, lineWidth: 1.2)
-                        .frame(width: 13, height: 13)
-                        .scaleEffect(sonarPhase ? 1.25 : 0.45)
-                        .opacity(sonarPhase ? 0.0 : 0.85)
+                    LoopingLayer(loop: .sonar(lineWidth: 1.2), color: amber).frame(width: 13, height: 13)
                 }
                 Circle()
                     .fill(amber)
                     .frame(width: 5.5, height: 5.5)
             }
             .frame(width: 14, height: 14)
-            .onAppear {
-                guard animateContinuously else { return }
-                withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) {
-                    sonarPhase = true
-                }
-            }
 
         case "status:check":
             let green = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)

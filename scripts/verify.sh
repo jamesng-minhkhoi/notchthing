@@ -84,6 +84,12 @@ if [[ -d "$MACOS_DIR/Sources" ]]; then
     echo "FAIL [UI-HARNESS]: LazyVGrid is forbidden inside borderless NSHostingView (AppKit SIGABRT)."
     exit 1
   fi
+  # Endless SwiftUI animations redraw the whole open HUD every frame. Allowed: the refresh icon and the drop scan, both over in seconds, and the runtime's own timers.
+  if grep -rnE 'repeatForever|TimelineView\(\.(animation|periodic)|while !Task\.isCancelled' "$MACOS_DIR/Sources/NotchThing/Notch" "$MACOS_DIR/Sources/NotchThing/Plugins" "$MACOS_DIR/Sources/NotchThing/DesignSystem" \
+    | grep -vE 'NotchNodeButtonView\.swift|NotchDropFeedbackView\.swift|LoopingLayer\.swift|NotchPanelController\.swift|PluginRuntimeCoordinator'; then
+    echo "FAIL [UI-HARNESS]: Endless SwiftUI animation in the HUD. Use LoopingLayer (Core Animation)."
+    exit 1
+  fi
   STUDIO_FILE="$MACOS_DIR/Sources/NotchThing/Notch/NotchStudioWorkspaceView.swift"
   if [[ -f "$STUDIO_FILE" ]]; then
     if ! grep -q '\.clipped()' "$STUDIO_FILE"; then

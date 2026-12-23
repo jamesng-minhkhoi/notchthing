@@ -69,7 +69,7 @@ struct SettingsStageNotch: View {
 
     @ViewBuilder private var content: some View {
         ZStack {
-            if isStyled {
+            if isStyled && !isHidden { // its equalizer would keep running behind the open preview
                 SettingsNotchLiveSample()
                     .padding(.horizontal, 17)
                     .transition(MagnetiteMotion.silkContentTransition)

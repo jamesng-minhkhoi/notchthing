@@ -332,14 +332,16 @@ struct NotchActivePluginStage: View {
     @ViewBuilder
     private func singlePluginView(for targetId: String) -> some View {
         if let node = pluginRuntime.host.renderExpanded(pluginId: targetId) {
-            NotchNodeRenderer(node: node) { actionId, payloadJSON in
-                // Taps morph; background updates deliberately do not animate the HUD.
-                withAnimation(MagnetiteMotion.sequoiaSilk) {
-                    pluginRuntime.host.dispatchAction(pluginId: targetId, actionId: actionId, payloadJSON: payloadJSON)
+            FittingPage {
+                NotchNodeRenderer(node: node) { actionId, payloadJSON in
+                    // Taps morph; background updates deliberately do not animate the HUD.
+                    withAnimation(MagnetiteMotion.sequoiaSilk) {
+                        pluginRuntime.host.dispatchAction(pluginId: targetId, actionId: actionId, payloadJSON: payloadJSON)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
             .transition(MagnetiteMotion.silkContentTransition)
             .animation(MagnetiteMotion.sequoiaSilk, value: targetId)
         } else if let fault = pluginRuntime.host.faultInfo(pluginId: targetId) {

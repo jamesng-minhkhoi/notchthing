@@ -47,22 +47,14 @@ struct IconHaloButton: View {
 struct FourBarEqualizer: View {
     let isPlaying: Bool
     var isDimmed: Bool = false
+    /// Previews show the bars mid-beat.
+    var isStill = false
     var tint: Color = MagnetiteColor.equalizerGreen
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.12, paused: !isPlaying || MagnetiteMotion.reduceMotion)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 2.5) {
-                ForEach(0..<4, id: \.self) { idx in
-                    let h: CGFloat = isPlaying ? CGFloat(5 + 8 * abs(sin(t * 4.2 + Double(idx) * 0.9))) : 4
-                    Capsule(style: .continuous)
-                        .fill(tint.opacity(isDimmed ? 0.65 : 1.0))
-                        .frame(width: 2.5, height: h)
-                        .animation(.easeOut(duration: 0.22), value: isPlaying)
-                }
-            }
-            .frame(height: 14)
-        }
+        let mode: EqualizerLayer.Mode = !isPlaying ? .paused : (isStill || MagnetiteMotion.reduceMotion ? .still : .playing)
+        EqualizerLayer(mode: mode, color: tint.opacity(isDimmed ? 0.65 : 1.0), radius: 1.25)
+            .frame(width: 17.5, height: 14)
     }
 }
 
