@@ -6,6 +6,28 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.5.4</title>
+      <sparkle:version>2.5.4</sparkle:version>
+      <sparkle:shortVersionString>2.5.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Wed, 23 Dec 2026 19:39:21 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.5.4 — Quieter &amp; Better Fitting</h3>
+        <ul>
+          <li>Spinners, music bars and the running timer looked small but kept your Mac busy. They now use almost no CPU.</li>
+          <li>Tall plugin pages scroll. Before, items at the bottom of Pocket could be cut off.</li>
+          <li>On MacBooks with a notch, the closed bar hugs the camera instead of stretching across the menu bar.</li>
+          <li>World Clock shows both of your cities in Overview.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.5.4/NotchThing-2.5.4-arm64.zip"
+        sparkle:edSignature="M1Gz8JKn4xJz+qWtwoFbNXzi9TVV0BwgMiwSRc4xxZqVom1HC+QmnAW1ZVuk15tR2M24WrKrv0IMxklMayDiCw=="
+        length="8551449"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.5.3</title>
       <sparkle:version>2.5.3</sparkle:version>
       <sparkle:shortVersionString>2.5.3</sparkle:shortVersionString>

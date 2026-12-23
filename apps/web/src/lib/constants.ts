@@ -9,7 +9,7 @@ export const STYLES_CHECKOUT_URL = process.env.NEXT_PUBLIC_STYLES_CHECKOUT_URL ?
 export const STYLES_ON_SALE = STYLES_CHECKOUT_URL.startsWith("https://");
 
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.5.3";
+export const LATEST_VERSION = "2.5.4";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -135,6 +135,17 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.5.4",
+    date: "December 2026",
+    title: "Quieter & Better Fitting",
+    highlights: [
+      "Spinners, music bars and the running timer looked small but kept your Mac busy. They now use almost no CPU.",
+      "Tall plugin pages scroll. Before, items at the bottom of Pocket could be cut off.",
+      "On MacBooks with a notch, the closed bar hugs the camera instead of stretching across the menu bar.",
+      "World Clock shows both of your cities in Overview.",
+    ],
+  },
   {
     version: "v2.5.3",
     date: "December 2026",
