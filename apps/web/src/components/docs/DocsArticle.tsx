@@ -22,7 +22,7 @@ export function DocsArticle({ slug }: { slug: string }) {
 
   if (slug === "testing") return <>
     <header className="docs-page-head"><h1>Simulator &amp; testing</h1><p>Preview plugins in the browser, then test state and host events in CI.</p></header>
-    <section id="browser-simulator" className="docs-article-section"><h2 className={heading}>Browser simulator</h2><p className={lead}>Hot-reload into <code>~/Library/Application Support/NotchThing/DevPlugins/</code> and preview in Chrome with <code>npx @notchthing/cli dev ./my-plugin --preview</code>.</p><CodeBlock filename="terminal" code={`npx @notchthing/cli dev ./my-plugin --preview`} /></section>
+    <section id="browser-simulator" className="docs-article-section"><h2 className={heading}>Browser simulator</h2><p className={lead}>Hot-reload into <code>~/Library/Application Support/NotchThing/DevPlugins/</code> and preview in Chrome with <code>npx @notchthing/cli dev ./my-plugin --preview</code>. People can change what their cards look like, so use color names like <code>primary</code> and <code>amber</code> instead of hex values, and try the Style switch in the simulator. A page taller than the notch scrolls.</p><CodeBlock filename="terminal" code={`npx @notchthing/cli dev ./my-plugin --preview`} /></section>
     <section id="test-in-ci" className="docs-article-section"><h2 className={heading}>Test in CI</h2><p className={lead}>Use <code>@notchthing/sdk/testing</code> with <code>harness.action</code>, <code>harness.event</code>, and <code>harness.keyDown</code>.</p><CodeBlock filename="test/plugin.test.mjs" code={TESTING_CODE} /></section>
     <p className="docs-next"><Link href="/docs/permissions">Next: Sandbox &amp; permissions →</Link></p>
   </>;

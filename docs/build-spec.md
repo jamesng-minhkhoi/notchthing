@@ -32,7 +32,7 @@ Every feature built must pass these concrete verification gates before being mar
 ### A. Unit & Persistence (`declared` -> `connected`)
 - **URL Parser & Classifier:** Unit tests verify YouTube (`watch?v=`, `youtu.be/`, `playlist?list=`), Spotify (`open.spotify.com/track|album|playlist/`), and SoundCloud (`soundcloud.com/artist/track|sets/`) URLs classify correctly, and invalid/unsupported URLs return typed rejection errors.
 - **SwiftData Library & Bookmarks:** Unit tests verify CRUD for `Track`, `Folder`, `Tag`; security-scoped bookmark resolution for local files; missing-file detection when a local file is moved/deleted; JSON & M3U export/import round-trip without data loss.
-- **Freemium Gate:** Unit tests verify Free tier enforces the 35-track cap cleanly and Pro license state unlocks unlimited tracks, folders, tags, lyrics, floating mode, and backup export.
+- **Styles Gate:** Unit tests verify nothing but Styles needs a license, and that only a definite answer from Polar locks it (`StylesLicenseTests`).
 
 ### B. Interactive & UI Verification (`rendered` -> `interactive`)
 - **Notch & Multi-Display Geometry (`device`):**
@@ -57,9 +57,8 @@ Every feature built must pass these concrete verification gates before being mar
   - Verify CoreAudio system default output switcher (`AudioObjectSetPropertyData`) moves local, `WKWebView`, and Spotify audio to AirPods/External DAC.
   - Verify Dual-Mode Now Playing ignores self-originating `WKWebView`/Spotify-stash events and yields external playback when starting a stashed track (test `MRMediaRemote` behavior on macOS 15.4+ / 26+).
 - **Failure, Offline & Licensing Modes (`failure-tested`):**
-  - Disconnect Wi-Fi: local files continue playing; streaming rows show `48%` opacity + `wifi.slash` without crashing; Pro offline grace (`30`-day soft check) remains unlocked.
+  - Disconnect Wi-Fi: local files continue playing; streaming rows show `48%` opacity + `wifi.slash` without crashing; Styles stays unlocked.
   - Move a local `.mp3` on disk: same-volume moves auto-resolve; missing/trashed files show `"File moved · Local"` + `[Locate…]`; external volume/iCloud offline files label distinctly.
-  - Hit `35/35` Free cap: track #36 triggers non-blocking toast without losing clipboard URL; Pro downgrade keeps existing tracks/folders/export readable.
 - **Accessibility & Sparkle (`device` -> `production`):**
   - Verify `Reduce Motion` degrades all springs/dissolves/pop-ins to `150ms` crossfades; `Reduce Transparency` uses opaque `#050507`/`#0C0C10` surfaces; VoiceOver & keyboard-only flows work end-to-end.
   - Verify Sparkle 2 EdDSA `appcast.xml` (`minimumSystemVersion 14.2`) never interrupts active playback.

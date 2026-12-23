@@ -249,6 +249,8 @@ struct SettingsSliderRow: View {
 struct SettingsVisualCard<Thumbnail: View>: View {
     let label: String
     let isSelected: Bool
+    /// Five to a row instead of three.
+    var isCompact = false
     let action: () -> Void
     @ViewBuilder let thumbnail: () -> Thumbnail
     @State private var isHovered = false
@@ -263,11 +265,12 @@ struct SettingsVisualCard<Thumbnail: View>: View {
                 .frame(height: 46)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 Text(label)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: isCompact ? 11 : 12, weight: .medium))
                     .foregroundStyle(isSelected ? SettingsPalette.ink : SettingsPalette.muted)
                     .lineLimit(1)
+                    .minimumScaleFactor(isCompact ? 0.82 : 1)
             }
-            .padding(8)
+            .padding(isCompact ? 5 : 8)
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)

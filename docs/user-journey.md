@@ -19,13 +19,12 @@ End-to-end flows connecting triggers, surfaces, motion transitions, edge branche
    - Shows `300×52pt` toast (`matrix-dot-loader` / `thinking-states` `"Fetching metadata…"` -> `text-states-swap` `"Added to Inbox"`, `2.0s` auto-dismiss).
 4. **Branch B — Hold (`>= 500ms`):**
    - Reveals Folder Hold Pills (`Inbox`, top 5 folders + horizontal scroll, `+` New Folder) with `avatar-group-hover` lift.
-   - Dropping on `+` files the track and prompts inline for folder name (Free users see `Inbox` + `Unlock Folders (Pro)`).
+   - Dropping on `+` files the track and prompts inline for folder name.
 5. **Branch C — Playlist / Album / Set URL (or `watch?v=...&list=`):**
    - Prompts `"This Track"` vs `"Playlist (N tracks)"` -> `[Import All to New Folder] [Top 25] [Cancel]` (infinite `RD...` mixes cap at 25; private/unavailable tracks skipped).
 6. **Branch D — Edge Cases:**
    - *Batch / Folder:* Recursively imports supported audio, skips hidden/system files, shows 1 summary toast (`"Added 6 tracks · Skipped 1 unsupported"`).
    - *Duplicate (canonical URL / resolved path):* Single drop -> `"Already in <Folder> — [Jump to Track] [Add Anyway]"`; batch -> auto-skip.
-   - *Free 35/35 Cap:* Non-blocking toast (`"Free limit reached (35/35) — Remove a track or Unlock Pro"`), URL stays in clipboard.
    - *Unsupported / `.m4p` DRM:* Quiet error toast without adding broken row.
 
 ---
@@ -59,7 +58,7 @@ End-to-end flows connecting triggers, surfaces, motion transitions, edge branche
 
 ---
 
-## Journey 6: Pro Upgrade, Offline Grace & Sparkle Updates
-1. **Upgrade:** Enter signed Pro key -> `30`-day soft offline entitlement cache -> unlocks unlimited tracks, folders, tags, mini-player, lyrics, speed/timer, backups.
+## Journey 6: Styles, License & Sparkle Updates
+1. **Styles:** Settings → Appearance → pick a style (previews on the stage only) → `Unlock for $9` opens Polar → paste the key → the notch wears it. Works offline afterwards; removing the key returns the notch to Standard and keeps the person's own styles.
 2. **Downgrade / Refund:** Non-destructive — existing tracks/folders/tags remain readable & exportable.
 3. **Updates:** Sparkle 2 EdDSA-signed `appcast.xml` (`minimumSystemVersion 14.2`); never interrupts active playback.

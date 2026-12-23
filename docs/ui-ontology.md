@@ -12,14 +12,14 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 | `surface.pillCollapsed` | `NSPanel` (non-notch / external display) | `180×30pt`, `radius.pill` (`999pt`) | `surface.pill`, `border.rim` (`0.5px`) | Non-notched screen; `motion.collapse` |
 | `surface.hudExpanded` | Same `NSPanel` morphed via `matchedGeometryEffect` | `410pt` wide (`~148pt` tall); `radius.hud` (`24pt` bottom) | `surface.hud` + `tint.artworkAmbient` (`12%`) + `border.rim` | `200ms` hover / `0ms` drag / click; `motion.expand` |
 | `surface.hudVideo` | In-place expansion of `surface.hudExpanded` | `410×231pt` (`16:9` video frame); `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | `play.rectangle` on YouTube track; `card-resize` + `motion.subviewSlide` |
-| `surface.hudLyrics` | In-place swap inside `surface.hudExpanded` | `410×148pt`; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | `quote.bubble` (Pro); `motion.subviewSlide` (`14pt` X) |
+| `surface.hudLyrics` | In-place swap inside `surface.hudExpanded` | `410×148pt`; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | `quote.bubble`; `motion.subviewSlide` (`14pt` X) |
 | `surface.hudOutputTools` | Anchored popover from `headphones` halo | `260pt` wide, auto-height; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | `headphones` click; `dropdown-menu-morph` |
 | `surface.dropToast` | Notch-anchored `NSPanel` (Success / Batch / Error / Cap / `⌘Z` Undo) | `300×52pt`; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | Quick drop `< 500ms` or delete; `motion.toast` + `text-states-swap` |
 | `surface.folderHold` | Notch-anchored `NSPanel` | `340pt` wide; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | Drag hold `>= 500ms`; `motion.snap` + `card-resize` |
 | `surface.playlistPrompt` | Notch-anchored `NSPanel` | `360pt` wide; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | Playlist/Album/Set URL drop; `card-resize` |
 | `surface.duplicatePrompt` | Notch-anchored `NSPanel` | `340pt` wide; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | Single duplicate URL/file drop; `motion.snap` |
 | `surface.spotlight` | Centered floating `NSPanel` (keyboard-focusable) | `560pt` wide, max `440pt` tall; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | `⌘K` or `list.bullet`; `motion.overlay` |
-| `surface.miniPlayer` | Detached floating `NSPanel` (`.floating`, clamped on display change) | `260×68pt`; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | `pip.enter` (Pro); `motion.overlay` |
+| `surface.miniPlayer` | Detached floating `NSPanel` (`.floating`, clamped on display change) | `260×68pt`; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | `pip.enter`; `motion.overlay` |
 | `surface.menuBarItem` | `NSStatusItem` (`menubar-icon.svg` template, drop target) | `18×18pt` icon + native `NSMenu`: identity header first (`MenuBarHeaderView`, `52pt`: chosen app icon `36pt`, **NotchThing**, status dot + the Settings sidebar's update line with the version, chevron), then the actions; titles carry no shortcut text (the key column shows it); `Quit NotchThing` sits alone after a separator | System menu bar template; header highlight `quaternaryLabelColor`, dot green / grey / `settings.accent` / red by update state | Always active; quick drop -> `Inbox`; header click -> Settings › Updates (`openSettings(category:)`) |
 | `surface.onboarding` | `NSWindow` (titled, transparent title bar, `.floating`) — `OnboardingWindowController` | `780×620pt`; left column `404pt`; stage inset `12pt`, `radius.overlay` (`16pt`) | `settings.paper` + `SettingsWallpaper` stage, pure-black notch preview | First launch (`nt.onboardingV3Seen`) + `Welcome Guide…`; steps 1–2 swap with `motion.subviewSlide` + `silkContentTransition` |
 | `surface.onboardingCoach` | SwiftUI card inside the HUD `VStack`, under `unifiedMorphHUD` (`NotchWindowState.coach`) | `340pt` wide, `radius.overlay` (`16pt`), arrow `12pt`; panel `330 -> 560pt` while active | `settings.paper`, `border.rim` (`0.5px` ink `.12`) | "Show me around" (steps 3–5); in `sequoiaSnappy` scale `.96` top, out `easeOut .18`; rides HUD expand/collapse in the same transaction |
@@ -75,7 +75,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
   - `surface.miniPlayer` (`260×68pt` floating) detaches from `surface.hudExpanded` and docks back on `pip.exit`.
 - **Composition (`CONTAINS`):**
   - `surface.hudExpanded (PlayerStage)` -> `comp.artwork (64×64)` + `comp.equalizer` + `comp.scrubBar` + `3× comp.iconHalo (Transport)` + `up to 4× comp.iconHalo (Video?, Lyrics, Output, Library + comp.notificationBadge)`.
-  - `surface.spotlight` -> `comp.textInput` + `comp.underlineTabs` + (`comp.emptyState` `XOR` `[comp.trackRow | comp.queueRow]`) + Footer (`35/35` cap + `comp.buttonPrimary` when Free).
+  - `surface.spotlight` -> `comp.textInput` + `comp.underlineTabs` + (`comp.emptyState` `XOR` `[comp.trackRow | comp.queueRow]`) + Footer (shortcuts; no limits, no upsell).
 
 ---
 
@@ -96,7 +96,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 - `NEVER` embed search bars, folder chip rails, or track lists inside `surface.hudExpanded` (`410pt` notch HUD).
 - `NEVER` render inline `#tag` pills inside `comp.trackRow` (keep clean 2-line `Title` / `Artist · Source · Folder` rows).
 - `NEVER` trigger OS System Audio Recording permission prompts (`CoreAudio Process Tap`) on first launch.
-- `NEVER` gate `surface.pillCollapsed` (non-notched/external display pill) behind Pro.
+- `NEVER` gate anything but Styles behind a license: no plugin, track limit, display mode or existing Appearance setting.
 - `NEVER` force-restart the app for a Sparkle update while audio is actively playing.
 - `NEVER` use system blue (default `.switch` toggles, `.borderedProminent`, accent-blue fills) inside `surface.settings`; use `settings.switch` / `settings.primaryPill` and the single `settings.accent` detail tint.
 - `NEVER` make drag the only way to pin a plugin in `surface.settings`; the row placement menu must offer every pin state.
@@ -105,6 +105,12 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 - `NEVER` let the Settings sidebar footer and the Updates pane disagree about update status; both read `SettingsSidebar.statusLine`.
 - `NEVER` draw a notch inside a Settings pane's stage content or scale stage content on a pane switch; the stage owns one `SettingsStageNotch` that stays at the top edge and morphs its size (Plugins `320 × 34` for the pin wings, else the person's collapsed size), because per-pane notches dissolving with scale `0.96` made the notch jump `12.7pt` and ghost between widths.
 - `NEVER` let decoration or anything drawn past a stage take clicks: `clipShape`/`clipped` clip drawing, not hit-testing. Stages end in `.contentShape(<their clip shape>)` and wallpaper is `.allowsHitTesting(false)`, because the wallpaper blobs (1.2× the stage width) swallowed clicks in the controls column and the old rail (`SettingsHitTestTests`).
-- `NEVER` destroy or lock out existing tracks, folders, or JSON/M3U export when a Pro license is deactivated or >35 tracks exist.
+- `NEVER` lock Styles because a Mac is offline or the license service misbehaves; only Polar's own `ResourceNotFound` locks, and it never deletes a style someone made.
+- `NEVER` put a style on the closed notch, tab bar, toasts or drop target: they stay on pure black. A style starts at a card (`StudioOLEDCard`) or an opened page (`styledPage`).
+- `NEVER` use a fixed color (`Color.white`, `MagnetiteColor.*`) inside a card; ask `look` (`\.notchStyle`) for a role, because the card can be white, a photo or one ink.
+- `NEVER` draw a glow or shadow around a paid style.
+- `NEVER` let a plugin page run past the `330pt` panel; `FittingPage` sizes it to its content and scrolls the rest (`BECAUSE` a hardware notch takes ~`28pt` more, and plugins decide their own height).
+- `NEVER` loop with SwiftUI (`repeatForever`, `TimelineView(.animation)`) in the notch: it re-evaluates the whole open HUD every frame, a full core for one spinner. Use `LoopingLayer` / `EqualizerLayer` (`BECAUSE` Core Animation runs in the window server). Only loops that end within seconds are exempt (`scripts/verify.sh` lists them).
+- `NEVER` show a price or a buy button in a build without a shop (`StylesShop.bundled == nil`).
 - `NEVER` name a plugin in onboarding tour copy or hardcode plugin IDs to drive it; read the registry, `hasDropTarget`, and toast kinds.
 - `NEVER` keep the panel at `560pt` once `coach == nil`; `endTour` shrinks it back to `330pt`.

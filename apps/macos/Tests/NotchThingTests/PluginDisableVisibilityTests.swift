@@ -165,7 +165,7 @@ struct PluginDisableVisibilityTests {
             let hud = NotchHUDView(
                 windowState: NotchWindowState(),
                 playback: engine,
-                library: LibraryStore(storageURL: nil, isPro: true),
+                library: LibraryStore(storageURL: nil),
                 pluginRuntime: rt,
                 onOpenSpotlight: {},
                 onOpenPluginStore: {},

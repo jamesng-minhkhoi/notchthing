@@ -16,6 +16,16 @@ export type DropType =
   | "drop:image"
   | "drop:text";
 
+/**
+ * What a color means, not which color it is. The person picks the style, and the host picks the shade:
+ * your plugin may be drawn on black, on a light card, on a photo, or in a single ink.
+ *
+ * - `primary` / `secondary` / `muted`: text, from most to least important.
+ * - `green` good or done · `amber` careful · `red` trouble · `blue` / `purple` neutral categories.
+ *
+ * In a one-ink style every token looks the same, so never let color be the only signal:
+ * pair it with a word, a number or an icon.
+ */
 export type NotchColor =
   | "primary"
   | "secondary"

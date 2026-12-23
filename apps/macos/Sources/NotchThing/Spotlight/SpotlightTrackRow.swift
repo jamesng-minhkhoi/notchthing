@@ -10,7 +10,6 @@ struct SpotlightTrackRow: View {
     var isDragging: Bool = false
     var isSettling: Bool = false
     let folders: [FolderRecord]
-    let isPro: Bool
     let onPlay: () -> Void
     let onEnqueueNext: () -> Void
     let onToggleFavorite: () -> Void
@@ -88,7 +87,7 @@ struct SpotlightTrackRow: View {
             Button("Play", action: onPlay)
             Button("Play Next", action: onEnqueueNext)
             Button(track.isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
-            if isPro && !folders.isEmpty {
+            if !folders.isEmpty {
                 Menu("Move to Folder") {
                     Button(LibraryStore.defaultFolder) { onMoveToFolder(LibraryStore.defaultFolder) }
                     ForEach(folders) { folder in

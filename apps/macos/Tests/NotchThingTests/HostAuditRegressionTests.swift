@@ -70,9 +70,9 @@ struct HostAuditRegressionTests {
         #expect(DropParser.canonicalKey(for: sc1, source: .soundcloud) == DropParser.canonicalKey(for: sc2, source: .soundcloud))
     }
 
-    @Test("LibraryBackup rejects malicious URLs and LibraryStore protects corrupt backups & Free undo cap")
-    func librarySafetyAndUndoCap() throws {
-        let store = LibraryStore(storageURL: nil, isPro: false)
+    @Test("LibraryBackup rejects malicious URLs and LibraryStore protects corrupt backups")
+    func librarySafetyAndUndo() throws {
+        let store = LibraryStore(storageURL: nil)
         let badBackup = #"{"version":1,"exportedAt":"2026-12-04T00:00:00Z","folders":[],"tracks":[{"#
             + #""title":"XSS","artist":"A","source":"spotify","urlString":"javascript:alert(1)","#
             + #""folderName":"Inbox","tags":[],"isFavorite":false}]}"#
@@ -88,13 +88,11 @@ struct HostAuditRegressionTests {
         let replacement = try #require(URL(string: "https://www.youtube.com/watch?v=replacement99"))
         _ = store.addTrack(title: "Rep", artist: "A", source: .youtube, url: replacement)
         store.undoLastDelete()
-        #expect(store.tracks.count == 35)
+        #expect(store.tracks.count == 36)
     }
 
-    @Test("LicenseManager offline grace is 30 days and custom registries cannot overwrite official plugins")
-    func licenseGraceAndOfficialRegistryProtection() {
-        #expect(LicenseManager.offlineGraceDays == 30 * 24 * 3600)
-
+    @Test("Custom registries cannot overwrite official plugins")
+    func officialRegistryProtection() {
         let official = RegistryEntry(
             id: "com.notchthing.focus-timer", name: "Focus Timer", shortName: "Focus",
             author: "NotchThing", official: true, builtIn: true,

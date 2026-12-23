@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { STYLES_ON_SALE } from "@/lib/constants";
 
 const questions = [
   {
@@ -16,6 +17,10 @@ const questions = [
     question: "Is it safe for work Macs and battery life?",
     answer: "NotchThing does not request Screen Recording or System Audio permissions, and disabled plugins use 0% CPU.",
   },
+  ...(STYLES_ON_SALE ? [{
+    question: "Is it free?",
+    answer: "Yes. The app, every plugin and every setting are free. Styles are the one thing you can buy: $9 once, for 3 Macs, with new styles included. Try them all in Settings first.",
+  }] : []),
 ];
 
 export function HomeFaq() {

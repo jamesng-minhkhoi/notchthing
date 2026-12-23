@@ -247,6 +247,11 @@ export const RUNTIME_INVARIANTS = [
     detail:
       "renderCard() renders inside a hard-clipped 172pt card (4 cards/page). ui.input submitActionId passes undefined payload on macOS (.onSubmit reads ctx.state.draft); ui.progress is display-only (use ui.slider for scrubbing).",
   },
+  {
+    title: "Color tokens carry meaning, never the only signal",
+    detail:
+      "People can restyle their notch: light cards, colored cards, photos, or a single ink. The host picks a readable shade for each token (green = good, amber = careful, red = trouble), and gauges use the style's accent. In a one-ink style every token looks the same, so pair color with a word, number or icon. Check all four with the Style switch in the --preview simulator.",
+  },
 ] as const;
 
 export const PERMISSION_MATRIX = [

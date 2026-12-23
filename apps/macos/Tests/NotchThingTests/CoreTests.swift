@@ -4,13 +4,13 @@ import Testing
 
 @Suite("CoreStoreAndPlayback")
 struct CoreTests {
-    private func makeInMemoryStore(isPro: Bool = false) -> LibraryStore {
-        LibraryStore(storageURL: nil, isPro: isPro)
+    private func makeInMemoryStore() -> LibraryStore {
+        LibraryStore(storageURL: nil)
     }
 
-    @Test("Enforces 35-track Free cap and canonical duplicate check")
-    func freeCapAndDuplicates() throws {
-        let store = makeInMemoryStore(isPro: false)
+    @Test("No track limit, and canonical duplicates are caught")
+    func unlimitedTracksAndDuplicates() throws {
+        let store = makeInMemoryStore()
         let firstURL = try #require(URL(string: "https://www.youtube.com/watch?v=id0"))
         let dupURL = try #require(URL(string: "https://youtu.be/id0"))
 
@@ -20,20 +20,16 @@ struct CoreTests {
         let dupRes = store.addTrack(title: "Track 0 Dup", artist: "Artist", source: .youtube, url: dupURL)
         if case .duplicate = dupRes {} else { Issue.record("Expected canonical duplicate") }
 
-        for i in 1..<35 {
+        for i in 1..<60 {
             let url = try #require(URL(string: "https://www.youtube.com/watch?v=id\(i)"))
             _ = store.addTrack(title: "Track \(i)", artist: "Artist", source: .youtube, url: url)
         }
-        #expect(store.tracks.count == 35)
-
-        let overURL = try #require(URL(string: "https://www.youtube.com/watch?v=over36"))
-        let overRes = store.addTrack(title: "Track 36", artist: "Artist", source: .youtube, url: overURL)
-        #expect(overRes == .freeCapReached)
+        #expect(store.tracks.count == 60)
     }
 
     @Test("Normalizes tags, deletes folders non-destructively, and supports JSON/M3U round-trip")
     func tagsFoldersAndBackup() throws {
-        let store = makeInMemoryStore(isPro: true)
+        let store = makeInMemoryStore()
         let folder = try #require(store.createFolder(named: "Chill"))
         let url = try #require(URL(string: "https://soundcloud.com/artist/track-1"))
 
@@ -54,7 +50,7 @@ struct CoreTests {
         let m3u = LibraryBackup.exportM3U(tracks: store.tracks)
         #expect(m3u.contains("#EXTM3U"))
 
-        let store2 = makeInMemoryStore(isPro: true)
+        let store2 = makeInMemoryStore()
         let imported = try LibraryBackup.importJSON(json, into: store2)
         #expect(imported == 1)
         #expect(store2.tracks.first?.tags == ["latenight"])
@@ -62,7 +58,7 @@ struct CoreTests {
 
     @Test("Filters 500 tracks in under 50ms")
     func searchPerformance500Tracks() throws {
-        let store = makeInMemoryStore(isPro: true)
+        let store = makeInMemoryStore()
         for i in 0..<500 {
             let url = try #require(URL(string: "https://www.youtube.com/watch?v=v\(i)"))
             _ = store.addTrack(title: "Track \(i)", artist: i == 420 ? "Nujabes" : "Artist \(i)", source: .youtube, url: url)
@@ -95,7 +91,7 @@ struct CoreTests {
 
     @Test("Reorders library tracks and Up Next queue items deterministically")
     func reorderLibraryAndQueue() throws {
-        let store = makeInMemoryStore(isPro: true)
+        let store = makeInMemoryStore()
         let u1 = try #require(URL(string: "https://www.youtube.com/watch?v=r1"))
         let u2 = try #require(URL(string: "https://www.youtube.com/watch?v=r2"))
         let u3 = try #require(URL(string: "https://www.youtube.com/watch?v=r3"))

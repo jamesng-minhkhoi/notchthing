@@ -198,6 +198,7 @@ struct NotchPluginTabBar: View {
 
 /// Renders either the 3A-2A Swiss Precision Hairline Overview or the active plugin inside the expanded HUD.
 struct NotchActivePluginStage: View {
+    @Environment(\.notchStyle) private var look
     let pluginRuntime: PluginRuntimeCoordinator
     let pluginId: String
     @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
@@ -241,7 +242,7 @@ struct NotchActivePluginStage: View {
                 shortName: "Music",
                 primaryMetric: "Player",
                 subLabel: "Music Stash",
-                accent: MagnetiteColor.equalizerGreen,
+                accent: look.color(.green),
                 isActive: true
             )]
             : []
@@ -254,7 +255,7 @@ struct NotchActivePluginStage: View {
                     ?? NotchAuraStyle.textValue(of: collapsed?.left)
                     ?? "Ready",
                 subLabel: NotchAuraStyle.textValue(of: collapsed?.left) ?? manifest.name,
-                accent: NotchAuraStyle.color(for: collapsed?.accentColor),
+                accent: look.isStandard ? NotchAuraStyle.color(for: collapsed?.accentColor) : look.color(collapsed?.accentColor ?? .primary),
                 isActive: collapsed != nil
             )
         }
@@ -265,7 +266,7 @@ struct NotchActivePluginStage: View {
             let rows: [[OverviewCellModel]] = stride(from: 0, to: items.count, by: 2).map {
                 Array(items[$0..<min($0 + 2, items.count)])
             }
-            let hairline = Color.white.opacity(0.08)
+            let hairline = look.wash(0.08)
 
             VStack(spacing: 0) {
                 Rectangle().fill(hairline).frame(height: 0.5)
@@ -304,20 +305,20 @@ struct NotchActivePluginStage: View {
                     Text(cell.shortName.uppercased())
                         .font(.system(size: 9.5, weight: .semibold))
                         .tracking(0.5)
-                        .foregroundStyle(cell.isActive ? cell.accent : MagnetiteColor.textMuted)
+                        .foregroundStyle(cell.isActive ? cell.accent : look.faint)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.28))
+                        .foregroundStyle(look.text(0.28))
                 }
                 Text(cell.primaryMetric)
                     .font(.system(size: 15, weight: cell.isActive ? .semibold : .medium, design: .monospaced))
-                    .foregroundStyle(cell.isActive ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                    .foregroundStyle(cell.isActive ? look.ink : look.sub)
                     .lineLimit(1)
                 Text(cell.subLabel)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(look.sub)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
@@ -356,7 +357,7 @@ struct NotchActivePluginStage: View {
         } else {
             Text("Plugin idle")
                 .font(.system(size: 12))
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
                 .frame(maxWidth: .infinity, minHeight: 48)
         }
     }
@@ -365,10 +366,10 @@ struct NotchActivePluginStage: View {
         VStack(spacing: 8) {
             Text("No plugins enabled yet")
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(MagnetiteColor.textPrimary)
+                .foregroundStyle(look.ink)
             Text("Click + above to choose what lives in your notch")
                 .font(.system(size: 11))
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
         }
         .frame(maxWidth: .infinity, minHeight: 72)
     }

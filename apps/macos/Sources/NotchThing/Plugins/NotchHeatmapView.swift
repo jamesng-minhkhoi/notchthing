@@ -3,6 +3,7 @@ import SwiftUI
 /// Declarative column-major activity heatmap (`rows: 7` for multi-week grids, `rows: 1` for 7-day strips)
 /// with diagonal wave bloom, spatial neighbor hover ripple, intensity shading, and click-to-pin day readout.
 struct NotchHeatmapView: View {
+    @Environment(\.notchStyle) private var look
     let cells: [Int]
     let rows: Int
     let color: Color
@@ -52,8 +53,8 @@ struct NotchHeatmapView: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundStyle(
                         activeLabel == nil
-                            ? MagnetiteColor.textMuted
-                            : (hoveredIndex != nil ? Color.white.opacity(0.90) : MagnetiteColor.textSecondary)
+                            ? look.faint
+                            : (hoveredIndex != nil ? look.text(0.90) : look.sub)
                     )
                     .lineLimit(1)
                     .frame(height: 15, alignment: .leading)
@@ -67,7 +68,7 @@ struct NotchHeatmapView: View {
     }
 
     private func heatmapGrid(colCount: Int, rowCount: Int, maxValue: Int, resolvedCell: CGFloat) -> some View {
-        let radius = max(2, resolvedCell * 0.28)
+        let radius = look.segmented ? 1 : max(2, resolvedCell * 0.28)
         let pad = spacing / 2
         return HStack(spacing: 0) {
             ForEach(0..<colCount, id: \.self) { col in
@@ -103,7 +104,7 @@ struct NotchHeatmapView: View {
 
     private func fillColor(value: Int, maxValue: Int) -> Color {
         if value < 0 { return .clear }
-        if value == 0 { return Color.white.opacity(0.06) }
+        if value == 0 { return look.wash(0.06) }
         if maxValue <= 1 { return color }
         let ratio = Double(value) / Double(max(1, maxValue))
         let alpha: Double = ratio >= 0.75 ? 0.94 : (ratio >= 0.45 ? 0.66 : (ratio >= 0.2 ? 0.42 : 0.24))
@@ -157,10 +158,10 @@ struct NotchHeatmapView: View {
             .overlay {
                 if borderAlpha > 0 {
                     RoundedRectangle(cornerRadius: spec.radius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(borderAlpha), lineWidth: isPinned ? 1.2 : 1)
+                        .strokeBorder(look.wash(borderAlpha), lineWidth: isPinned ? 1.2 : 1)
                 }
             }
-            .shadow(color: isHovered && value > 0 && !reduceMotion ? color.opacity(0.55) : .clear, radius: isHovered ? 5 : 0)
+            .shadow(color: isHovered && value > 0 && !reduceMotion && look.isStandard ? color.opacity(0.55) : .clear, radius: isHovered ? 5 : 0)
             .opacity(bloomed || reduceMotion ? 1 : 0)
             .scaleEffect(cellScale(isFuture: isFuture, isHovered: isHovered, isAdj: isAdj))
             .zIndex(isHovered ? 2 : (isAdj ? 1 : 0))
@@ -184,6 +185,7 @@ struct NotchHeatmapView: View {
 struct NotchCheckButton: View {
     let checked: Bool
     let tint: Color
+    var glyph = Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255)
     let size: CGFloat
     let accessibilityLabel: String
     let action: () -> Void
@@ -222,7 +224,7 @@ struct NotchCheckButton: View {
                     .fill(checked ? tint : tint.opacity(0.16))
                 Image(systemName: "checkmark")
                     .font(.system(size: max(9, size * 0.44), weight: .bold))
-                    .foregroundStyle(Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255))
+                    .foregroundStyle(glyph)
                     .opacity(checked ? 1 : 0)
                     .scaleEffect(checked ? 1 : 0.55)
                     .blur(radius: checked || MagnetiteMotion.reduceMotion ? 0 : 2)
@@ -243,6 +245,7 @@ struct NotchCheckButton: View {
 
 /// Color-coded page indicator dots with smooth visionOS pill elongation and hover lift.
 struct NotchPagerView: View {
+    @Environment(\.notchStyle) private var look
     let count: Int
     let activeIndex: Int
     let dotColors: [Color?]
@@ -257,7 +260,7 @@ struct NotchPagerView: View {
                 let isCurrent = index == activeIndex
                 let isHovered = hoveredIndex == index
                 let filledColor = index < dotColors.count ? dotColors[index] : nil
-                let strokeColor = filledColor ?? Color.white.opacity(isHovered ? 0.65 : 0.35)
+                let strokeColor = filledColor ?? look.wash(isHovered ? 0.65 : 0.35)
 
                 Button {
                     onSelect?(index)

@@ -46,7 +46,7 @@ struct SettingsHitTestTests {
         let rt = PluginRuntimeCoordinator()
         let um = UpdateManager()
         for category in SettingsCategory.allCases {
-            await assertColumnClickable(category.rawValue, stage: SettingsPaneStage(category: category, pluginRuntime: rt, updateManager: um, pinDrag: .constant(PinDragState())))
+            await assertColumnClickable(category.rawValue, stage: SettingsPaneStage(category: category, pluginRuntime: rt, updateManager: um, styles: .shared, pinDrag: .constant(PinDragState())))
         }
         for step in [1, 2] {
             await assertColumnClickable("Onboarding step \(step)", stage: OnboardingSetupStage(step: step, isPill: false, pluginRuntime: rt, entries: rt.registryEntries))

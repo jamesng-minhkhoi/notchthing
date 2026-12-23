@@ -7,6 +7,7 @@ struct SettingsPaneStage: View {
     let category: SettingsCategory
     let pluginRuntime: PluginRuntimeCoordinator
     let updateManager: UpdateManager
+    let styles: StyleStore
     @Binding var pinDrag: PinDragState
     @State private var appearanceExpanded = false
 
@@ -16,7 +17,7 @@ struct SettingsPaneStage: View {
                 content
                     .id(category)
                     .transition(MagnetiteMotion.silkContentTransition)
-                SettingsStageNotch(category: category, host: pluginRuntime.host, drag: $pinDrag, appearanceExpanded: appearanceExpanded)
+                SettingsStageNotch(category: category, host: pluginRuntime.host, drag: $pinDrag, appearanceExpanded: appearanceExpanded, styles: styles)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -24,7 +25,7 @@ struct SettingsPaneStage: View {
 
     @ViewBuilder private var content: some View {
         switch category {
-        case .appearance: SettingsAppearanceStage(previewExpanded: $appearanceExpanded)
+        case .appearance: SettingsAppearanceStage(previewExpanded: $appearanceExpanded, styles: styles)
         case .plugins: SettingsPinStage(host: pluginRuntime.host, drag: $pinDrag)
         case .behavior: SettingsBehaviorStage()
         case .display: SettingsDisplayStage()

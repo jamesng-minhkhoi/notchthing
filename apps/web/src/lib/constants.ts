@@ -1,5 +1,13 @@
 export const SITE_NAME = "NotchThing";
 export const GITHUB_URL = "https://github.com/jamesng-minhkhoi/notchthing";
+
+/**
+ * Paid styles. Nothing about buying shows anywhere on the site until this is set (docs/styles.md),
+ * so the site never advertises something people can't buy yet.
+ */
+export const STYLES_CHECKOUT_URL = process.env.NEXT_PUBLIC_STYLES_CHECKOUT_URL ?? "";
+export const STYLES_ON_SALE = STYLES_CHECKOUT_URL.startsWith("https://");
+
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const LATEST_VERSION = "2.5.3";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
@@ -120,7 +128,9 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Is it really free?",
-    a: "Yes. NotchThing is free and open source for macOS 14.2+ on Apple Silicon Macs.",
+    a: STYLES_ON_SALE
+      ? "Yes. The app, every plugin and every setting are free and open source. The only thing you can buy is Styles: $9 once for extra looks."
+      : "Yes. NotchThing is free and open source for macOS 14.2+ on Apple Silicon Macs.",
   },
 ] as const;
 

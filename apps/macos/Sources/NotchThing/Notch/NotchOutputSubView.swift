@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct NotchOutputSubView: View {
+    @Environment(\.notchStyle) private var look
     let playback: PlaybackEngine
     let onDone: () -> Void
 
@@ -29,7 +30,7 @@ struct NotchOutputSubView: View {
 
     private var outputRow: some View {
         HStack {
-            Text("Output").font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
+            Text("Output").font(MagnetiteFont.rowSub).foregroundStyle(look.sub)
             Spacer()
             Menu {
                 ForEach(devices) { dev in
@@ -43,7 +44,7 @@ struct NotchOutputSubView: View {
             } label: {
                 Text(devices.first(where: \.isDefault)?.name ?? "System Default")
                     .font(MagnetiteFont.rowTitle)
-                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .foregroundStyle(look.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -54,7 +55,7 @@ struct NotchOutputSubView: View {
 
     private var speedRow: some View {
         HStack {
-            Text("Speed").font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
+            Text("Speed").font(MagnetiteFont.rowSub).foregroundStyle(look.sub)
             Spacer()
             HStack(spacing: 2) {
                 ForEach([0.75, 1.0, 1.25, 1.5], id: \.self) { rate in
@@ -65,14 +66,14 @@ struct NotchOutputSubView: View {
                     } label: {
                         Text(label)
                             .font(MagnetiteFont.chip.weight(isSelected ? .semibold : .regular))
-                            .foregroundStyle(isSelected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                            .foregroundStyle(isSelected ? look.ink : look.sub)
                             .frame(width: 52, height: 24)
                             .contentShape(Capsule())
                             .background {
                                 if isSelected {
                                     Capsule(style: .continuous)
-                                        .fill(Color.white.opacity(0.16))
-                                        .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+                                        .fill(look.wash(0.16))
+                                        .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.14), lineWidth: 0.5))
                                         .matchedGeometryEffect(id: "speedThumb", in: speedNS)
                                 }
                             }
@@ -82,15 +83,15 @@ struct NotchOutputSubView: View {
                 }
             }
             .padding(2)
-            .background(Capsule(style: .continuous).fill(Color.white.opacity(0.05)))
-            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
+            .background(Capsule(style: .continuous).fill(look.wash(0.05)))
+            .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.08), lineWidth: 0.5))
             .opacity(playback.supportsSpeedControl ? 1.0 : 0.42)
         }
     }
 
     private var sleepRow: some View {
         HStack {
-            Text("Sleep").font(MagnetiteFont.rowSub).foregroundStyle(MagnetiteColor.textSecondary)
+            Text("Sleep").font(MagnetiteFont.rowSub).foregroundStyle(look.sub)
             Spacer()
             if isEditingCustom {
                 customSleepTrack
@@ -113,8 +114,8 @@ struct NotchOutputSubView: View {
                     }
                 }
                 .padding(2)
-                .background(Capsule(style: .continuous).fill(Color.white.opacity(0.05)))
-                .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
+                .background(Capsule(style: .continuous).fill(look.wash(0.05)))
+                .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.08), lineWidth: 0.5))
             }
         }
     }
@@ -123,7 +124,7 @@ struct NotchOutputSubView: View {
         HStack {
             Text("Stop after current track")
                 .font(MagnetiteFont.rowSub)
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
             Spacer()
             Toggle(
                 "Stop after current track",
@@ -145,7 +146,7 @@ struct NotchOutputSubView: View {
                     TextField("45", text: $customMinutes)
                         .textFieldStyle(.plain)
                         .font(MagnetiteFont.chip.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(MagnetiteColor.textPrimary)
+                        .foregroundStyle(look.ink)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 28)
                         .offset(y: numberPopY)
@@ -155,12 +156,12 @@ struct NotchOutputSubView: View {
                         .onSubmit { applyCustomTimer() }
                     Text("m")
                         .font(MagnetiteFont.caption)
-                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .foregroundStyle(look.sub)
                 }
                 trackMiniButton("plus", label: "Increase sleep timer by 5 minutes") { stepCustomMinutes(by: 5) }
             }
             Spacer(minLength: 4)
-            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 14)
+            Rectangle().fill(look.wash(0.12)).frame(width: 1, height: 14)
             HStack(spacing: 4) {
                 trackMiniButton("checkmark", label: "Apply custom sleep timer", emphasized: true) { applyCustomTimer() }
                 trackMiniButton("xmark", label: "Cancel custom sleep timer") {
@@ -170,8 +171,8 @@ struct NotchOutputSubView: View {
         }
         .padding(.horizontal, 3)
         .frame(width: 218, height: 28)
-        .background(Capsule(style: .continuous).fill(Color.white.opacity(0.06)))
-        .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+        .background(Capsule(style: .continuous).fill(look.wash(0.06)))
+        .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.14), lineWidth: 0.5))
     }
 
     private func sleepSegment(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -180,14 +181,14 @@ struct NotchOutputSubView: View {
         } label: {
             Text(label)
                 .font(MagnetiteFont.chip.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
+                .foregroundStyle(selected ? look.ink : look.sub)
                 .frame(width: 52, height: 24)
                 .contentShape(Capsule())
                 .background {
                     if selected {
                         Capsule(style: .continuous)
-                            .fill(Color.white.opacity(0.16))
-                            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+                            .fill(look.wash(0.16))
+                            .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.14), lineWidth: 0.5))
                             .matchedGeometryEffect(id: "sleepThumb", in: sleepNS)
                     }
                 }
@@ -204,9 +205,9 @@ struct NotchOutputSubView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: emphasized ? .bold : .semibold))
-                .foregroundStyle(MagnetiteColor.textPrimary)
+                .foregroundStyle(look.ink)
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(Color.white.opacity(emphasized ? 0.20 : 0.08)))
+                .background(Circle().fill(look.wash(emphasized ? 0.20 : 0.08)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

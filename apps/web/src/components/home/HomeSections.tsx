@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Check, Music2, Sparkles, Timer } from "lucide-react";
 import { Pill } from "@/components/ui/Pill";
 import { HomeFaq } from "./HomeFaq";
+import { StylesSection } from "./StylesSection";
 import { PluginPlacementRows } from "./PluginPlacementRows";
 
 const checklist = [
@@ -108,6 +109,8 @@ export function HomeSections() {
           ))}
         </ul>
       </section>
+
+      <StylesSection />
 
       <HomeFaq />
     </div>

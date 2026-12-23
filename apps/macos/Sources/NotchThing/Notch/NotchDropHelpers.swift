@@ -131,6 +131,7 @@ struct NotchDropOverlay: View {
 }
 
 struct NotchMicroBar: View {
+    @Environment(\.notchStyle) private var look
     let playback: PlaybackEngine
     let windowState: NotchWindowState
     let onCollapse: () -> Void
@@ -145,27 +146,27 @@ struct NotchMicroBar: View {
                         Image(systemName: "chevron.left").font(.system(size: 9, weight: .semibold))
                         Text("Player").font(MagnetiteFont.caption.weight(.medium))
                     }
-                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .foregroundStyle(look.ink)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(Capsule(style: .continuous).fill(Color.white.opacity(0.08)))
+                    .background(Capsule(style: .continuous).fill(look.wash(0.08)))
                 }
                 .buttonStyle(.plain)
             } else {
                 Text(playback.currentTrack?.source.rawValue ?? "NotchThing")
                     .font(MagnetiteFont.caption)
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(look.sub)
                 if playback.isAdPlaying {
                     Text("· Ad Playing")
                         .font(MagnetiteFont.caption.weight(.medium))
-                        .foregroundStyle(MagnetiteColor.warning)
+                        .foregroundStyle(look.warning)
                 }
             }
             Spacer()
             Button { windowState.isPinnedOpen.toggle() } label: {
                 Image(systemName: windowState.isPinnedOpen ? "pin.fill" : "pin")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(windowState.isPinnedOpen ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
+                    .foregroundStyle(windowState.isPinnedOpen ? look.ink : look.faint)
                     .frame(width: 22, height: 18)
             }
             .buttonStyle(.plain)
@@ -173,7 +174,7 @@ struct NotchMicroBar: View {
             Button(action: onCollapse) {
                 Image(systemName: "chevron.up")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .foregroundStyle(look.faint)
                     .frame(width: 22, height: 18)
             }
             .buttonStyle(.plain)

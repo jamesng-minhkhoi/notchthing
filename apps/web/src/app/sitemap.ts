@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { STYLES_ON_SALE } from "@/lib/constants";
+
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://notchthing.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -17,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/docs/publish",
     "/changelog",
     "/privacy",
+    ...(STYLES_ON_SALE ? ["/terms"] : []),
     "/llms.txt",
     "/llms-full.txt",
     "/docs.md",

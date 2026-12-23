@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Native SwiftUI renderer for NotchThing's Declarative `NotchNode` tree.
 public struct NotchNodeRenderer: View {
+    @Environment(\.notchStyle) private var look
     public let node: NotchNode
     public let onAction: (String, String?) -> Void
 
@@ -69,7 +70,7 @@ public struct NotchNodeRenderer: View {
             Spacer(minLength: minLength.map { CGFloat($0) })
 
         case let .text(value, size, weight, color, mono, lines):
-            let tint = resolvedColor(color ?? .primary)
+            let tint = look.color(color ?? .primary)
             if size == .hero || mono == true, value.contains(where: \.isNumber) {
                 RollingDigitsText(
                     value: value,
@@ -86,13 +87,13 @@ public struct NotchNodeRenderer: View {
 
         case let .icon(sfSymbol, color, size):
             if sfSymbol.hasPrefix("brand:") {
-                NotchBrandGlyph(token: sfSymbol, tint: resolvedColor(color ?? .primary), size: CGFloat(size ?? 13))
+                NotchBrandGlyph(token: sfSymbol, tint: look.color(color ?? .primary), size: CGFloat(size ?? 13))
             } else if sfSymbol.hasPrefix("status:") {
-                NotchStatusGlyph(token: sfSymbol, tint: resolvedColor(color ?? .primary))
+                NotchStatusGlyph(token: sfSymbol, tint: look.color(color ?? .primary))
             } else if sfSymbol.hasPrefix("tile:") {
                 let dim = CGFloat(size ?? 28)
                 let sym = String(sfSymbol.dropFirst(5))
-                let tint = resolvedColor(color ?? .green)
+                let tint = look.color(color ?? .green)
                 RoundedRectangle(cornerRadius: max(6, dim * 0.28), style: .continuous)
                     .fill(tint.opacity(0.16))
                     .frame(width: dim, height: dim)
@@ -104,7 +105,7 @@ public struct NotchNodeRenderer: View {
             } else {
                 Image(systemName: sfSymbol)
                     .font(.system(size: CGFloat(size ?? 13), weight: .medium))
-                    .foregroundStyle(resolvedColor(color ?? .primary))
+                    .foregroundStyle(look.color(color ?? .primary))
             }
 
         case let .image(src, size, radius):
@@ -112,7 +113,7 @@ public struct NotchNodeRenderer: View {
             AsyncImage(url: NotchImageURLValidator.safeURL(from: src)) { img in
                 img.resizable().scaledToFill()
             } placeholder: {
-                Color.white.opacity(0.1)
+                look.wash(0.1)
             }
             .frame(width: dim, height: dim)
             .clipShape(RoundedRectangle(cornerRadius: CGFloat(radius ?? 8), style: .continuous))
@@ -120,40 +121,40 @@ public struct NotchNodeRenderer: View {
         case let .badge(label, color, pulse):
             HStack(spacing: 5) {
                 if pulse == true {
-                    PulsingBadgeDot(color: resolvedColor(color ?? .green))
+                    PulsingBadgeDot(color: look.color(color ?? .green))
                 } else {
                     Circle()
-                        .fill(resolvedColor(color ?? .green))
+                        .fill(look.color(color ?? .green))
                         .frame(width: 6, height: 6)
                 }
                 Text(label)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.9))
+                    .foregroundStyle(look.text(0.9))
                     .lineLimit(1)
             }
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Color.white.opacity(0.08), in: Capsule())
+            .background(look.wash(0.08), in: Capsule())
 
         case let .progress(value, color, _, _):
-            NotchAnimatedProgressBar(value: value, color: resolvedColor(color ?? .green))
+            NotchAnimatedProgressBar(value: value, color: look.gauge(color ?? .green))
 
         case let .ring(value, label, color, size):
             let dim = CGFloat(size ?? 64)
             let clamped = max(0, min(1, value))
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.10), lineWidth: 4)
+                    .stroke(look.track(0.10), style: ringStroke(diameter: dim))
                 Circle()
                     .trim(from: 0, to: clamped)
-                    .stroke(resolvedColor(color ?? .amber), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .stroke(look.gauge(color ?? .amber), style: ringStroke(diameter: dim, cap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.35), value: clamped)
                 if let label, !label.isEmpty {
                     Text(label)
                         .font(.system(size: max(11, dim * 0.21), weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(look.isStandard ? Color.white : look.gauge(color ?? .amber))
                         .monospacedDigit()
                 }
             }
@@ -163,7 +164,7 @@ public struct NotchNodeRenderer: View {
             NotchPrecisionRuler(
                 value: value,
                 ticks: ticks ?? 41,
-                accent: resolvedColor(color ?? .amber)
+                accent: look.gauge(color ?? .amber)
             )
 
         case let .slider(value, minVal, maxVal, actionId, color):
@@ -176,14 +177,14 @@ public struct NotchNodeRenderer: View {
                 ),
                 in: lo...max(lo + 0.01, hi)
             )
-            .tint(resolvedColor(color ?? .green))
+            .tint(look.gauge(color ?? .green))
             .controlSize(.mini)
 
         case let .toggle(label, value, actionId):
             HStack {
                 Text(label)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.9))
+                    .foregroundStyle(look.text(0.9))
                 Spacer()
                 Toggle("", isOn: Binding(
                     get: { value },
@@ -208,10 +209,10 @@ public struct NotchNodeRenderer: View {
             )
             .textFieldStyle(.plain)
             .font(.system(size: 12))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(look.isStandard ? Color.white : look.ink)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(look.wash(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .onSubmit {
                 if let submit = submitActionId {
                     onAction(submit, nil)
@@ -222,7 +223,7 @@ public struct NotchNodeRenderer: View {
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(0..<4, id: \.self) { idx in
                     Capsule()
-                        .fill(resolvedColor(color ?? .green))
+                        .fill(look.gauge(color ?? .green))
                         .frame(width: 2.5, height: active ? CGFloat([6, 12, 9, 11][idx]) : 3)
                 }
             }
@@ -241,7 +242,7 @@ public struct NotchNodeRenderer: View {
                 a11yHint: a11yHint,
                 menuItems: menuItems,
                 onMenuAction: onAction,
-                resolveColor: resolvedColor
+                resolveColor: look.color
             ) {
                 onAction(actionId, payloadJSON)
             }
@@ -253,20 +254,20 @@ public struct NotchNodeRenderer: View {
                 Text(label)
                     .font(.system(size: 11.5, weight: .medium))
             }
-            .foregroundStyle(Color.white.opacity(0.75))
+            .foregroundStyle(look.text(0.75))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .foregroundStyle(Color.white.opacity(0.24))
+                    .foregroundStyle(look.wash(0.24))
             )
 
         case let .heatmap(cells, rows, color, cellSize, spacing, todayIndex, cellLabels):
             NotchHeatmapView(
                 cells: cells,
                 rows: rows ?? 7,
-                color: resolvedColor(color ?? .green),
+                color: look.isStandard ? look.color(color ?? .green) : look.ink,
                 cellSize: CGFloat(cellSize ?? 10),
                 spacing: CGFloat(spacing ?? 2.5),
                 todayIndex: todayIndex,
@@ -274,7 +275,7 @@ public struct NotchNodeRenderer: View {
             )
 
         case let .pager(count, activeIndex, dotColors, actionId):
-            let resolvedDots = (dotColors ?? []).map { $0.map { resolvedColor($0) } }
+            let resolvedDots = (dotColors ?? []).map { $0.map { look.color($0) } }
             NotchPagerView(count: count, activeIndex: activeIndex, dotColors: resolvedDots) { idx in
                 if let actionId {
                     onAction(actionId, #"{"index":\#(idx)}"#)
@@ -333,6 +334,13 @@ public struct NotchNodeRenderer: View {
         }
     }
 
+    /// Old displays draw a ring as separate segments.
+    private func ringStroke(diameter: CGFloat, cap: CGLineCap = .butt) -> StrokeStyle {
+        guard look.segmented else { return StrokeStyle(lineWidth: 4, lineCap: cap) }
+        let step = .pi * diameter / 24
+        return StrokeStyle(lineWidth: 4, lineCap: .butt, dash: [step * 0.42, step * 0.58])
+    }
+
     private func verticalAlignment(_ align: String?) -> VerticalAlignment {
         switch align {
         case "leading": return .top
@@ -358,29 +366,16 @@ public struct NotchNodeRenderer: View {
         case .xl: 26
         case .hero: 44
         }
-        if size == .hero {
+        if size == .hero, !look.monospaced {
             let base = NSFont.monospacedDigitSystemFont(ofSize: pt, weight: .semibold)
             return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: pt) } ?? base
         }
         let w: NSFont.Weight = switch weight {
         case "semibold": .semibold
         case "medium": .medium
-        default: .regular
+        default: size == .hero ? .semibold : .regular
         }
-        return mono ? .monospacedSystemFont(ofSize: pt, weight: w) : .systemFont(ofSize: pt, weight: w)
-    }
-
-    private func resolvedColor(_ token: NotchColorToken) -> Color {
-        switch token {
-        case .primary: return Color(red: 0.93, green: 0.93, blue: 0.94)
-        case .secondary: return Color.white.opacity(0.72)
-        case .muted: return Color(red: 0.56, green: 0.56, blue: 0.58)
-        case .green: return MagnetiteColor.equalizerGreen
-        case .amber: return MagnetiteColor.accentAmber
-        case .blue: return MagnetiteColor.accentBlue
-        case .purple: return MagnetiteColor.accentPurple
-        case .red: return MagnetiteColor.accentRed
-        }
+        return mono || look.monospaced ? .monospacedSystemFont(ofSize: pt, weight: w) : .systemFont(ofSize: pt, weight: w)
     }
 }
 

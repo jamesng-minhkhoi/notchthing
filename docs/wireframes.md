@@ -95,7 +95,7 @@ Every surface from [ui-ontology.md](ui-ontology.md) with exact `comp.*`, `motion
 |       Fred again.. — Boiler Room                 |
 +--------------------------------------------------+
 ```
-- Variants: `Pending` (`thinking-states` + `shimmer-text`), `Batch Summary` (`"Added 6 · Skipped 1"`), `Cap` (`"Free limit 35/35"`), `⌘Z Undo` (`3s`), `Error` (`"Unsupported item"`).
+- Variants: `Pending` (`thinking-states` + `shimmer-text`), `Batch Summary` (`"Added 6 · Skipped 1"`), `⌘Z Undo` (`3s`), `Error` (`"Unsupported item"`).
 
 ### 3B. `surface.folderHold` (`340pt`, drag hold `>= 500ms`, `avatar-group-hover`)
 ```
@@ -138,7 +138,7 @@ Every surface from [ui-ontology.md](ui-ontology.md) with exact `comp.*`, `motion
 |             File moved · Local                                        |
 |    [30x30]  Let It Happen (48% opacity)                   [wifi.slash]|  <- offline
 +-----------------------------------------------------------------------+
-|  ↵ Play · ⌘↵ Next · ⌘T Tag · ⌘M Move · ⌫ Del   35/35 [Unlock Pro →]   |  <- get-pro-button
+|  ↵ Play · ⌘↵ Next · ⌘T Tag · ⌘M Move · ⌫ Del                          |
 +-----------------------------------------------------------------------+
 ```
 - **Empty State:** `comp.emptyState` (`empty-notch-drop.svg` + `texts-reveal` + `[Import Local Files…]`).

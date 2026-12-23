@@ -40,6 +40,23 @@ export default definePlugin({
 });
 ```
 
+## Colors follow the person's style
+
+People can restyle their notch: light cards, colored cards, photos, or a single-ink display. Your plugin needs no
+code for that, as long as it follows two rules.
+
+1. **Use color tokens for meaning.** `primary`, `secondary` and `muted` rank text. `green` is good, `amber` is
+   careful, `red` is trouble, `blue` and `purple` are categories. The host picks a readable shade for each style;
+   rings, bars and rulers use the style's accent, and `red` stays red.
+2. **Never rely on color alone.** Single-ink styles draw every token the same. Add a word, number or icon:
+
+```js
+ui.text("Failed", { color: "red" })          // still clear without red
+ui.icon("circle.fill", { color: "red" })     // only a dot in a one-ink style
+```
+
+Run `npx @notchthing/cli dev ./my-plugin --preview` and switch **Style** between Black, Light, Color and One ink.
+
 ## Zero-macOS Unit Testing (`@notchthing/sdk/testing`)
 
 ```js

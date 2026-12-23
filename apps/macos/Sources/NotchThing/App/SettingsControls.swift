@@ -3,17 +3,24 @@ import SwiftUI
 // MARK: - Switch (32×18, ink ON / 14% OFF, never system blue)
 
 struct SettingsSwitchStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
+    func makeBody(configuration: Configuration) -> some View { SettingsSwitchBody(configuration: configuration) }
+}
+
+private struct SettingsSwitchBody: View {
+    @Environment(\.notchStyle) private var look
+    let configuration: ToggleStyleConfiguration
+
+    var body: some View {
         let isOn = configuration.isOn
         Button {
             withAnimation(MagnetiteMotion.primitive) { configuration.isOn.toggle() }
         } label: {
             Capsule(style: .continuous)
-                .fill(isOn ? SettingsPalette.ink : SettingsPalette.controlTrack)
+                .fill(isOn ? ink : (look.isStandard ? SettingsPalette.controlTrack : look.track(0.14)))
                 .frame(width: 32, height: 18)
                 .overlay(alignment: isOn ? .trailing : .leading) {
                     Circle()
-                        .fill(isOn ? SettingsPalette.paper : SettingsPalette.ink)
+                        .fill(isOn ? (look.isStandard ? SettingsPalette.paper : look.onInk) : ink)
                         .frame(width: 14, height: 14)
                         .padding(2)
                 }
@@ -26,6 +33,8 @@ struct SettingsSwitchStyle: ToggleStyle {
             Toggle(isOn: configuration.$isOn) { configuration.label }
         }
     }
+
+    private var ink: Color { look.isStandard ? SettingsPalette.ink : look.ink }
 }
 
 extension ToggleStyle where Self == SettingsSwitchStyle {

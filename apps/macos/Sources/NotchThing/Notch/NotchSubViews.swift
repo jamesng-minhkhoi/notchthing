@@ -37,8 +37,8 @@ struct WebPlayerHostView: NSViewRepresentable {
 }
 
 struct NotchLyricsSubView: View {
+    @Environment(\.notchStyle) private var look
     let title: String
-    let isPro: Bool
     let onDone: () -> Void
 
     var body: some View {
@@ -46,13 +46,13 @@ struct NotchLyricsSubView: View {
             HStack {
                 Text("Lyrics · \(title)")
                     .font(MagnetiteFont.rowSub)
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(look.sub)
                 Spacer()
                 SoftPillButton(title: "Done", action: onDone)
             }
-            Text(isPro ? "No synced lyrics found for this track yet." : "Synced lyrics are a Pro feature.")
+            Text("No synced lyrics found for this track yet.")
                 .font(MagnetiteFont.lyricsInactive)
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
                 .padding(.vertical, MagnetiteSpace.s3)
         }
     }
@@ -131,6 +131,7 @@ struct DetachedMiniPlayerView: View {
 }
 
 struct NotchPlayerStageView: View {
+    @Environment(\.notchStyle) private var look
     let playback: PlaybackEngine
     let library: LibraryStore
     let liveTrack: TrackRecord?
@@ -152,11 +153,11 @@ struct NotchPlayerStageView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(MagnetiteFont.trackTitle)
-                        .foregroundStyle(MagnetiteColor.textPrimary)
+                        .foregroundStyle(look.ink)
                         .lineLimit(1)
                     Text(subtitle)
                         .font(MagnetiteFont.trackArtist)
-                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .foregroundStyle(look.sub)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -164,7 +165,7 @@ struct NotchPlayerStageView: View {
                     PrimaryPillButton(title: "Skip Ad ⏭") { playback.skipYouTubeAd() }
                 } else {
                     if playback.isPlaying && playback.durationSeconds == 0 && liveTrack?.source == .youtube {
-                        ProgressView().controlSize(.mini).tint(MagnetiteColor.textSecondary)
+                        ProgressView().controlSize(.mini).tint(look.sub)
                     }
                     if eqStyle != "off" {
                         FourBarEqualizer(isPlaying: playback.isPlaying, tint: equalizerTint)
@@ -216,6 +217,7 @@ struct NotchPlayerStageView: View {
 }
 
 struct NotchPlayerAuxControls: View {
+    @Environment(\.notchStyle) private var look
     let playback: PlaybackEngine
     let library: LibraryStore
     let liveTrack: TrackRecord?
@@ -229,26 +231,24 @@ struct NotchPlayerAuxControls: View {
                     systemName: track.isFavorite ? "heart.fill" : "heart",
                     label: "Favorite",
                     isActive: track.isFavorite,
-                    tint: track.isFavorite ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary
+                    tint: track.isFavorite ? look.ink : look.sub
                 ) { library.toggleFavorite(track) }
             }
             if liveTrack?.source == .youtube {
-                IconHaloButton(systemName: "play.rectangle", label: "Toggle Mini Video", tint: MagnetiteColor.textSecondary) {
+                IconHaloButton(systemName: "play.rectangle", label: "Toggle Mini Video", tint: look.sub) {
                     withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.video) }
                 }
             }
-            IconHaloButton(systemName: "quote.bubble", label: "Synced Lyrics", tint: MagnetiteColor.textSecondary) {
+            IconHaloButton(systemName: "quote.bubble", label: "Synced Lyrics", tint: look.sub) {
                 withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.lyrics) }
             }
-            IconHaloButton(systemName: "headphones", label: "Audio Output & Tools", tint: MagnetiteColor.textSecondary) {
+            IconHaloButton(systemName: "headphones", label: "Audio Output & Tools", tint: look.sub) {
                 withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.output) }
             }
-            if library.isPro {
-                IconHaloButton(systemName: "pip.enter", label: "Detach Mini Player", tint: MagnetiteColor.textSecondary) {
-                    onDetachMiniPlayer()
-                }
+            IconHaloButton(systemName: "pip.enter", label: "Detach Mini Player", tint: look.sub) {
+                onDetachMiniPlayer()
             }
-            IconHaloButton(systemName: "list.bullet", label: "Open Spotlight Library", tint: MagnetiteColor.textSecondary) {
+            IconHaloButton(systemName: "list.bullet", label: "Open Spotlight Library", tint: look.sub) {
                 onOpenSpotlight()
             }
         }

@@ -43,18 +43,18 @@ struct SettingsRenderTests {
                 .appendingPathComponent("plugins").appendingPathComponent(p), autoApprovePermissions: true)
         }
         for c in SettingsCategory.allCases {
-            let v = SettingsAndLicenseView(licenseManager: LicenseManager(), pluginRuntime: rt, updateManager: um, selectedCategory: c)
+            let v = SettingsAndLicenseView(pluginRuntime: rt, updateManager: um, selectedCategory: c)
             await snap(v, size: SettingsAndLicenseView.defaultSize, "real-\(c.rawValue)")
         }
         for (name, size) in [("min", SettingsAndLicenseView.minSize), ("wide", CGSize(width: 1440, height: 860))] {
-            let v = SettingsAndLicenseView(licenseManager: LicenseManager(), pluginRuntime: rt, updateManager: um, selectedCategory: .plugins)
+            let v = SettingsAndLicenseView(pluginRuntime: rt, updateManager: um, selectedCategory: .plugins)
             await snap(v, size: size, "size-\(name)")
         }
     }
 
     @Test("Settings window is resizable + minimizable and holds a new size")
     @MainActor func windowResizes() async {
-        let view = SettingsAndLicenseView(licenseManager: LicenseManager(), pluginRuntime: PluginRuntimeCoordinator(), updateManager: UpdateManager())
+        let view = SettingsAndLicenseView(pluginRuntime: PluginRuntimeCoordinator(), updateManager: UpdateManager())
         let win = SettingsAndLicenseView.makeWindow(view)
         #expect(win.styleMask.contains(.resizable))
         #expect(win.styleMask.contains(.miniaturizable))
@@ -78,7 +78,7 @@ struct SettingsRenderTests {
     @Test("Sidebar click switches the pane")
     @MainActor func sidebarClickSwitchesPane() async {
         guard let dir = ProcessInfo.processInfo.environment["NT_RENDER_DIR"] else { return }
-        let view = SettingsAndLicenseView(licenseManager: LicenseManager(), pluginRuntime: PluginRuntimeCoordinator(), updateManager: UpdateManager())
+        let view = SettingsAndLicenseView(pluginRuntime: PluginRuntimeCoordinator(), updateManager: UpdateManager())
         let win = SettingsAndLicenseView.makeWindow(view)
         win.orderFrontRegardless()
         win.makeKey()

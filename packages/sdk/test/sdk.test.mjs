@@ -82,8 +82,9 @@ test("createTestPlugin runs lifecycle, actions, events, and renderCard without m
   assert.equal(expanded.value, "Expanded 3 · 1 · v2");
 });
 
-test("simulator page script is valid JavaScript", async () => {
+test("simulator page script is valid JavaScript and offers every style", async () => {
   const { SIMULATOR_HTML } = await import("../../cli/bin/simulator.mjs");
   const script = SIMULATOR_HTML.split("<script>")[1].split("</script>")[0];
   assert.doesNotThrow(() => new Function(script));
+  for (const style of ["Black:", "Light:", "Color:", "'One ink':"]) assert.ok(script.includes(style), style);
 });

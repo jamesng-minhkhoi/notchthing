@@ -31,7 +31,7 @@
 - `MetadataResolver.swift`: `AVURLAsset` ID3/artwork for local files; oEmbed JSON for YouTube/Spotify/SoundCloud; playlist track discovery (`Import All` / `Top 25` / `RD...` cap).
 - `BookmarkStore.swift`: Persistent `URL.bookmarkData`, same-volume auto-resolve, `Locate…` relink, offline volume/iCloud/TCC detection, `.m4p` DRM rejection.
 - `PlaybackEngine.swift`: Unified `PlaybackAdapter` (Local `AVPlayer` + `AVAudioEngine` FFT, YT/SC `WKWebView`, Spotify bridge), `MPNowPlayingInfoCenter`, `MPRemoteCommandCenter`, Dual-Mode preemption (ignores self-events, only mirrors when `stopped/idle`), CoreAudio system-default output switcher (`AudioObjectSetPropertyData`), speed (`0.5x–2.0x` on Local/YT), sleep timer.
-- `LibraryBackup.swift` & `LicenseManager.swift`: JSON + M3U export/import; Free `35`-track cap, signed Pro key activation, `30`-day offline grace, non-destructive downgrade.
+- `LibraryBackup.swift`: JSON + M3U export/import, no limits. Licensing covers Styles only (`docs/styles.md`).
 
 ### Lane B — Notch Windowing, HUD & Gestures
 **Owned directory:** `Sources/NotchPlayer/Notch/`, `Sources/NotchPlayer/DesignSystem/`
@@ -52,7 +52,7 @@ Run after Lanes A, B, and C merge:
 
 1. **Automated Suite (`swift test`):**
    - `DropParserTests` (all URL variants, playlists, `RD...` mixes, canonical dedup, `.m4p`/unsupported rejection).
-   - `LibraryPersistenceTests` (SwiftData CRUD, 35-track Free cap, non-destructive Pro downgrade, JSON/M3U round-trip, `< 50ms` search benchmark on 500 seeded tracks).
+   - `LibraryPersistenceTests` (SwiftData CRUD, no track limit, JSON/M3U round-trip, `< 50ms` search benchmark on 500 seeded tracks).
    - `PlaybackStateTests` (Dual-Mode self-exclusion, preemption, queue auto-advance, speed adapter availability).
 2. **E2E UI & Device Verification (Interactive Checklist in [verification-ledger.md](verification-ledger.md)):**
    - **Notch & Multi-Display:** Verify `32pt` notch flush alignment + external `180×30pt` pill + cursor-drag screen switch + mini-player unplug clamping.

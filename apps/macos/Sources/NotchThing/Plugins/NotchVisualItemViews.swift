@@ -31,6 +31,7 @@ public struct VisualItem: Codable, Equatable, Sendable {
 
 /// Renders a single visual-first tile (image/PDF thumbnail, color swatch, URL domain card, or code/text snippet).
 struct VisualItemTileBody: View {
+    @Environment(\.notchStyle) private var look
     let item: VisualItem
     let compact: Bool
 
@@ -41,7 +42,7 @@ struct VisualItemTileBody: View {
                 Color(red: 12 / 255, green: 12 / 255, blue: 14 / 255).opacity(0.86)
                 Label("Copied", systemImage: "checkmark")
                     .font(.system(size: compact ? 10 : 11.5, weight: .semibold))
-                    .foregroundStyle(MagnetiteColor.equalizerGreen)
+                    .foregroundStyle(MagnetiteColor.equalizerGreen) // on its own dark cover
             }
         }
     }
@@ -83,21 +84,21 @@ struct VisualItemTileBody: View {
                 HStack(spacing: 4) {
                     Image(systemName: "link")
                         .font(.system(size: compact ? 8.5 : 10, weight: .semibold))
-                        .foregroundStyle(Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255))
+                        .foregroundStyle(look.isStandard ? Color(red: 90 / 255, green: 200 / 255, blue: 250 / 255) : look.color(.blue))
                     Text(item.subtitle ?? "Link")
                         .font(.system(size: compact ? 9 : 10.5, weight: .semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
+                        .foregroundStyle(look.ink)
                         .lineLimit(1)
                 }
                 Text(item.title)
                     .font(.system(size: compact ? 8.5 : 10))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(look.sub)
                     .lineLimit(compact ? 2 : 3)
                 Spacer(minLength: 0)
             }
             .padding(compact ? 6 : 9)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color.white.opacity(0.05))
+            .background(look.wash(0.05))
         } else {
             Text(item.title)
                 .font(
@@ -105,17 +106,18 @@ struct VisualItemTileBody: View {
                         ? .system(size: compact ? 9 : 10.5, design: .monospaced)
                         : .system(size: compact ? 9.5 : 11)
                 )
-                .foregroundStyle(MagnetiteColor.textPrimary)
+                .foregroundStyle(look.ink)
                 .lineLimit(compact ? 3 : 4)
                 .padding(compact ? 6 : 9)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.white.opacity(0.045))
+                .background(look.wash(0.045))
         }
     }
 }
 
 /// V1: 2×2 Visual Mosaic (Overview & Expanded).
 struct NotchVisualMosaicView: View {
+    @Environment(\.notchStyle) private var look
     let items: [VisualItem]
     let columns: Int
     let compact: Bool
@@ -146,7 +148,7 @@ struct NotchVisualMosaicView: View {
                         }
                         if row.count < cols {
                             ForEach(0..<(cols - row.count), id: \.self) { _ in
-                                Color.clear.frame(maxWidth: .infinity)
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                             }
                         }
                     }
@@ -166,16 +168,19 @@ struct NotchVisualMosaicView: View {
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(isHovered ? 0.28 : 0.12), lineWidth: 0.6)
+                        .strokeBorder(look.wash(isHovered ? 0.28 : 0.12), lineWidth: 0.6)
                 )
-
-            if item.pinned == true && !isHovered {
-                Circle()
-                    .fill(MagnetiteColor.warning)
-                    .frame(width: 5, height: 5)
-                    .padding(6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
+                .overlay(alignment: .topLeading) {
+                    if item.pinned == true && !isHovered {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: compact ? 7 : 8, weight: .bold))
+                            .foregroundStyle(MagnetiteColor.warning)
+                            .padding(3)
+                            .background(Color.black.opacity(0.72), in: Circle())
+                            .padding(4)
+                            .accessibilityLabel("Pinned")
+                    }
+                }
 
             if !compact && (pinActionId != nil || removeActionId != nil) {
                 HStack(spacing: 3) {
@@ -238,6 +243,7 @@ struct NotchVisualMosaicView: View {
 
 /// V4: Stacked Visual Deck (Overview & Expanded).
 struct NotchVisualDeckView: View {
+    @Environment(\.notchStyle) private var look
     let items: [VisualItem]
     let activeIndex: Int
     let compact: Bool
@@ -261,13 +267,13 @@ struct NotchVisualDeckView: View {
                 ZStack(alignment: .top) {
                     if items.count > 2 {
                         RoundedRectangle(cornerRadius: compact ? 8 : 11, style: .continuous)
-                            .fill(Color.white.opacity(0.05))
+                            .fill(look.wash(0.05))
                             .padding(.horizontal, compact ? 12 : 22)
                             .frame(height: compact ? 14 : 18)
                     }
                     if items.count > 1 {
                         RoundedRectangle(cornerRadius: compact ? 9 : 12, style: .continuous)
-                            .fill(Color.white.opacity(0.08))
+                            .fill(look.wash(0.08))
                             .padding(.horizontal, compact ? 6 : 11)
                             .padding(.top, compact ? 4 : 5)
                             .frame(height: compact ? 18 : 22)
@@ -282,7 +288,7 @@ struct NotchVisualDeckView: View {
                         Spacer()
                         Text("\(idx + 1) of \(items.count)")
                             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                            .foregroundStyle(MagnetiteColor.textSecondary)
+                            .foregroundStyle(look.sub)
                         Spacer()
                         stepButton(icon: "chevron.right", delta: 1)
                     }
@@ -301,7 +307,7 @@ struct NotchVisualDeckView: View {
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(isHovered ? 0.30 : 0.16), lineWidth: 0.75)
+                        .strokeBorder(look.wash(isHovered ? 0.30 : 0.16), lineWidth: 0.75)
                 )
 
             if !compact && (pinActionId != nil || removeActionId != nil) {
@@ -352,9 +358,9 @@ struct NotchVisualDeckView: View {
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
                 .frame(width: 24, height: 24)
-                .background(Color.white.opacity(0.06), in: Circle())
+                .background(look.wash(0.06), in: Circle())
         }
         .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.86))
         .accessibilityLabel(delta < 0 ? "Previous item" : "Next item")
@@ -376,6 +382,7 @@ struct NotchVisualDeckView: View {
 }
 
 private struct VisualEmptyWell: View {
+    @Environment(\.notchStyle) private var look
     let title: String
     let subtitle: String
     let compact: Bool
@@ -384,24 +391,24 @@ private struct VisualEmptyWell: View {
         VStack(spacing: 5) {
             Image(systemName: "tray.and.arrow.down")
                 .font(.system(size: compact ? 16 : 18, weight: .regular))
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
                 .accessibilityHidden(true)
             Text(title)
                 .font(.system(size: compact ? 11 : 12, weight: .semibold))
-                .foregroundStyle(MagnetiteColor.textPrimary)
+                .foregroundStyle(look.ink)
             Text(subtitle)
                 .font(.system(size: compact ? 9.5 : 10.5))
-                .foregroundStyle(MagnetiteColor.textSecondary)
+                .foregroundStyle(look.sub)
         }
         .accessibilityElement(children: .combine)
         .multilineTextAlignment(.center)
         .padding(.horizontal, 8)
         .padding(.vertical, compact ? 14 : 20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, minHeight: compact ? nil : 132, maxHeight: compact ? .infinity : 132)
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                .foregroundStyle(Color.white.opacity(0.20))
+                .foregroundStyle(look.wash(0.20))
         )
     }
 }

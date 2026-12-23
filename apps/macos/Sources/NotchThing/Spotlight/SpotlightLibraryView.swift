@@ -5,7 +5,7 @@ struct SpotlightLibraryView: View {
     let library: LibraryStore
     let playback: PlaybackEngine
     let onImportFiles: () -> Void
-    let onUnlockPro: () -> Void
+    let onOpenSettings: () -> Void
     let onClose: () -> Void
     var onImportBackup: (() -> Void)? = nil
     var onExportJSON: (() -> Void)? = nil
@@ -111,7 +111,7 @@ struct SpotlightLibraryView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel("Library actions")
-            Button(action: onUnlockPro) {
+            Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(MagnetiteColor.textSecondary)
@@ -159,22 +159,20 @@ struct SpotlightLibraryView: View {
                         }
                     }
                 }
-                if library.isPro {
-                    Button { showNewFolder.toggle() } label: {
-                        Image(systemName: "folder.badge.plus")
-                            .font(.system(size: 12))
-                            .foregroundStyle(MagnetiteColor.textSecondary)
-                            .padding(.horizontal, 6)
-                            .padding(.top, MagnetiteSpace.s2)
-                            .padding(.bottom, 6)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
-                    .focusEffectDisabled()
-                    .accessibilityLabel("New folder")
-                    .popover(isPresented: $showNewFolder, arrowEdge: .bottom) {
-                        newFolderPopover
-                    }
+                Button { showNewFolder.toggle() } label: {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.system(size: 12))
+                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .padding(.horizontal, 6)
+                        .padding(.top, MagnetiteSpace.s2)
+                        .padding(.bottom, 6)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.97))
+                .focusEffectDisabled()
+                .accessibilityLabel("New folder")
+                .popover(isPresented: $showNewFolder, arrowEdge: .bottom) {
+                    newFolderPopover
                 }
             }
             .padding(.horizontal, MagnetiteSpace.s3)
@@ -210,7 +208,6 @@ struct SpotlightLibraryView: View {
                 isDragging: isDragging,
                 isSettling: isSettling,
                 folders: library.folders,
-                isPro: library.isPro,
                 onPlay: { toggleOrPlay(track) },
                 onEnqueueNext: { library.enqueueNext(track) },
                 onToggleFavorite: { library.toggleFavorite(track) },
@@ -254,18 +251,9 @@ private extension SpotlightLibraryView {
                 }
             }
             Spacer()
-            if !library.isPro {
-                Button(action: onUnlockPro) {
-                    Text("\(library.tracks.count) / \(LibraryStore.freeTrackLimit) Free · Unlock Pro →")
-                        .font(MagnetiteFont.rowSub.weight(.semibold))
-                        .foregroundStyle(MagnetiteColor.textPrimary)
-                }
-                .buttonStyle(.plain)
-            } else {
-                Text("\(library.tracks.count) tracks")
-                    .font(MagnetiteFont.timestamp)
-                    .foregroundStyle(MagnetiteColor.textSecondary)
-            }
+            Text("\(library.tracks.count) tracks")
+                .font(MagnetiteFont.timestamp)
+                .foregroundStyle(MagnetiteColor.textSecondary)
         }
         .padding(.horizontal, MagnetiteSpace.s4)
         .padding(.vertical, 9)

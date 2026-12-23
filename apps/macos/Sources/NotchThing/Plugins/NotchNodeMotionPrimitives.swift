@@ -3,6 +3,7 @@ import SwiftUI
 /// Tactile Apple Watch-style circular orb button with spring press, hover lift,
 /// SF Symbol replace morph, counter-clockwise reset spin, and ambient running halo.
 struct NotchOrbButton: View {
+    @Environment(\.notchStyle) private var look
     let label: String
     let icon: String?
     let style: String
@@ -26,7 +27,7 @@ struct NotchOrbButton: View {
             action()
         } label: {
             ZStack {
-                if isSolidAmber, !MagnetiteMotion.reduceMotion {
+                if isSolidAmber, look.isStandard, !MagnetiteMotion.reduceMotion {
                     LoopingLayer(loop: .breathe, color: amber).frame(width: diameter + 10, height: diameter + 10)
                 }
                 ZStack {
@@ -40,7 +41,7 @@ struct NotchOrbButton: View {
                             .font(.system(size: isAmber ? 13 : 11.5, weight: isAmber ? .bold : .semibold))
                     }
                 }
-                .foregroundStyle(isSolidAmber ? Color.black : (isAmber ? amber : Color.white.opacity(isHovered ? 1.0 : 0.85)))
+                .foregroundStyle(isSolidAmber ? look.onAccent : (isAmber ? amber : look.text(isHovered ? 1.0 : 0.85)))
                 .frame(width: diameter, height: diameter)
                 .background(backgroundFill, in: Circle())
                 .overlay(
@@ -49,7 +50,7 @@ struct NotchOrbButton: View {
                         lineWidth: 1
                     )
                 )
-                .shadow(color: isSolidAmber ? amber.opacity(0.45) : .clear, radius: 14)
+                .shadow(color: isSolidAmber && look.isStandard ? amber.opacity(0.45) : .clear, radius: 14)
             }
             .scaleEffect(isHovered && !MagnetiteMotion.reduceMotion ? 1.07 : 1.0)
             .animation(.spring(response: 0.24, dampingFraction: 0.74), value: isHovered)
@@ -63,8 +64,9 @@ struct NotchOrbButton: View {
     private var backgroundFill: Color {
         if isSolidAmber { return amber }
         if isAmber { return amber.opacity(isHovered ? 0.28 : 0.20) }
-        return Color.white.opacity(isHovered ? 0.17 : 0.09)
+        return look.wash(isHovered ? 0.17 : 0.09)
     }
+
 }
 
 private struct OrbPressButtonStyle: ButtonStyle {
@@ -77,6 +79,7 @@ private struct OrbPressButtonStyle: ButtonStyle {
 
 /// 41-tick Apple Watch Precision Dial with glowing white-amber lead needle and smooth cascade.
 struct NotchPrecisionRuler: View {
+    @Environment(\.notchStyle) private var look
     let value: Double
     let ticks: Int
     let accent: Color
@@ -92,9 +95,9 @@ struct NotchPrecisionRuler: View {
                 let isFilled = idx < filled
                 let isLead = idx == filled - 1
                 Capsule(style: .continuous)
-                    .fill(isLead ? Color.white : (isFilled ? accent : Color.white.opacity(isMajor ? 0.30 : 0.16)))
+                    .fill(isLead ? (look.isStandard ? Color.white : look.ink) : (isFilled ? accent : look.wash(isMajor ? 0.30 : 0.16)))
                     .frame(width: isLead ? 2.0 : 1.5, height: isLead ? 19 : (isMajor ? 14 : 8))
-                    .shadow(color: isLead ? accent.opacity(0.85) : (isFilled ? accent.opacity(0.45) : .clear), radius: isLead ? 5 : 3)
+                    .shadow(color: !look.isStandard ? .clear : isLead ? accent.opacity(0.85) : (isFilled ? accent.opacity(0.45) : .clear), radius: isLead ? 5 : 3)
                 if idx < count - 1 {
                     Spacer(minLength: 0)
                 }
@@ -111,12 +114,13 @@ struct NotchPrecisionRuler: View {
 
 /// Pulsing live status dot for active plugin badges.
 struct PulsingBadgeDot: View {
+    @Environment(\.notchStyle) private var look
     let color: Color
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
 
     var body: some View {
         LoopingLayer(
-            loop: .pulse(halo: true), color: color,
+            loop: .pulse(halo: look.isStandard), color: color,
             isRunning: !MagnetiteMotion.reduceMotion && statusSignalStyle == "alive"
         )
         .frame(width: 6, height: 6)
@@ -126,6 +130,7 @@ struct PulsingBadgeDot: View {
 /// Generic visionOS Fluid Float row with borderless soft surface fill, 3px blur-dissolve action reveal,
 /// optional row tap, and unified inline detail accordion.
 struct NotchHoverRowView: View {
+    @Environment(\.notchStyle) private var look
     let spacing: CGFloat
     let content: [NotchNode]
     let trailing: NotchNode?
@@ -183,7 +188,7 @@ struct NotchHoverRowView: View {
             if let detail {
                 VStack(alignment: .leading, spacing: 0) {
                     Rectangle()
-                        .fill(Color.white.opacity(0.075))
+                        .fill(look.wash(0.075))
                         .frame(height: 0.75)
                         .padding(.leading, 32)
                         .padding(.trailing, 9)
@@ -205,7 +210,7 @@ struct NotchHoverRowView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(Color.white.opacity(isExpanded ? 0.068 : (isHovered && isInteractiveRow ? 0.055 : 0)))
+                .fill(look.wash(isExpanded ? 0.068 : (isHovered && isInteractiveRow ? 0.055 : 0)))
         )
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -229,6 +234,7 @@ struct NotchHoverRowView: View {
 
 /// VisionOS-style animated progress bar (`0 -> value` smooth spring fill + subtle one-shot specular sheen).
 struct NotchAnimatedProgressBar: View {
+    @Environment(\.notchStyle) private var look
     let value: Double
     let color: Color
 
@@ -239,9 +245,22 @@ struct NotchAnimatedProgressBar: View {
     private var reduceMotion: Bool { MagnetiteMotion.reduceMotion }
 
     var body: some View {
+        Group {
+            if look.isStandard {
+                sheenBar
+            } else {
+                StyleGaugeBar(fraction: displayedValue, fill: color, track: look.track(0.10))
+            }
+        }
+        .frame(height: 4)
+        .onAppear { animateFill() }
+        .onChange(of: clamped) { _, _ in animateFill() }
+    }
+
+    private var sheenBar: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.10))
+                Capsule().fill(look.track(0.10))
                 Capsule()
                     .fill(color)
                     .overlay {
@@ -259,9 +278,6 @@ struct NotchAnimatedProgressBar: View {
                     .frame(width: geo.size.width * CGFloat(displayedValue))
             }
         }
-        .frame(height: 4)
-        .onAppear { animateFill() }
-        .onChange(of: clamped) { _, _ in animateFill() }
     }
 
     private func animateFill() {

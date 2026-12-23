@@ -19,7 +19,7 @@ if [[ "$BUILD_NUMBER" != "$VERSION" && "${ALLOW_MISMATCHED_BUILD_NUMBER:-0}" != 
   exit 1
 fi
 
-DIST_DIR="$ROOT_DIR/dist"
+DIST_DIR="${DIST_DIR:-$ROOT_DIR/dist}"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 DMG_STAGE="$DIST_DIR/dmg-stage"
 DMG_PATH="$DIST_DIR/${APP_NAME}-${VERSION}-${ARCH}.dmg"
@@ -49,6 +49,34 @@ chmod +x "$APP_BUNDLE/Contents/MacOS/${APP_NAME}"
 printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
 mkdir -p "$APP_BUNDLE/Contents/Resources/plugins"
 cp -R "$ROOT_DIR/plugins/"* "$APP_BUNDLE/Contents/Resources/plugins/"
+
+# Paid styles (docs/styles.md). They live outside the repository, and ship only when there is a shop to buy them from.
+STYLES_DIR="${STYLES_DIR:-$ROOT_DIR/private/styles}"
+SHOP_KEYS=""
+if [[ -n "${POLAR_CHECKOUT_URL:-}" ]]; then
+  for name in POLAR_ORGANIZATION_ID POLAR_BENEFIT_ID; do
+    if [[ -z "${!name:-}" ]]; then echo "FAIL: POLAR_CHECKOUT_URL is set but $name is missing."; exit 1; fi
+    if ! [[ "${!name}" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]]; then echo "FAIL: $name is not a Polar ID."; exit 1; fi
+  done
+  if ! compgen -G "$STYLES_DIR/*.json" >/dev/null; then
+    echo "FAIL: This build sells styles, but there are none in $STYLES_DIR."
+    exit 1
+  fi
+  mkdir -p "$APP_BUNDLE/Contents/Resources/styles"
+  cp "$STYLES_DIR"/*.json "$STYLES_DIR"/*.jpg "$APP_BUNDLE/Contents/Resources/styles/"
+  SHOP_KEYS="    <key>NTPolarOrganizationID</key>
+    <string>${POLAR_ORGANIZATION_ID}</string>
+    <key>NTPolarBenefitID</key>
+    <string>${POLAR_BENEFIT_ID}</string>
+    <key>NTPolarCheckoutURL</key>
+    <string>$(printf '%s' "$POLAR_CHECKOUT_URL" | sed 's/&/\&amp;/g')</string>"
+  if [[ "${POLAR_SANDBOX:-0}" == "1" ]]; then
+    SHOP_KEYS+=$'\n    <key>NTPolarSandbox</key>\n    <true/>'
+  fi
+  echo "    Paid styles: $(ls "$STYLES_DIR"/*.json | wc -l | tr -d ' ') included."
+else
+  echo "    NOTE: POLAR_CHECKOUT_URL is not set, so this build has no paid styles and no way to buy them."
+fi
 
 SPARKLE_FW="$MACOS_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
 if [[ -d "$SPARKLE_FW" ]]; then
@@ -101,6 +129,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <string>${SU_PUBLIC_ED_KEY}</string>
     <key>SUEnableAutomaticChecks</key>
     <true/>
+${SHOP_KEYS}
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -125,6 +154,38 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
             <array>
                 <string>public.audio</string>
             </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>NotchThing Style</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.notchthing.style</string>
+            </array>
+        </dict>
+    </array>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.notchthing.style</string>
+            <key>UTTypeDescription</key>
+            <string>NotchThing Style</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>notchstyle</string>
+                </array>
+            </dict>
         </dict>
     </array>
 </dict>

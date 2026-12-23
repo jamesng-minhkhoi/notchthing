@@ -18,13 +18,19 @@ struct SettingsAppearanceStage: View {
     @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
     @Binding var previewExpanded: Bool
+    var styles = StyleStore.shared
+
+    /// The style being looked at, or the one in use.
+    private var shown: NotchStyle { styles.preview ?? styles.active }
 
     private var previewIsPill: Bool { notchStyle == "pill" }
 
     var body: some View {
         ZStack(alignment: .top) {
             ZStack(alignment: .top) {
-                if previewExpanded {
+                if previewExpanded, !shown.isStandard {
+                    StylePreviewHUD(look: shown).transition(MagnetiteMotion.silkContentTransition)
+                } else if previewExpanded {
                     expandedPreviewSample.transition(MagnetiteMotion.silkContentTransition)
                 } else if previewIsPill {
                     pillPreviewSample.transition(MagnetiteMotion.silkContentTransition)
@@ -36,7 +42,7 @@ struct SettingsAppearanceStage: View {
             VStack(spacing: 10) {
                 Spacer()
                 SettingsStageChip(text: previewExpanded
-                    ? "\(Int(expandedWidth)) pt · \(surfaceLabel)"
+                    ? (styleLabel ?? "\(Int(expandedWidth)) pt · \(surfaceLabel)")
                     : "\(Int(collapsedWidth)) × \(Int(collapsedHeight)) pt · r\(Int(cornerRadius))")
                     .contentTransition(.numericText())
                     .animation(MagnetiteMotion.snap, value: collapsedWidth)
@@ -51,6 +57,15 @@ struct SettingsAppearanceStage: View {
             }
             .padding(.bottom, 16)
         }
+        .onChange(of: shown.id, initial: true) { _, id in
+            if id != NotchStyle.standard.id { withAnimation(MagnetiteMotion.subviewSlide) { previewExpanded = true } }
+        }
+    }
+
+    private var styleLabel: String? {
+        guard !shown.isStandard else { return nil }
+        if styles.isEditing { return "\(shown.name) · editing" }
+        return styles.preview == nil ? "\(shown.name) · in use" : "\(shown.name) · preview only"
     }
 
     private var surfaceLabel: String {
@@ -79,7 +94,7 @@ struct SettingsAppearanceStage: View {
         let radius = min(cornerRadius * 1.4, collapsedHeight / 2)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
 
-        return SettingsNotchLiveSample()
+        return SettingsNotchLiveSample(tint: shown.closedAccent)
             .padding(.horizontal, 10)
             .frame(width: collapsedWidth, height: collapsedHeight)
             .background(shape.fill(fill))
@@ -140,6 +155,8 @@ struct SettingsAppearanceStage: View {
 
 /// The collapsed live activity drawn inside the notch or pill preview.
 struct SettingsNotchLiveSample: View {
+    var tint = MagnetiteColor.equalizerGreen
+
     var body: some View {
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -149,7 +166,7 @@ struct SettingsNotchLiveSample: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(SettingsPalette.ink)
                 .lineLimit(1)
-            FourBarEqualizer(isPlaying: true, tint: MagnetiteColor.equalizerGreen)
+            FourBarEqualizer(isPlaying: true, tint: tint)
         }
     }
 }

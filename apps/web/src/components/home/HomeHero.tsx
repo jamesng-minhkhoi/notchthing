@@ -1,3 +1,4 @@
+import { STYLES_ON_SALE } from "@/lib/constants";
 import { Pill } from "@/components/ui/Pill";
 import { DownloadAction } from "@/components/ui/DownloadAction";
 import { ArrowRight } from "lucide-react";
@@ -46,7 +47,7 @@ export function HomeHero({ version, downloadHref }: { version: string; downloadH
             </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <Pill href="/docs">Read the docs<span className="m1-nudge"><ArrowRight aria-hidden="true" size={13} /></span></Pill>
-              <span className="font-mono-tabular text-xs text-[rgba(236,236,234,.75)]">Free · open source · AGPL-3.0</span>
+              <span className="font-mono-tabular text-xs text-[rgba(236,236,234,.75)]">{STYLES_ON_SALE ? "Free · optional styles, $9" : "Free · open source · AGPL-3.0"}</span>
             </div>
           </aside>
         </div>

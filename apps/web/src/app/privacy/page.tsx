@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { STYLES_ON_SALE } from "@/lib/constants";
 import { IndexPane, type IndexPaneItem } from "@/components/ui/IndexPane";
 import { SceneCard } from "@/components/ui/SceneCard";
 import { NeverAskedPills, PrivacyDetail, PrivacyIcon, PrivacyTouchBody, type PrivacyGlyph } from "@/components/privacy/PrivacyPane";
@@ -22,6 +23,10 @@ const entries: PrivacyEntry[] = [
   { id: "github", label: "GitHub", group: ONLINE, icon: "sync", host: "github.com", text: "Checks for updates, reads the plugin list, and downloads plugins you install." },
   { id: "feeds", label: "Feeds and .zip links", group: ONLINE, icon: "zip", host: "any https host", text: "Only when you paste one and install from it." },
   { id: "approved-plugins", label: "Plugins you approve", group: ONLINE, icon: "plugins", host: "allowedDomains", text: "Their declared domains, after you approve the network permission. Images they show can load from any https host." },
+  ...(STYLES_ON_SALE ? [
+    { id: "own-styles", label: "Styles you make", group: STAYS, icon: "pocket", text: "Saved in Application Support. Photos are copied without their location or camera details." },
+    { id: "license", label: "Styles license", group: ONLINE, icon: "key", host: "api.polar.sh", text: "Only if you bought Styles: sends your key when you unlock, at launch, and when you remove it. Your Mac’s name is never sent." },
+  ] satisfies PrivacyEntry[] : []),
 ];
 
 const privacyItems: IndexPaneItem[] = entries.map((entry) => ({

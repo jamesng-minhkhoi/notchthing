@@ -9,6 +9,7 @@ struct SettingsStageNotch: View {
     @Binding var drag: PinDragState
     /// Appearance is previewing the open HUD: that sample draws its own shape.
     let appearanceExpanded: Bool
+    let styles: StyleStore
 
     @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
     @AppStorage(NotchSettingsKey.collapsedWidth) private var collapsedWidth = NotchSettingsDefaults.collapsedWidth
@@ -70,7 +71,7 @@ struct SettingsStageNotch: View {
     @ViewBuilder private var content: some View {
         ZStack {
             if isStyled && !isHidden { // its equalizer would keep running behind the open preview
-                SettingsNotchLiveSample()
+                SettingsNotchLiveSample(tint: (styles.preview ?? styles.active).closedAccent)
                     .padding(.horizontal, 17)
                     .transition(MagnetiteMotion.silkContentTransition)
             }

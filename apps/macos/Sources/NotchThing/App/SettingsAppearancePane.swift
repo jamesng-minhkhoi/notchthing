@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsAppearancePane: View {
+    var styles = StyleStore.shared
+    @State private var editing: StyleSpec?
     @AppStorage(NotchSettingsKey.notchStyle) private var notchStyle = NotchSettingsDefaults.notchStyle
     @AppStorage(NotchSettingsKey.collapsedWidth) private var collapsedWidth = NotchSettingsDefaults.collapsedWidth
     @AppStorage(NotchSettingsKey.collapsedHeight) private var collapsedHeight = NotchSettingsDefaults.collapsedHeight
@@ -18,12 +20,37 @@ struct SettingsAppearancePane: View {
     private var previewIsPill: Bool { notchStyle == "pill" }
 
     var body: some View {
+        Group {
+            if let editing {
+                StyleEditorPane(styles: styles, original: editing) { closeEditor() }
+                    .transition(MagnetiteMotion.silkContentTransition)
+            } else {
+                settings.transition(MagnetiteMotion.silkContentTransition)
+            }
+        }
+        .onDisappear { styles.endPreview() }
+        // Opening a shared file while editing shows that style instead.
+        .onChange(of: styles.isEditing) { _, isEditing in if !isEditing, editing != nil { closeEditor() } }
+        .onChange(of: notchStyle) { _, _ in notifyLayoutChanged() }
+        .onChange(of: hudLayoutMode) { _, _ in notifyLayoutChanged() }
+    }
+
+    private func closeEditor() {
+        withAnimation(MagnetiteMotion.subviewSlide) { editing = nil }
+    }
+
+    private var settings: some View {
         VStack(spacing: 0) {
             SettingsPaneHeading(title: "Appearance", description: SettingsCategory.appearance.summary)
                 .padding(.bottom, 16)
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
+                    if styles.isOffered {
+                        SettingsStylesSection(styles: styles) { spec in
+                            withAnimation(MagnetiteMotion.subviewSlide) { editing = spec }
+                        }
+                    }
                     collapsedStyleSection
                     surfaceSection
                     sizeSection
@@ -38,8 +65,6 @@ struct SettingsAppearancePane: View {
                 .padding(.bottom, 20)
             }
         }
-        .onChange(of: notchStyle) { _, _ in notifyLayoutChanged() }
-        .onChange(of: hudLayoutMode) { _, _ in notifyLayoutChanged() }
     }
 
     private func notifyLayoutChanged() {
@@ -103,7 +128,7 @@ struct SettingsAppearancePane: View {
                     )
                 }
 
-                SettingsRow(title: "Glow accent", subtitle: "Soft light around the open HUD.") {
+                SettingsRow(title: "Glow accent", subtitle: styles.active.isStandard ? "Soft light around the open HUD." : "Off while you use a style.") {
                     glowSwatches
                 }
 

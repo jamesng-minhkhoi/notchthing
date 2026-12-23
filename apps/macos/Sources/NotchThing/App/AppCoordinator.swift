@@ -4,8 +4,7 @@ import UniformTypeIdentifiers
 
 @Observable
 final class AppCoordinator: NSObject, NSMenuDelegate {
-    let licenseManager = LicenseManager()
-    let library: LibraryStore
+    let library = LibraryStore()
     let playback = PlaybackEngine()
     let pluginRuntime = PluginRuntimeCoordinator()
     let updateManager = UpdateManager()
@@ -26,7 +25,6 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     var isSystemSleeping = false
 
     override init() {
-        self.library = LibraryStore(isPro: true)
         self.notchController = NotchPanelController(windowState: windowState)
         super.init()
         self.playback.onDurationLearned = { [weak self] id, seconds in self?.library.updateDuration(for: id, seconds: seconds) }
@@ -119,7 +117,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             library: library,
             playback: playback,
             onImportFiles: { [weak self] in self?.importLocalFiles() },
-            onUnlockPro: { [weak self] in self?.openSettings() },
+            onOpenSettings: { [weak self] in self?.openSettings() },
             onClose: { [weak self] in self?.spotlightController.close() },
             onImportBackup: { [weak self] in self?.importLibraryBackup() },
             onExportJSON: { [weak self] in self?.exportJSON() },
@@ -129,7 +127,6 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func detachMiniPlayer() {
-        guard library.isPro else { return }
         let mini = DetachedMiniPlayerView(
             playback: playback,
             onNext: { [weak self] in self?.skip(forward: true) },
@@ -231,10 +228,6 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             ) {
             case .added(let track): result.added.append(track)
             case .duplicate(let existing): result.duplicate = existing; result.skipped += 1
-            case .freeCapReached:
-                if !result.added.isEmpty { finalizeIngest(result) }
-                showErrorToast("Free limit reached (35/35)", "Unlock Unlimited Pro in Settings")
-                return
             }
         }
         finalizeIngest(result)
@@ -352,7 +345,7 @@ extension AppCoordinator {
         SettingsAndLicenseView.requestedCategory = category
         if settingsWindow == nil {
             let win = SettingsAndLicenseView.makeWindow(
-                SettingsAndLicenseView(licenseManager: licenseManager, pluginRuntime: pluginRuntime, updateManager: updateManager)
+                SettingsAndLicenseView(pluginRuntime: pluginRuntime, updateManager: updateManager)
             )
             if !win.setFrameUsingName("NotchThingSettings") { win.center() }
             win.setFrameAutosaveName("NotchThingSettings")

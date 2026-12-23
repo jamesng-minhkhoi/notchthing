@@ -16,3 +16,6 @@ apps/web/out/
 packages/*/node_modules/
 packages/*/dist/
 *.tsbuildinfo
+
+# Ready-made paid styles: only official builds include them (see docs/styles.md)
+private/

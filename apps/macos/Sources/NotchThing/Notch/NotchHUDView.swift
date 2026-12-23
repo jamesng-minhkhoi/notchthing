@@ -5,6 +5,7 @@ struct NotchHUDView: View {
     let playback: PlaybackEngine
     let library: LibraryStore
     let pluginRuntime: PluginRuntimeCoordinator
+    var styles = StyleStore.shared
     let onOpenSpotlight: () -> Void
     let onOpenPluginStore: () -> Void
     let onDetachMiniPlayer: () -> Void
@@ -47,6 +48,9 @@ struct NotchHUDView: View {
         guard !useNotchStyle else { return .top }
         return pillAlignment == "left" ? .topLeading : (pillAlignment == "right" ? .topTrailing : .top)
     }
+
+    /// Toasts and drop targets stay on the black shell, so they keep the standard look.
+    private var cardStyle: NotchStyle { windowState.toastMessage == nil ? styles.active : .standard }
 
     private var isShowingExpanded: Bool {
         windowState.isExpanded || windowState.toastMessage != nil
@@ -150,7 +154,8 @@ struct NotchHUDView: View {
             topCornerRadius: metrics.topCornerRadius,
             bottomRadius: metrics.bottomRadius
         )
-        let aura = NotchAuraStyle.strokeColor(
+        let paidStyle = !styles.active.isStandard
+        let aura = paidStyle ? .clear : NotchAuraStyle.strokeColor(
             pluginRuntime: pluginRuntime,
             hudGlowStyle: hudGlowStyle,
             statusSignalStyle: statusSignalStyle,
@@ -165,7 +170,7 @@ struct NotchHUDView: View {
         let strokeColor = windowState.isDraggingOver
             ? expandedRimColor
             : (expanded ? (aura != .clear ? aura : expandedRimColor) : collapsedRimColor)
-        let shadowColor: Color = expanded
+        let shadowColor: Color = expanded && paidStyle ? .clear : expanded
             ? (hudGlowStyle == "halo" ? aura.opacity(0.75) : .black.opacity(0.55))
             : (pill ? .black.opacity(0.35) : .clear)
 
@@ -246,6 +251,7 @@ struct NotchHUDView: View {
                     NotchStudioWorkspaceView(
                         pluginRuntime: pluginRuntime,
                         playback: playback,
+                        look: cardStyle,
                         liveTrack: liveTrack,
                         swipeEnabled: twoFingerSwipe,
                         onSwipeSkip: onSwipeSkip,
@@ -261,6 +267,7 @@ struct NotchHUDView: View {
                         }
                         dedicatedSubViewStage
                     }
+                    .styledPage(cardStyle)
                     .animation(MagnetiteMotion.subviewSlide, value: playback.activeSubView)
                     .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
                 }
@@ -291,7 +298,7 @@ struct NotchHUDView: View {
             title: resolvedTitle(fallback: "Drop a link or audio file"),
             subtitle: subtitleText,
             eqStyle: eqStyle,
-            equalizerTint: equalizerTint,
+            equalizerTint: cardStyle.isStandard ? equalizerTint : cardStyle.accent,
             twoFingerSwipe: twoFingerSwipe,
             morphNS: morphNS,
             onSwipeSkip: onSwipeSkip,
@@ -362,7 +369,7 @@ private extension NotchHUDView {
     }
 
     private var equalizerTint: Color {
-        NotchSettingsDefaults.equalizerTint(for: eqStyle)
+        styles.active.isStandard ? NotchSettingsDefaults.equalizerTint(for: eqStyle) : styles.active.shellAccent
     }
 
     private var collapsedIdleOpacity: Double {
@@ -398,7 +405,7 @@ private extension NotchHUDView {
                 NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: effectiveTabId)
                     .transition(subviewTransition)
             } else if playback.activeSubView == .lyrics {
-                NotchLyricsSubView(title: liveTrack?.title ?? "", isPro: library.isPro) {
+                NotchLyricsSubView(title: liveTrack?.title ?? "") {
                     withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
                 }.transition(subviewTransition)
             } else if playback.activeSubView == .video, liveTrack?.source == .youtube {

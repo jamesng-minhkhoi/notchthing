@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { GITHUB_URL, SITE_NAME } from "@/lib/constants";
+import { GITHUB_URL, SITE_NAME, STYLES_ON_SALE } from "@/lib/constants";
 
 const footerLinks = [
   { label: "Plugins", href: "/plugins" },
   { label: "Docs", href: "/docs" },
   { label: "Changelog", href: "/changelog" },
   { label: "Privacy", href: "/privacy" },
-] as const;
+  ...(STYLES_ON_SALE ? [{ label: "Terms", href: "/terms" }] : []),
+];
 
 const focusRing = "no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
 // Ink at 72% eases to full ink in 150ms, no underline (R8Gaps; matches the header links).

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Declarative button renderer for `NotchNode.button` across all styles and sizes.
 struct NotchNodeButtonView: View {
+    @Environment(\.notchStyle) private var look
     let label: String
     let icon: String?
     let style: String?
@@ -27,15 +28,15 @@ struct NotchNodeButtonView: View {
                     label: label,
                     icon: icon,
                     style: style ?? "orb",
-                    amber: resolveColor(color ?? .amber),
+                    amber: look.gauge(color ?? .amber),
                     action: onTap
                 )
             } else if style == "check" || (style?.hasPrefix("check_") == true) {
                 let isOn = active ?? (style?.hasPrefix("check_on_") == true)
                 let legacyKey = style?.replacingOccurrences(of: isOn ? "check_on_" : "check_off_", with: "") ?? ""
-                let tint = resolveColor(color ?? NotchColorToken(rawValue: legacyKey) ?? .green)
+                let token = color ?? NotchColorToken(rawValue: legacyKey) ?? .green
                 let dim: CGFloat = (size == .xs || label == "sm") ? 20 : ((size == .sm || label == "md") ? 22 : 28)
-                NotchCheckButton(checked: isOn, tint: tint, size: dim, accessibilityLabel: icon ?? label, action: onTap)
+                NotchCheckButton(checked: isOn, tint: resolveColor(token), glyph: look.onFill(token), size: dim, accessibilityLabel: icon ?? label, action: onTap)
             } else if let menuItems, !menuItems.isEmpty {
                 Menu {
                     notchMenuButtons(items: menuItems) { actionId, payloadJSON in
@@ -64,18 +65,18 @@ struct NotchNodeButtonView: View {
 
     @ViewBuilder
     private var buttonLabel: some View {
-        let amber = resolveColor(.amber)
+        let amber = look.gauge(.amber)
         switch style {
         case "text_active", "text_muted":
             let isOn = active ?? (style == "text_active")
             VStack(spacing: 3) {
                 Text(label)
                     .font(.system(size: 10.5, weight: isOn ? .bold : .medium))
-                    .foregroundStyle(isOn ? amber : Color.white.opacity(0.38))
+                    .foregroundStyle(isOn ? amber : look.text(0.38))
                 Capsule(style: .continuous)
                     .fill(amber)
                     .frame(width: isOn ? 16 : 0, height: 2)
-                    .shadow(color: isOn ? amber.opacity(0.75) : .clear, radius: 4)
+                    .shadow(color: isOn && look.isStandard ? amber.opacity(0.75) : .clear, radius: 4)
                     .opacity(isOn ? 1 : 0)
             }
             .padding(.horizontal, 4)
@@ -88,16 +89,16 @@ struct NotchNodeButtonView: View {
             HStack(spacing: 5) {
                 if let color {
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(resolveColor(color))
+                        .fill(isOn && !look.isStandard ? look.onInk : resolveColor(color))
                         .frame(width: 7, height: 7)
                 }
                 Text(label)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isOn ? Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255) : Color.white.opacity(0.88))
+                    .foregroundStyle(isOn ? (look.isStandard ? Color(red: 5 / 255, green: 6 / 255, blue: 8 / 255) : look.onInk) : look.text(0.88))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(isOn ? Color(red: 237 / 255, green: 237 / 255, blue: 239 / 255) : Color.white.opacity(0.08), in: Capsule())
+            .background(isOn ? look.ink : look.wash(0.08), in: Capsule())
         case "destructive":
             HStack(spacing: 4) {
                 if let icon { Image(systemName: icon).font(.system(size: 11, weight: .medium)) }
@@ -117,8 +118,8 @@ struct NotchNodeButtonView: View {
         let tint = color.map(resolveColor)
         let isSpinning = isOn && icon == "arrow.clockwise" && !MagnetiteMotion.reduceMotion
         let isSuccessCheck = icon == "checkmark" && tint != nil
-        let fgColor: Color = tint ?? Color.white.opacity(isOn ? 0.95 : 0.55)
-        let bgColor: Color = tint.map { $0.opacity(isSuccessCheck ? 0.2 : 0.14) } ?? Color.white.opacity(isOn ? 0.14 : 0.05)
+        let fgColor: Color = tint ?? look.text(isOn ? 0.95 : 0.55)
+        let bgColor: Color = tint.map { $0.opacity(isSuccessCheck ? 0.2 : 0.14) } ?? look.wash(isOn ? 0.14 : 0.05)
 
         return ZStack {
             if let tint, haloBurst > 0 {
@@ -169,13 +170,13 @@ struct NotchNodeButtonView: View {
         let isXS = size == .xs
         let bgColor: Color = {
             if let tint { return tint.opacity(0.2) }
-            if isPrimary { return Color.white }
+            if isPrimary { return look.isStandard ? Color.white : look.ink }
             if isGhost { return Color.clear }
-            return Color.white.opacity(0.12)
+            return look.wash(0.12)
         }()
         let fgColor: Color = {
             if let tint { return tint }
-            return isPrimary ? Color.black : (isGhost ? Color.white.opacity(0.72) : Color.white)
+            return isPrimary ? look.onInk : (isGhost ? look.text(0.72) : (look.isStandard ? Color.white : look.ink))
         }()
 
         return HStack(spacing: 4) {

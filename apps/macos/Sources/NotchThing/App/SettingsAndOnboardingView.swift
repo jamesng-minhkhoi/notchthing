@@ -50,9 +50,9 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 /// Settings window (onboarding split): labelled sidebar, controls column, and a live stage
 /// that previews the pane being edited. The window resizes; the stage takes the extra width.
 struct SettingsAndLicenseView: View {
-    let licenseManager: LicenseManager
     let pluginRuntime: PluginRuntimeCoordinator
     let updateManager: UpdateManager
+    var styles = StyleStore.shared
 
     @State var selectedCategory: SettingsCategory = .appearance
     /// Pane asked for by another surface; read on appear (new window) or on `selectCategoryNote`.
@@ -91,7 +91,7 @@ struct SettingsAndLicenseView: View {
             .padding(.top, 44)
             .padding(.horizontal, 8)
             .frame(minWidth: 400, maxWidth: 560, maxHeight: .infinity, alignment: .top)
-            SettingsPaneStage(category: selectedCategory, pluginRuntime: pluginRuntime, updateManager: updateManager, pinDrag: $pinDrag)
+            SettingsPaneStage(category: selectedCategory, pluginRuntime: pluginRuntime, updateManager: updateManager, styles: styles, pinDrag: $pinDrag)
                 .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
                 .padding([.top, .bottom, .trailing], 12)
         }
@@ -137,7 +137,7 @@ struct SettingsAndLicenseView: View {
     private func pane(_ category: SettingsCategory) -> some View {
         switch category {
         case .appearance:
-            SettingsAppearancePane()
+            SettingsAppearancePane(styles: styles)
         case .plugins:
             SettingsPluginsPane(pluginRuntime: pluginRuntime, pinDrag: pinDrag)
         case .behavior:

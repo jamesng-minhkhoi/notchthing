@@ -15,4 +15,7 @@ npx @notchthing/cli validate ./my-plugin
 npx @notchthing/cli dev ./my-plugin --preview
 ```
 
+The preview has a **Style** switch (Black, Light, Color, One ink). Check your plugin in all four: people can restyle
+their notch, and in a one-ink style color can't be the only way you show a status.
+
 Full documentation: https://notchthing.vercel.app/docs

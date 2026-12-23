@@ -50,7 +50,7 @@ Built only from the tokens above; Reduce Motion falls back as they do.
 | 4 | `input-clear-with-dissolve` | Spotlight (`⌘K`) Search Input `×` Clear | `340ms` downward fly-out + `blur(2px)` + Mist screen glow; placeholder drops in from above |
 | 5 | `like-button` | Favorite / Star Track button on HUD & Spotlight rows | Scale pop (`0.75 -> 1.18 -> 1.0`) + monochrome Silver Mist particle burst |
 | 6 | `delete-with-smoky-dissolve` | Remove Track (`⌫`) / Delete Folder in Spotlight | Row dissolves with upward smoky blur particles (`320ms`) then collapses row height cleanly |
-| 7 | `get-pro-button` | `Unlock Unlimited Pro` Primary Pill CTA | Subtle diagonal Silver Mist specular sheen sweep on hover + `motion.primitive` press |
+| 7 | `get-pro-button` | Not used: Styles is unlocked from a plain Primary Pill in Settings, no sheen | — |
 | 8 | `thinking-states` | Metadata & Playlist Discovery (`"Fetching metadata…"`, `"Expanding 42 tracks…"`) | Shimmer hold while fetching, then cross-blur swap into resolved title |
 | 9 | `matrix-dot-loader` | Pending Drop / Buffering Stream Loader in collapsed notch wing or row | `4×4` monochrome `#EDEDEF` dot matrix in scan/pulse mode (`< 1%` CPU) |
 | 10 | `card-resize` | HUD container resizing (`410pt` Player <-> `16:9` Video <-> Lyrics <-> Folder Hold) | Smooth `width`/`height` spring tween with zero content clipping |
@@ -68,6 +68,7 @@ Built only from the tokens above; Reduce Motion falls back as they do.
 ## 3. Timing, Gestures & Accessibility Gates
 
 - **Hover Intent:** `300ms` dwell (exact notch/pill shape only, opt-out via `nmp.hoverToExpand`); **Drag-Over:** `0ms` instant expand; **Collapse Grace:** `280ms` (disabled when pinned or hover-off); **Folder Hold Reveal:** `500ms`.
+- **Endless loops** (running spinner, sonar, pulse, timer glow, equalizer) are `LoopingLayer` / `EqualizerLayer`: Core Animation, no SwiftUI updates. `verify.sh` rejects `repeatForever` in the HUD.
 - **Two-Finger Swipe (`nmp.twoFingerSwipe`):** Trackpad swipes are phased `.scrollWheel` events (`TrackpadSwipeModifier`), never `DragGesture` (mouse-button drags only). Hover-gated, axis-locked (`|dx| > 1.5·|dy|`), momentum ignored. Player: `deltaX > 24pt` skips one track per gesture. Overview: cards follow fingers 1:1 (edge rubber-band `×0.35`), commit to neighbour page past `55pt` with `MagnetiteMotion.morph`; Reduce Motion crossfades instead.
 - **Reduce Motion (`accessibilityDisplayShouldReduceMotion`):** Degrades all elastic springs, smoky dissolves, particle bursts, and per-char pops to `150ms` opacity crossfades (`easeOut`).
 - **Frame Budget (`device`):** 60fps (120fps ProMotion) across all 18 transitions, `< 2%` idle CPU.

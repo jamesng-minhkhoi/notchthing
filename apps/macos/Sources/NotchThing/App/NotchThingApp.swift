@@ -5,10 +5,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         coordinator.start()
+        Task { await StyleStore.shared.license.refresh() }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
+            if url.isFileURL, url.pathExtension.lowercased() == StyleFile.fileExtension {
+                StyleStore.shared.importFile(url)
+                coordinator.openSettings(category: .appearance)
+                continue
+            }
             guard let route = NotchDeepLinkRoute.parse(url) else { continue }
             coordinator.pluginRuntime.pendingDeepLink = route
             coordinator.openSettings()
@@ -95,7 +101,6 @@ struct NotchThingApp: App {
     var body: some Scene {
         Settings {
             SettingsAndLicenseView(
-                licenseManager: appDelegate.coordinator.licenseManager,
                 pluginRuntime: appDelegate.coordinator.pluginRuntime,
                 updateManager: appDelegate.coordinator.updateManager
             )

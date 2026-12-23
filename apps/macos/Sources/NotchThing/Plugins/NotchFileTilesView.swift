@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Generic declarative file-tile shelf with native macOS `NSItemProvider` drag-out.
 struct NotchFileTilesView: View {
+    @Environment(\.notchStyle) private var look
     let files: [FileTileItem]
     let removeActionId: String?
     let clearActionId: String?
@@ -21,15 +22,15 @@ struct NotchFileTilesView: View {
             VStack(spacing: 6) {
                 Image(systemName: "tray.and.arrow.down")
                     .font(.system(size: 18, weight: .regular))
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                    .foregroundStyle(look.sub)
                     .accessibilityHidden(true)
                 Text(emptyTitle)
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(MagnetiteColor.textPrimary)
+                    .foregroundStyle(look.ink)
                     .lineLimit(1)
                 Text(emptySubtitle)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(MagnetiteColor.textMuted)
+                    .foregroundStyle(look.faint)
             }
             .accessibilityElement(children: .combine)
             .multilineTextAlignment(.center)
@@ -40,7 +41,7 @@ struct NotchFileTilesView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .foregroundStyle(Color.white.opacity(0.22))
+                    .foregroundStyle(look.wash(0.22))
             )
         } else {
             VStack(alignment: .leading, spacing: 8) {
@@ -56,7 +57,7 @@ struct NotchFileTilesView: View {
                 HStack {
                     Text("\(files.count) stashed · drag any tile out")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(MagnetiteColor.textMuted)
+                        .foregroundStyle(look.faint)
                     Spacer()
                     if let clearActionId {
                         Button("Clear") {
@@ -64,7 +65,7 @@ struct NotchFileTilesView: View {
                         }
                         .buttonStyle(.plain)
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(MagnetiteColor.textSecondary)
+                        .foregroundStyle(look.sub)
                         .focusEffectDisabled()
                     }
                 }
@@ -79,14 +80,14 @@ struct NotchFileTilesView: View {
             tileThumbnail(url: url, index: index, isHovered: isHovered)
             Text(file.name)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(MagnetiteColor.textPrimary)
+                .foregroundStyle(look.ink)
                 .lineLimit(1)
                 .frame(width: 64)
         }
         .padding(6)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(isHovered ? 0.11 : 0.06))
+                .fill(look.wash(isHovered ? 0.11 : 0.06))
         )
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onHover { hovering in
@@ -109,7 +110,7 @@ struct NotchFileTilesView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.75)
+                        .strokeBorder(look.wash(0.12), lineWidth: 0.75)
                 )
             if let removeActionId {
                 Button {

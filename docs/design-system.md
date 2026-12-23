@@ -27,7 +27,7 @@
 
 ### 1B. Settings Window Palette (C2 v3 — Settings window only)
 
-The Settings window deliberately **reverses the OLED `#000` rule**: it uses warm paper neutrals so it reads as a document, not a HUD. The notch, its preview silhouette inside the Settings stage, and every HUD surface stay pure `#000`. Tokens live in `SettingsPalette` (`App/SettingsPrimitives.swift`).
+The Settings window deliberately **reverses the OLED `#000` rule**: it uses warm paper neutrals so it reads as a document, not a HUD. The notch, its preview silhouette inside the Settings stage, and every HUD surface stay pure `#000`. **One exception:** cards and opened pages wearing a paid style (§1C). Tokens live in `SettingsPalette` (`App/SettingsPrimitives.swift`).
 
 **Stage grain:** the Settings/onboarding wallpaper carries static monochrome film grain matching the website's scene photos: additive (one `plusLighter` tile, one `plusDarker` tile), `±5.5/255` SD, the same on R, G and B, `1pt` cells, seeded `256pt` tile, never animated (`SettingsGrain`). It sits on the wallpaper only; the notch stays pure `#000`. Never use an overlay blend for it: overlay scales grain by channel brightness and reads as coloured speckle on the blue wallpaper.
 
@@ -50,6 +50,23 @@ The Settings window deliberately **reverses the OLED `#000` rule**: it uses warm
 | `settings.slider` | `4pt` track `ink @ 12%`, ink fill, `10pt` white thumb; value in `11pt` mono | All Settings sliders |
 
 Type: pane heading `21pt` medium, tracking `-0.015em`, line height `26pt`, two tones (name in ink, description in `inkSoft`); row name `13pt` medium ink with its `12pt` muted description on the line below (wraps, max 2 lines, full text in tooltip; heading line 2 also wraps to 2 lines); sidebar status line `10.5pt` monospaced.
+
+---
+
+### 1C. Styles (cards only)
+
+A style changes what a card is made of. The shell around the camera, the closed notch, tabs, toasts and drop target stay `#000`. Views inside a card never name a color; they ask `NotchStyle` for a role:
+
+| Role | Use |
+|---|---|
+| `ink`, `sub` | Text. Always solid, at least `4.5:1` on the hardest spot of the card |
+| `accent` / `gauge(token)` | Rings, bars, rulers, equalizer; `red` stays red |
+| `color(token)` | Plugin color tokens, nudged until readable |
+| `onInk`, `onAccent`, `onFill(token)` | Glyph on a filled control |
+| `wash`, `track` | Fills and hairlines, empty part of a gauge |
+| `brand` | Third-party marks, at least `3:1` |
+
+`NotchStyle.standard` answers with the exact original values. Heatmaps use `ink`. Photos are darkened only as far as text needs, never less than `36%`. No glow, ever.
 
 ---
 

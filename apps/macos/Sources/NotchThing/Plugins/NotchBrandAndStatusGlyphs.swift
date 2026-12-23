@@ -3,6 +3,7 @@ import SwiftUI
 /// Official bare brand-tinted vector marks (`brand:<name>`) rendered via SwiftUI Canvas.
 /// Active sessions render at full brand vibrancy; muted/idle sessions soften gracefully.
 struct NotchBrandGlyph: View {
+    @Environment(\.notchStyle) private var look
     let token: String
     let tint: Color
     let size: CGFloat
@@ -15,7 +16,7 @@ struct NotchBrandGlyph: View {
     }
 
     private var isMuted: Bool {
-        tint == MagnetiteColor.textMuted
+        tint == look.faint && look.isStandard
     }
 
     var body: some View {
@@ -58,12 +59,15 @@ struct NotchBrandGlyph: View {
     /// across legs & center arch with green upper-left, yellow apex-left, and coral-red top-right.
     private func drawAntigravity(in ctx: inout GraphicsContext) {
         let arch = antigravityPath()
-        let blue = Color(red: 49 / 255, green: 134 / 255, blue: 1.0)
+        let brandBlue = StyleColor(red: 49 / 255, green: 134 / 255, blue: 1.0)
+        let blue = look.brand(brandBlue)
         let green = Color(red: 52 / 255, green: 168 / 255, blue: 83 / 255)
         let yellow = Color(red: 251 / 255, green: 192 / 255, blue: 45 / 255)
         let red = Color(red: 250 / 255, green: 82 / 255, blue: 70 / 255)
 
         ctx.fill(arch, with: .color(blue))
+        // The other three colors only make sense over the real blue.
+        guard look.isStandard || blue == brandBlue.color else { return }
         ctx.fill(
             arch,
             with: .radialGradient(
@@ -112,7 +116,7 @@ struct NotchBrandGlyph: View {
 
     /// Anthropic Claude 12-ray starburst in warm terracotta (#D97757).
     private func drawClaude(in ctx: inout GraphicsContext) {
-        let coral = Color(red: 217 / 255, green: 119 / 255, blue: 87 / 255)
+        let coral = look.brand(StyleColor(red: 217 / 255, green: 119 / 255, blue: 87 / 255))
         let angles: [Double] = [0, 28, 60, 92, 120, 150, 180, 208, 240, 272, 300, 330]
         for (idx, deg) in angles.enumerated() {
             let rad = deg * .pi / 180.0
@@ -127,7 +131,7 @@ struct NotchBrandGlyph: View {
 
     /// OpenAI Codex iconic 6-petal interwoven blossom knot in crisp dark-mode white (#F5F5F7).
     private func drawCodex(in ctx: inout GraphicsContext) {
-        let white = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
+        let white = look.isStandard ? Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255) : look.ink
         var petal = Path()
         petal.move(to: CGPoint(x: 2.30, y: -1.33))
         petal.addLine(to: CGPoint(x: 2.30, y: 4.95))
@@ -148,27 +152,32 @@ struct NotchBrandGlyph: View {
         }
     }
 
+    /// Grey marks keep their shading but are drawn in the card's own text color.
+    private func face(_ standard: Color, ink: Double) -> Color {
+        look.isStandard ? standard : look.ink.opacity(ink)
+    }
+
     /// Cursor 3D faceted isometric cube.
     private func drawCursor(in ctx: inout GraphicsContext) {
         var leftFace = Path()
         leftFace.addLines([CGPoint(x: 12, y: 2), CGPoint(x: 21, y: 7.2), CGPoint(x: 21, y: 16.8), CGPoint(x: 12, y: 22), CGPoint(x: 3, y: 16.8), CGPoint(x: 3, y: 7.2)])
         leftFace.closeSubpath()
-        ctx.fill(leftFace, with: .color(Color(red: 82 / 255, green: 82 / 255, blue: 91 / 255)))
+        ctx.fill(leftFace, with: .color(face(Color(red: 82 / 255, green: 82 / 255, blue: 91 / 255), ink: 0.45)))
 
         var topFace = Path()
         topFace.addLines([CGPoint(x: 12, y: 2), CGPoint(x: 21, y: 7.2), CGPoint(x: 12, y: 12.4), CGPoint(x: 3, y: 7.2)])
         topFace.closeSubpath()
-        ctx.fill(topFace, with: .color(Color(red: 244 / 255, green: 244 / 255, blue: 245 / 255)))
+        ctx.fill(topFace, with: .color(face(Color(red: 244 / 255, green: 244 / 255, blue: 245 / 255), ink: 0.85)))
 
         var rightFace = Path()
         rightFace.addLines([CGPoint(x: 21, y: 7.2), CGPoint(x: 21, y: 16.8), CGPoint(x: 12, y: 22), CGPoint(x: 12, y: 12.4)])
         rightFace.closeSubpath()
-        ctx.fill(rightFace, with: .color(Color(red: 161 / 255, green: 161 / 255, blue: 170 / 255)))
+        ctx.fill(rightFace, with: .color(face(Color(red: 161 / 255, green: 161 / 255, blue: 170 / 255), ink: 0.45)))
 
         var wedge = Path()
         wedge.addLines([CGPoint(x: 12, y: 12.4), CGPoint(x: 21, y: 7.2), CGPoint(x: 14.2, y: 15.8), CGPoint(x: 12, y: 22)])
         wedge.closeSubpath()
-        ctx.fill(wedge, with: .color(.white))
+        ctx.fill(wedge, with: .color(face(.white, ink: 1)))
     }
 
     /// OpenCode official geometric tall block O with shaded inner lower counter.
@@ -177,13 +186,13 @@ struct NotchBrandGlyph: View {
         let inner = Path(CGRect(x: 8.5, y: 7.5, width: 7, height: 9))
         var frame = outer
         frame.addPath(inner)
-        ctx.fill(frame, with: .color(Color(red: 229 / 255, green: 229 / 255, blue: 234 / 255)), style: FillStyle(eoFill: true))
-        ctx.fill(Path(CGRect(x: 8.5, y: 12, width: 7, height: 4.5)), with: .color(Color(red: 113 / 255, green: 113 / 255, blue: 122 / 255)))
+        ctx.fill(frame, with: .color(face(Color(red: 229 / 255, green: 229 / 255, blue: 234 / 255), ink: 1)), style: FillStyle(eoFill: true))
+        ctx.fill(Path(CGRect(x: 8.5, y: 12, width: 7, height: 4.5)), with: .color(face(Color(red: 113 / 255, green: 113 / 255, blue: 122 / 255), ink: 0.4)))
     }
 
     /// Pi geometric mark in emerald (#34D399).
     private func drawPi(in ctx: inout GraphicsContext) {
-        let emerald = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)
+        let emerald = look.brand(StyleColor(red: 52 / 255, green: 211 / 255, blue: 153 / 255))
         var pi = Path()
         pi.move(to: CGPoint(x: 5, y: 7.5)); pi.addLine(to: CGPoint(x: 19, y: 7.5))
         pi.move(to: CGPoint(x: 9.5, y: 7.5)); pi.addLine(to: CGPoint(x: 9.5, y: 18))
@@ -195,6 +204,7 @@ struct NotchBrandGlyph: View {
 
 /// Curated animated status glyphs (`status:orbit`, `status:dots`, `status:sonar`, `status:check`, `status:check_muted`).
 struct NotchStatusGlyph: View {
+    @Environment(\.notchStyle) private var look
     let token: String
     let tint: Color
 
@@ -209,16 +219,16 @@ struct NotchStatusGlyph: View {
         switch token {
         case "status:orbit":
             ZStack {
-                Circle().stroke(Color.white.opacity(0.14), lineWidth: 1.5)
-                LoopingLayer(loop: .spin(lineWidth: 1.8), color: Color.white.opacity(0.92), isRunning: animateContinuously)
+                Circle().stroke(look.track(0.14), lineWidth: 1.5)
+                LoopingLayer(loop: .spin(lineWidth: 1.8), color: look.text(0.92), isRunning: animateContinuously)
             }
             .frame(width: 14, height: 14)
 
         case "status:dots":
-            DotsLayer(color: .white, isRunning: animateContinuously).frame(width: 14, height: 13)
+            DotsLayer(color: look.isStandard ? .white : look.ink, isRunning: animateContinuously).frame(width: 14, height: 13)
 
         case "status:sonar":
-            let amber = Color(red: 1.0, green: 159 / 255, blue: 10 / 255)
+            let amber = look.color(.amber)
             ZStack {
                 if animateContinuously {
                     LoopingLayer(loop: .sonar(lineWidth: 1.2), color: amber).frame(width: 13, height: 13)
@@ -230,7 +240,7 @@ struct NotchStatusGlyph: View {
             .frame(width: 14, height: 14)
 
         case "status:check":
-            let green = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
+            let green = look.color(.green)
             ZStack {
                 if checkHalo > 0 {
                     Circle()
@@ -239,7 +249,7 @@ struct NotchStatusGlyph: View {
                 }
                 Image(systemName: "checkmark")
                     .font(.system(size: 9.5, weight: .bold))
-                    .foregroundStyle(green.opacity(0.9))
+                    .foregroundStyle(look.isStandard ? green.opacity(0.9) : green)
             }
             .frame(width: 14, height: 14)
             .onAppear {
@@ -251,7 +261,7 @@ struct NotchStatusGlyph: View {
         default: // status:check_muted
             Image(systemName: "checkmark")
                 .font(.system(size: 9.5, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.32))
+                .foregroundStyle(look.text(0.32))
                 .frame(width: 14, height: 14)
         }
     }

@@ -4,7 +4,6 @@ import Observation
 enum LibraryAddResult: Equatable {
     case added(TrackRecord)
     case duplicate(existing: TrackRecord)
-    case freeCapReached
 }
 
 private struct LibrarySnapshot: Codable {
@@ -14,20 +13,17 @@ private struct LibrarySnapshot: Codable {
 
 @Observable
 final class LibraryStore {
-    static let freeTrackLimit = 35
     static let defaultFolder = "Inbox"
 
     private let storageURL: URL?
     private(set) var tracks: [TrackRecord] = []
     private(set) var folders: [FolderRecord] = []
-    private(set) var isPro: Bool = false
     private(set) var recentlyDeleted: TrackRecord?
     private(set) var hasCorruptBackup: Bool = false
     private var preventOverwriteDueToUnbackedCorruptFile: Bool = false
 
-    init(storageURL: URL? = LibraryStore.defaultStorageURL(), isPro: Bool = false) {
+    init(storageURL: URL? = LibraryStore.defaultStorageURL()) {
         self.storageURL = storageURL
-        self.isPro = isPro
         load()
     }
 
@@ -45,10 +41,6 @@ final class LibraryStore {
         return target
     }
 
-    func setPro(_ unlocked: Bool) {
-        isPro = unlocked
-    }
-
     func addTrack(
         title: String,
         artist: String,
@@ -64,10 +56,6 @@ final class LibraryStore {
         if !allowDuplicate, let existing = tracks.first(where: { $0.canonicalID == canonical }) {
             return .duplicate(existing: existing)
         }
-        if !isPro && tracks.count >= Self.freeTrackLimit {
-            return .freeCapReached
-        }
-        let targetFolder = isPro ? folderName : Self.defaultFolder
         let record = TrackRecord(
             title: title,
             artist: artist,
@@ -77,7 +65,7 @@ final class LibraryStore {
             durationSeconds: durationSeconds,
             artworkURLString: artworkURLString,
             bookmarkData: bookmarkData,
-            folderName: targetFolder
+            folderName: folderName
         )
         tracks.insert(record, at: 0)
         save()
@@ -93,7 +81,6 @@ final class LibraryStore {
 
     func undoLastDelete() {
         guard let deleted = recentlyDeleted else { return }
-        if !isPro && tracks.count >= Self.freeTrackLimit { return }
         recentlyDeleted = nil
         if tracks.contains(where: { $0.canonicalID == deleted.canonicalID }) { return }
         tracks.insert(deleted, at: 0)
@@ -107,14 +94,13 @@ final class LibraryStore {
     }
 
     func moveTrack(_ track: TrackRecord, toFolder folderName: String) {
-        guard isPro, let idx = tracks.firstIndex(where: { $0.id == track.id }) else { return }
+        guard let idx = tracks.firstIndex(where: { $0.id == track.id }) else { return }
         tracks[idx].folderName = folderName
         save()
     }
 
     @discardableResult
     func createFolder(named rawName: String) -> FolderRecord? {
-        guard isPro else { return nil }
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         let reserved = [Self.defaultFolder, "All", "Up Next", "Favorites"]
         guard !name.isEmpty, !reserved.contains(name), !folders.contains(where: { $0.name == name }) else {
@@ -143,7 +129,7 @@ final class LibraryStore {
     }
 
     func addTag(_ raw: String, to track: TrackRecord) {
-        guard isPro, let tag = Self.normalizeTag(raw),
+        guard let tag = Self.normalizeTag(raw),
               let idx = tracks.firstIndex(where: { $0.id == track.id }),
               !tracks[idx].tags.contains(tag) else { return }
         tracks[idx].tags.append(tag)
