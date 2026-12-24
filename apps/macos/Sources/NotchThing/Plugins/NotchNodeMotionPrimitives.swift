@@ -181,6 +181,7 @@ struct NotchHoverRowView: View {
                         .allowsHitTesting(isHovered)
                     }
                 }
+                .frame(minHeight: 24) // An action button's height, so rows with and without one line up.
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 6)

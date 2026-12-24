@@ -37,7 +37,7 @@ struct NotchHeatmapView: View {
             if colCount >= 14 {
                 GeometryReader { geo in
                     let totalSpacing = spacing * CGFloat(max(0, colCount - 1))
-                    let fitCell = min(14.5, max(cellSize, floor(((geo.size.width - totalSpacing) / CGFloat(colCount)) * 2) / 2))
+                    let fitCell = min(14.5, max(cellSize, (geo.size.width - totalSpacing) / CGFloat(colCount)))
                     let neededHeight = CGFloat(rowCount) * fitCell + spacing * CGFloat(max(0, rowCount - 1))
                     heatmapGrid(colCount: colCount, rowCount: rowCount, maxValue: maxValue, resolvedCell: fitCell)
                         .onAppear { measuredHeight = neededHeight }

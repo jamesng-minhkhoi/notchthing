@@ -57,6 +57,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
             withAnimation(MagnetiteMotion.expand) { self.windowState.isExpanded = true }
             self.notchController.panel?.makeKeyAndOrderFront(nil)
         }
+        pluginRuntime.onRequestSettings = { [weak self] in self?.openSettings() }
         pluginRuntime.onMusicEnabledChanged = { [weak self] enabled in
             guard let self else { return }
             if enabled {

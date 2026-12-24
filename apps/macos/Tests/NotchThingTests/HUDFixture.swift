@@ -122,10 +122,14 @@ struct HUDFixture {
 
     private static var usageJSON: String {
         let counts = (0..<182).map { String(($0 * 7) % 11) }.joined(separator: ",")
+        let now = Date().timeIntervalSince1970 * 1000
+        let limits = "[{\"label\":\"5-hour\",\"percentUsed\":62,\"resetsAt\":\(now + 7_830_000),\"updatedAt\":\(now)},"
+            + "{\"label\":\"Weekly\",\"percentUsed\":78,\"resetsAt\":\(now + 274_230_000),\"updatedAt\":\(now)}]"
+        let labels = (0..<182).map { "\"Day \($0)\"" }.joined(separator: ",")
         return """
-        [{"id":"claude","brand":"claude","agent":"Claude Code","plan":"Max","email":"you@example.com","percentUsed":62,"detail":"2h left","sessionsToday":4,"streakDays":12,"sessionsLast30d":88,"dailyCounts":[\(counts)]},
-         {"id":"codex","brand":"codex","agent":"Codex","plan":"Pro","email":"you@example.com","percentUsed":93,"detail":"40m left","sessionsToday":1,"streakDays":3,"sessionsLast30d":20},
-         {"id":"cursor","brand":"cursor","agent":"Cursor","plan":"Pro","email":"you@example.com","percentUsed":78,"detail":"6d left","sessionsToday":0,"streakDays":0,"sessionsLast30d":9}]
+        [{"id":"claude","brand":"claude","agent":"Claude Code","plan":"Max 5x","email":"you@example.com","detail":"4 sessions today","sessionsToday":4,"streakDays":12,"sessionsLast30d":88,"dailyCounts":[\(counts)],"dailyLabels":[\(labels)],"limits":\(limits)},
+         {"id":"codex","brand":"codex","agent":"Codex","plan":"Plus","email":"you@example.com","detail":"1 session today","sessionsToday":1,"streakDays":3,"sessionsLast30d":20,"limits":[]},
+         {"id":"opencode","brand":"opencode","agent":"OpenCode","plan":"CLI","email":"Local CLI","detail":"Ready","sessionsToday":0,"streakDays":0,"sessionsLast30d":9,"limits":[]}]
         """
     }
 }
@@ -147,7 +151,7 @@ enum HUDScenes {
         func open(_ name: String) { all.runtime.activeTabId = all.id(name) }
         for name in HUDFixture.allPlugins + ["broken"] { open(name); await body("page-\(name)", all, "studio") }
         open("focus-timer"); all.act("focus-timer", "toggle"); await body("page-focus-timer-running", all, "studio"); all.act("focus-timer", "toggle")
-        open("agent-monitor"); all.act("agent-monitor", "tab_usage"); await body("page-agent-monitor-usage", all, "studio")
+        open("agent-monitor"); all.act("agent-monitor", "toggle_expand", #"{"id":"Claude Code"}"#); await body("page-agent-monitor-expanded", all, "studio")
         all.act("agent-monitor", "open_activity", #"{"brand":"claude"}"#); await body("page-agent-monitor-activity", all, "studio")
         for (name, plugin) in [("quick-notes", bare), ("file-shelf", bare), ("agent-monitor", bare)] {
             plugin.runtime.activeTabId = plugin.id(name)

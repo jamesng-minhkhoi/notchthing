@@ -790,49 +790,84 @@ struct PluginRuntimeTests {
         #expect(pids == Set([105, 106, 108]))
     }
 
-    @Test("Agent Monitor detects agy, deduplicates workspaces, and hides fake percent bar when percentUsed is nil")
-    func agentMonitorDetectsAgyAndOmitsFakeQuotaBar() throws {
+    @Test("Agent Monitor shows one row per agent, with its limits when expanded and no fake bar without them")
+    func agentMonitorMergesSessionsAndLimits() throws {
         let host = PluginHostManager()
-        let agentDir = repoPluginsDir().appendingPathComponent("agent-monitor")
-        let manifest = try host.loadPlugin(from: agentDir, autoApprovePermissions: true)
-
-        let processes: [RunningProcessInfo] = [
+        let manifest = try host.loadPlugin(from: repoPluginsDir().appendingPathComponent("agent-monitor"), autoApprovePermissions: true)
+        func page() throws -> String { String(decoding: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), as: UTF8.self) }
+        func act(_ action: String, _ payload: String? = nil) { host.dispatchAction(pluginId: manifest.id, actionId: action, payloadJSON: payload) }
+        func send(_ limits: [AccountUsageLimit]) throws {
+            let accounts = [
+                LocalAccountUsageInfo(id: "claude", agent: "Claude Code", brand: "claude", email: "user@example.com", plan: "Max 5x", detail: "3 sessions today", sessionsToday: 3, limits: limits),
+                LocalAccountUsageInfo(id: "codex", agent: "Codex", brand: "codex", email: "Local CLI", plan: "CLI", detail: "Idle today", sessionsToday: 1, sessionsLast30d: 9)
+            ]
+            _ = host.broadcastSystemEvent(name: "usage", payloadJSON: String(decoding: try JSONEncoder().encode(accounts), as: UTF8.self))
+        }
+        host.dispatchProcessSnapshot([
             RunningProcessInfo(pid: 201, name: "agy", command: "agy --dangerously-skip-permissions", cpu: 2.4, cwd: "~/Projects/notchthing"),
             RunningProcessInfo(pid: 202, name: "claude", command: "claude", cpu: 0.0, cwd: "~/Projects/app"),
-            RunningProcessInfo(pid: 203, name: "claude", command: "claude", cpu: 6.0, cwd: "~/Projects/app")
-        ]
-        host.dispatchProcessSnapshot(processes)
-        let liveTree = host.renderExpanded(pluginId: manifest.id)
-        let liveJSON = String(data: try JSONEncoder().encode(liveTree), encoding: .utf8) ?? ""
-        #expect(liveJSON.contains("Antigravity"))
-        #expect(liveJSON.contains("Live (2)"))
+            RunningProcessInfo(pid: 203, name: "claude", command: "claude", cpu: 6.0, cwd: "~/Projects/app"),
+            RunningProcessInfo(pid: 204, name: "claude", command: "claude", cpu: 0.0, cwd: "~/Projects/api")
+        ])
+        let now = Date().timeIntervalSince1970 * 1000
+        try send([
+            AccountUsageLimit(label: "5-hour", percentUsed: 61.6, resetsAt: now + 7_830_000, updatedAt: now),
+            AccountUsageLimit(label: "Weekly", percentUsed: 92, resetsAt: now + 274_000_000, updatedAt: now)
+        ])
+        let list = try page()
+        #expect(list.contains("Antigravity") && list.contains("2 projects") && list.contains("Not running"))
+        #expect(list.components(separatedBy: "\"type\":\"hover_row\"").count == 4)
+        #expect(!list.contains("Live (") && !list.contains("tab_usage") && !list.contains("\"type\":\"progress\""))
 
-        let accounts = [
-            LocalAccountUsageInfo(id: "claude", agent: "Claude Code", brand: "claude", email: "user@example.com", plan: "Subscription", percentUsed: nil, detail: "3 sessions today")
-        ]
-        let usageJSON = String(data: try JSONEncoder().encode(accounts), encoding: .utf8) ?? "[]"
-        _ = host.broadcastSystemEvent(name: "usage", payloadJSON: usageJSON)
-        host.dispatchAction(pluginId: manifest.id, actionId: "tab_usage")
-        let usageTree = host.renderExpanded(pluginId: manifest.id)
-        let usageTreeJSON = String(data: try JSONEncoder().encode(usageTree), encoding: .utf8) ?? ""
-        #expect(usageTreeJSON.contains("3 sessions today"))
-        #expect(!usageTreeJSON.contains("\"type\":\"progress\""))
-        #expect(!usageTreeJSON.contains("Stripe_Subscription"))
-        #expect(usageTreeJSON.contains("\"label\":\"Activity\""))
+        act("toggle_expand", #"{"id":"Claude Code"}"#)
+        let open = try page()
+        #expect(open.contains("62% used") && open.contains("92% used") && open.contains("resets in 2h"))
+        #expect(open.components(separatedBy: "\"type\":\"progress\"").count == 3)
+        #expect(open.contains("~\\/Projects\\/api") && !open.contains("PID") && !open.contains("open_options"))
 
-        // Clicking the row toggles inline session details (does not open heatmap)
-        host.dispatchAction(pluginId: manifest.id, actionId: "toggle_expand", payloadJSON: #"{"id":"usage-claude"}"#)
-        let expandedJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
-        #expect(expandedJSON.contains("streak"))
-        #expect(expandedJSON.contains("\"detail\""))
-        #expect(!expandedJSON.contains("\"type\":\"heatmap\""))
+        // A passed reset hides the old number and offers the live feed; an old reading says its age.
+        try send([
+            AccountUsageLimit(label: "5-hour", percentUsed: 62, resetsAt: now - 60_000, updatedAt: now - 90_000_000),
+            AccountUsageLimit(label: "Weekly", percentUsed: 31, resetsAt: now + 274_000_000, updatedAt: now - 90_000_000)
+        ])
+        let stale = try page()
+        #expect(stale.contains("Reset since last check") && !stale.contains("62% used"))
+        #expect(stale.contains("Updated 1d ago") && stale.contains("open_options"))
 
-        // Clicking Activity opens the 26-week heatmap detail view with chevron.left back button
-        host.dispatchAction(pluginId: manifest.id, actionId: "open_activity", payloadJSON: #"{"brand":"claude"}"#)
-        let detailJSON = String(data: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), encoding: .utf8) ?? ""
-        #expect(detailJSON.contains("\"type\":\"heatmap\""))
-        #expect(detailJSON.contains("chevron.left"))
-        #expect(detailJSON.contains("Activity · Last 26 weeks"))
+        act("toggle_expand", #"{"id":"Codex"}"#)
+        let noLimits = try page()
+        #expect(noLimits.contains("1 session today · 9 in 30 days"))
+        #expect(!noLimits.contains("\"type\":\"progress\"") && !noLimits.contains("open_options"))
+
+        act("open_activity", #"{"agent":"Claude Code"}"#)
+        let activity = try page()
+        #expect(activity.contains("\"type\":\"heatmap\"") && activity.contains("chevron.left") && activity.contains("Max 5x"))
+        #expect(activity.contains("31% used") && !activity.contains("Click a day to pin"))
+    }
+
+    @Test("Agent Monitor keeps scanned account details when an agent pushes partial usage over MCP")
+    func agentMonitorPartialUsagePush() throws {
+        let host = PluginHostManager()
+        let manifest = try host.loadPlugin(from: repoPluginsDir().appendingPathComponent("agent-monitor"), autoApprovePermissions: true)
+        let account = LocalAccountUsageInfo(id: "codex", agent: "Codex", brand: "codex", email: "user@example.com", plan: "Plus", detail: "Ready")
+        _ = host.broadcastSystemEvent(name: "usage", payloadJSON: String(decoding: try JSONEncoder().encode([account]), as: UTF8.self))
+        _ = host.callMCPTool(pluginId: manifest.id, toolName: "update_usage", argsJSON: #"{"agent":"Codex","percentUsed":40,"detail":"1.2M tok"}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "open_activity", payloadJSON: #"{"agent":"Codex"}"#)
+        let page = String(decoding: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), as: UTF8.self)
+        #expect(page.contains("user@example.com") && page.contains("Plus") && page.contains("40% used") && page.contains("1.2M tok"))
+
+        // Aider shares OpenCode's mark but not its page, and a finished session never hides one that needs you.
+        func call(_ tool: String, _ args: String) { _ = host.callMCPTool(pluginId: manifest.id, toolName: tool, argsJSON: args) }
+        call("update_usage", #"{"agent":"OpenCode","percentUsed":11}"#)
+        call("update_usage", #"{"agent":"Aider","percentUsed":22}"#)
+        host.dispatchAction(pluginId: manifest.id, actionId: "open_activity", payloadJSON: #"{"agent":"Aider"}"#)
+        let aider = String(decoding: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), as: UTF8.self)
+        #expect(aider.contains("22% used") && !aider.contains("11% used"))
+        host.dispatchAction(pluginId: manifest.id, actionId: "close_activity")
+        call("update_status", #"{"agent":"Aider","message":"Approve edit?","needsInput":true}"#)
+        let list = String(decoding: try JSONEncoder().encode(host.renderExpanded(pluginId: manifest.id)), as: UTF8.self)
+        let first = try #require(list.range(of: "Approve edit?")), codex = try #require(list.range(of: "\"Codex\""))
+        #expect(first.lowerBound < codex.lowerBound && list.contains("status:sonar"))
     }
 
     @Test("Habit Tracker supports detail dive-in, inline rename, and centered dot pager without chevrons")

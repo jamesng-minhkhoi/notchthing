@@ -284,6 +284,8 @@ struct SettingsPluginsPane: View {
 
     private func handleDeepLinkRoute(_ route: NotchDeepLinkRoute) {
         switch route {
+        case .options(let id):
+            configuringManifest = pluginRuntime.host.manifests.first { $0.id == id }
         case .installId(let id):
             if let entry = pluginRuntime.registryEntries.first(where: { $0.id == id }) { pendingInstall = entry }
         case .installRepo(let repo):

@@ -49,229 +49,242 @@ function statusToken(stateKind, style) {
   return style === "Frosted Tiles" ? "status:check" : "status:check_muted";
 }
 
-function emailForBrand(state, brand) {
-  const merged = mergedUsageAccounts(state);
-  const found = merged.find(function (u) { return u.brand === brand && u.email; });
-  return found ? found.email : null;
-}
-
+/// Keyed by agent name: some agents share a brand mark (Aider and OpenCode).
 function mergedUsageAccounts(state) {
   const byId = {};
   const order = [];
   (state.usageAccounts || []).forEach(function (u) {
-    byId[u.brand || u.id] = u;
-    order.push(u.brand || u.id);
+    byId[u.agent] = u;
+    order.push(u.agent);
   });
   (state.mcpUsage || []).forEach(function (u) {
-    const key = u.brand || u.id;
+    const key = u.agent;
     if (!byId[key]) order.push(key);
-    byId[key] = Object.assign({}, byId[key] || {}, u);
+    // Fields the agent left out keep what the scan found.
+    const merged = Object.assign({}, byId[key] || {});
+    Object.keys(u).forEach(function (f) { if (u[f] !== "" && u[f] !== null) merged[f] = u[f]; });
+    byId[key] = merged;
   });
   return order.map(function (k) { return byId[k]; });
 }
 
-function activityButtonFor(brand) {
+function activityButtonFor(agent) {
   return ui.button({
     label: "Activity",
     icon: "square.grid.3x3.fill",
     style: "subtle",
     a11yLabel: "Inspect activity heatmap",
     actionId: "open_activity",
-    payload: { brand: brand },
+    payload: { agent: agent },
   });
 }
 
-function buildLiveRows(state, compact) {
-  const style = state.visualStyle || "Frosted Tiles";
-  const mcp = (state.mcpSessions || []).filter(function (s) { return s.active; });
-  const det = state.detected || [];
-  const rows = [];
-
-  mcp.forEach(function (s) {
-    const info = brandForName(s.agent);
-    const kind = s.done ? "ready" : s.needsInput ? "needs_input" : "working";
-    const isDim = kind === "ready" && style !== "Frosted Tiles";
-    const email = emailForBrand(state, info.brand);
-    if (compact) {
-      rows.push(
-        ui.hstack({ align: "center", spacing: 7 }, [
-          ui.icon(brandToken(info.brand, style), { color: isDim ? "muted" : "primary", size: 12 }),
-          ui.text(info.name, { size: "xs", weight: "medium", color: isDim ? "muted" : "primary", lines: 1 }),
-          ui.spacer(),
-          ui.icon(statusToken(kind, style), { size: 13 }),
-        ])
-      );
-      return;
-    }
-    const rowKey = "live-mcp-" + info.brand;
-    const isExpanded = state.expandedRowId === rowKey;
-    const mcpDetail = isExpanded
-      ? ui.hstack({ align: "center", spacing: 8 }, [
-          ui.text("MCP · " + (s.message || kind), { size: "xs", mono: true, color: "muted", lines: 1 }),
-          ui.spacer(),
-          ui.text(kind === "working" ? "Working" : "Idle", { size: "xs", mono: true, color: "secondary" }),
-        ])
-      : null;
-    rows.push(
-      ui.hoverRow({
-        spacing: 9,
-        tapActionId: "toggle_expand",
-        tapPayload: { id: rowKey },
-        content: [
-          ui.icon(brandToken(info.brand), { color: isDim ? "muted" : "primary", size: 13 }),
-          ui.vstack({ align: "leading", spacing: 1 }, [
-            ui.hstack({ align: "center", spacing: 6 }, [
-              ui.text(info.name, { size: "xs", weight: "semibold", color: isDim ? "muted" : "primary", lines: 1 }),
-              ui.text(s.message || "", { size: "xs", color: "muted", lines: 1 }),
-            ]),
-            email ? ui.text(email, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
-          ]),
-        ],
-        trailing: ui.icon(statusToken(kind, style), { size: 13 }),
-        actions: [activityButtonFor(info.brand)],
-        detail: mcpDetail,
-      })
-    );
+const NB = "\u00a0";
+function shortSpan(ms) {
+  const m = Math.max(1, Math.round(ms / 60000));
+  if (m < 60) return m + "m";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + "h" + NB + (m % 60) + "m";
+  return Math.floor(h / 24) + "d" + NB + (h % 24) + "h";
+}
+function limitRows(acc) {
+  const limits = (acc && acc.limits) || [];
+  const now = Date.now();
+  return limits.map(function (l) {
+    const left = Number(l.resetsAt) - now;
+    const known = left > 0;
+    const pct = known ? Math.max(0, Math.min(100, Math.round(l.percentUsed))) : 0;
+    const col = pct >= 90 ? "red" : pct >= 75 ? "amber" : "primary";
+    const right = known
+      ? [
+          ui.text(pct + "% used", { size: "xs", weight: "medium", mono: true, color: col, lines: 1 }),
+          ui.text("· resets in " + shortSpan(left), { size: "xs", mono: true, color: "muted", lines: 1 }),
+        ]
+      : [ui.text("Reset since last check", { size: "xs", mono: true, color: "muted", lines: 1 })];
+    const head = ui.hstack({ align: "center", spacing: 6 }, [
+      ui.text(l.label, { size: "xs", weight: "medium", color: "primary", lines: 1 }),
+      ui.spacer(),
+    ].concat(right));
+    return ui.vstack({ align: "leading", spacing: 5 }, known ? [head, ui.progress(pct / 100, { color: col })] : [head]);
   });
-
-  det.forEach(function (d) {
-    const brand = d.brand || brandForName(d.agent).brand;
-    const kind = d.working ? "working" : "ready";
-    const isDim = kind === "ready" && style !== "Frosted Tiles";
-    const email = emailForBrand(state, brand);
-    const detailLine = d.workspace;
-    if (compact) {
-      rows.push(
-        ui.hstack({ align: "center", spacing: 7 }, [
-          ui.icon(brandToken(brand), { color: isDim ? "muted" : "primary", size: 13 }),
-          ui.text(d.agent, { size: "xs", weight: "medium", color: isDim ? "muted" : "primary", lines: 1 }),
-          ui.spacer(),
-          ui.icon(statusToken(kind, style), { size: 13 }),
-        ])
-      );
-      return;
-    }
-    const rowKey = "live-" + d.id;
-    const isExpanded = state.expandedRowId === rowKey;
-    const acc = mergedUsageAccounts(state).find(function (u) { return (u.brand || u.id) === brand; });
-    const todayCount = acc && typeof acc.sessionsToday === "number" ? acc.sessionsToday : 0;
-    const pidLabel = d.pid ? "PID " + String(d.pid) : "Local";
-    const cpuLabel = "CPU " + String(d.cpu || 0) + "%";
-    const statusRight = (d.working ? "Working" : "Idle") + (todayCount > 0 ? " · " + String(todayCount) + " today" : "");
-    const expandedDetail = isExpanded
-      ? ui.hstack({ align: "center", spacing: 8 }, [
-          ui.text(pidLabel + " · " + cpuLabel, { size: "xs", mono: true, color: "muted", lines: 1 }),
-          ui.spacer(),
-          ui.text(statusRight, { size: "xs", mono: true, color: "secondary" }),
-        ])
-      : null;
-    rows.push(
-      ui.hoverRow({
-        spacing: 9,
-        tapActionId: "toggle_expand",
-        tapPayload: { id: rowKey },
-        content: [
-          ui.icon(brandToken(brand), { color: isDim ? "muted" : "primary", size: 13 }),
-          ui.vstack({ align: "leading", spacing: 1 }, [
-            ui.hstack({ align: "center", spacing: 6 }, [
-              ui.text(d.agent, { size: "xs", weight: "semibold", color: isDim ? "muted" : "primary", lines: 1 }),
-              ui.text(detailLine, { size: "xs", color: "muted", lines: 1 }),
-            ]),
-            email ? ui.text(email, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
-          ]),
-        ],
-        trailing: ui.icon(statusToken(kind, style), { size: 13 }),
-        actions: [activityButtonFor(brand)],
-        detail: expandedDetail,
-      })
-    );
-  });
-
-  return rows;
+}
+function withLimits(acc, fallback) {
+  const rows = limitRows(acc);
+  return rows.length ? ui.vstack({ align: "leading", spacing: 10 }, rows) : fallback;
 }
 
-function buildUsageRows(state) {
-  const style = state.visualStyle || "Frosted Tiles";
-  const accounts = mergedUsageAccounts(state);
-  if (accounts.length === 0) {
-    return [
-      ui.hstack({ align: "center", spacing: 8 }, [
-        ui.icon("sparkles", { color: "muted", size: 12 }),
-        ui.text("No AI accounts detected yet · Click Refresh or sign in to a CLI", { size: "xs", color: "muted" }),
-      ]),
-    ];
+const HOUR = 3600000;
+
+function liveLimitsFooter(state, acc, left) {
+  const canGoLive = acc.brand === "claude" && Array.isArray(acc.limits) && !state.liveLimits;
+  if (!canGoLive) return left ? ui.text(left, { size: "xs", color: "muted", lines: 1 }) : null;
+  return ui.hstack({ align: "center", spacing: 8 }, [
+    ui.text(left || "", { size: "xs", color: "muted", lines: 1 }),
+    ui.spacer(),
+    ui.button({
+      label: "Keep limits live…",
+      style: "subtle",
+      a11yLabel: "Open options to keep Claude limits live",
+      actionId: "open_options",
+    }),
+  ]);
+}
+
+/// How old the shown limits are, once that is worth saying.
+function limitsAge(acc) {
+  const now = Date.now();
+  const times = ((acc && acc.limits) || []).filter(function (l) {
+    return l.updatedAt && !(l.resetsAt && l.resetsAt <= now);
+  }).map(function (l) { return l.updatedAt; });
+  const age = times.length ? now - Math.min.apply(null, times) : 0;
+  return age >= HOUR ? "Updated " + shortSpan(age).split(NB)[0] + " ago" : "";
+}
+
+function limitRows(acc) {
+  const a = acc || {};
+  const now = Date.now();
+  let limits = Array.isArray(a.limits) ? a.limits : [];
+  // Agents can push one plain percentage over MCP instead.
+  if (limits.length === 0 && typeof a.percentUsed === "number") {
+    limits = [{ label: "Usage", percentUsed: a.percentUsed, note: a.usageDetail }];
   }
-  return accounts.map(function (a) {
-    const brand = a.brand || a.id || "generic";
-    const info = brandForName(brand);
-    const hasQuota = typeof a.percentUsed === "number" && a.percentUsed >= 0;
-    const pct = hasQuota ? Math.max(0, Math.min(100, Math.round(a.percentUsed))) : null;
-    const barCol = pct === null ? info.color : (pct >= 90 ? "red" : pct >= 75 ? "amber" : info.color);
-    const rowKey = "usage-" + brand;
-    const isExpanded = state.expandedRowId === rowKey;
+  return limits.map(function (l) {
+    const left = l.resetsAt ? l.resetsAt - now : null;
+    const known = left === null || left > 0;
+    const pct = Math.max(0, Math.min(100, Math.round(l.percentUsed)));
+    const col = pct >= 90 ? "red" : pct >= 75 ? "amber" : "primary";
+    const note = left ? "resets in " + shortSpan(left) : l.note;
+    const right = known
+      ? [ui.text(pct + "% used", { size: "xs", weight: "medium", mono: true, color: col, lines: 1 })]
+          .concat(note ? [ui.text("· " + note, { size: "xs", mono: true, color: "muted", lines: 1 })] : [])
+      : [ui.text("Reset since last check", { size: "xs", mono: true, color: "muted", lines: 1 })];
+    const head = ui.hstack({ align: "center", spacing: 6 }, [
+      ui.text(l.label, { size: "xs", weight: "medium", color: "primary", lines: 1 }),
+      ui.spacer(),
+    ].concat(right));
+    return ui.vstack({ align: "leading", spacing: 5 }, known ? [head, ui.progress(pct / 100, { color: col })] : [head]);
+  });
+}
 
-    const restTrailing = pct !== null
-      ? ui.hstack({ align: "center", spacing: 5 }, [
-          ui.text(String(pct) + "%", { size: "xs", weight: "semibold", mono: true, color: barCol }),
-          a.detail ? ui.text("· " + a.detail, { size: "xs", mono: true, color: "muted", lines: 1 }) : ui.spacer(0),
-        ])
-      : ui.text(a.detail || "Ready", { size: "xs", mono: true, color: "muted", lines: 1 });
+function sessionCounts(acc) {
+  const a = acc || {};
+  const today = a.sessionsToday || 0;
+  return today + (today === 1 ? " session" : " sessions") + " today · " + (a.sessionsLast30d || 0) + " in 30 days";
+}
 
-    const today = typeof a.sessionsToday === "number" ? a.sessionsToday : 0;
-    const streak = typeof a.streakDays === "number" ? a.streakDays : 0;
-    const month = typeof a.sessionsLast30d === "number" ? a.sessionsLast30d : 0;
-    const usageDetail = isExpanded
-      ? ui.hstack({ align: "center", spacing: 8 }, [
-          ui.text("Today " + String(today) + " · 30d " + String(month), { size: "xs", mono: true, color: "muted" }),
-          ui.spacer(),
-          ui.text(String(streak) + "d streak", { size: "xs", mono: true, color: "secondary" }),
-        ])
-      : null;
+/// The Overview card: one compact line per running session.
+function buildCardRows(state) {
+  const style = state.visualStyle || "Frosted Tiles";
+  function row(name, brand, kind) {
+    const isDim = kind === "ready" && style !== "Frosted Tiles";
+    return ui.hstack({ align: "center", spacing: 7 }, [
+      ui.icon(brandToken(brand), { color: isDim ? "muted" : "primary", size: 13 }),
+      ui.text(name, { size: "xs", weight: "medium", color: isDim ? "muted" : "primary", lines: 1 }),
+      ui.spacer(),
+      ui.icon(statusToken(kind, style), { size: 13 }),
+    ]);
+  }
+  const pushed = (state.mcpSessions || []).filter(function (s) { return s.active; }).map(function (s) {
+    const info = brandForName(s.agent);
+    return row(info.name, info.brand, s.done ? "ready" : s.needsInput ? "needs_input" : "working");
+  });
+  return pushed.concat((state.detected || []).map(function (d) {
+    return row(d.agent, d.brand, d.working ? "working" : "ready");
+  }));
+}
 
-    const row = ui.hoverRow({
+function pushedRank(s) {
+  return s.done ? 2 : s.needsInput ? 0 : 1;
+}
+
+/// One entry per agent, those needing you first, then running ones: what it pushed over MCP, its running sessions, and its account.
+function mergedAgents(state) {
+  const by = {};
+  const order = [];
+  function at(name, brand) {
+    if (!by[name]) { by[name] = { name: name, brand: brand, sessions: [], mcp: null, acc: null }; order.push(name); }
+    return by[name];
+  }
+  (state.mcpSessions || []).forEach(function (s) {
+    if (!s.active) return;
+    const info = brandForName(s.agent);
+    const g = at(info.name, info.brand);
+    if (!g.mcp || pushedRank(s) < pushedRank(g.mcp)) g.mcp = s;
+  });
+  (state.detected || []).forEach(function (d) { at(d.agent, d.brand).sessions.push(d); });
+  mergedUsageAccounts(state).forEach(function (a) {
+    at(a.agent, a.brand || a.id).acc = a;
+  });
+  function rank(g) {
+    if (g.mcp && pushedRank(g.mcp) === 0) return 0;
+    return g.mcp || g.sessions.length ? 1 : 2;
+  }
+  const all = order.map(function (k) { return by[k]; });
+  return [0, 1, 2].reduce(function (sorted, r) {
+    return sorted.concat(all.filter(function (g) { return rank(g) === r; }));
+  }, []);
+}
+
+function agentDetail(state, g) {
+  const parts = limitRows(g.acc);
+  const age = limitsAge(g.acc);
+  const expired = ((g.acc && g.acc.limits) || []).some(function (l) { return l.resetsAt && l.resetsAt <= Date.now(); });
+  if (age || expired) {
+    const footer = liveLimitsFooter(state, g.acc, age);
+    if (footer) parts.push(footer);
+  }
+  if (parts.length === 0) {
+    parts.push(g.acc ? liveLimitsFooter(state, g.acc, sessionCounts(g.acc))
+      : ui.text("No usage data for this agent", { size: "xs", color: "muted", lines: 1 }));
+  }
+  if (g.sessions.length > 1) {
+    parts.push(ui.vstack({ align: "leading", spacing: 4 }, g.sessions.map(function (d) {
+      return ui.hstack({ align: "center", spacing: 6 }, [
+        ui.text(d.workspace, { size: "xs", color: "muted", lines: 1 }),
+        ui.spacer(),
+        ui.text(d.working ? "Working" : "Idle", { size: "xs", color: "muted", lines: 1 }),
+      ]);
+    })));
+  }
+  return ui.vstack({ align: "leading", spacing: 10 }, parts);
+}
+
+function buildAgentRows(state) {
+  const style = state.visualStyle || "Frosted Tiles";
+  return mergedAgents(state).map(function (g) {
+    const live = g.mcp && !g.mcp.done ? g.mcp : null;
+    const running = g.sessions.length > 0 || Boolean(g.mcp);
+    const kind = live ? (live.needsInput ? "needs_input" : "working")
+      : g.sessions.some(function (d) { return d.working; }) ? "working" : "ready";
+    const where = live ? live.message
+      : g.sessions.length > 1 ? String(g.sessions.length) + " projects"
+      : g.sessions.length === 1 ? g.sessions[0].workspace
+      : g.mcp ? g.mcp.message : "";
+    const isDim = !running || (kind === "ready" && style !== "Frosted Tiles");
+    return ui.hoverRow({
       spacing: 9,
       tapActionId: "toggle_expand",
-      tapPayload: { id: rowKey },
+      tapPayload: { id: g.name },
       content: [
-        ui.icon(brandToken(brand), { color: "primary", size: 13 }),
-        ui.vstack({ align: "leading", spacing: 1 }, [
-          ui.hstack({ align: "center", spacing: 5 }, [
-            ui.text(a.agent || "Assistant", { size: "xs", weight: "semibold", color: "primary", lines: 1 }),
-            a.plan ? ui.text("· " + a.plan, { size: "xs", color: "muted", lines: 1 }) : ui.spacer(0),
-          ]),
-          ui.text(a.email || "Local account", { size: "xs", color: "muted", lines: 1 }),
-        ]),
+        ui.icon(brandToken(g.brand), { color: isDim ? "muted" : "primary", size: 13 }),
+        ui.text(g.name, { size: "xs", weight: "semibold", color: isDim ? "secondary" : "primary", lines: 1 }),
+        ui.text(where, { size: "xs", color: "muted", lines: 1 }),
       ],
-      trailing: restTrailing,
-      actions: [activityButtonFor(brand)],
-      detail: usageDetail,
+      trailing: running ? ui.icon(statusToken(kind, style), { size: 13 }) : ui.text("Not running", { size: "xs", color: "muted", lines: 1 }),
+      actions: g.acc ? [activityButtonFor(g.name)] : [],
+      detail: state.expandedRowId === g.name ? agentDetail(state, g) : null,
     });
-
-    const parts = [row];
-    if (pct !== null) {
-      parts.push(
-        ui.hstack({ align: "center", spacing: 0 }, [
-          ui.spacer(38),
-          ui.progress(pct / 100, { color: barCol }),
-        ])
-      );
-    }
-    return parts.length === 1 ? row : ui.vstack({ align: "leading", spacing: 4 }, parts);
   });
 }
 
 function buildActivityDetail(state) {
-  const style = state.visualStyle || "Frosted Tiles";
-  const brand = state.inspectBrand;
-  const accounts = mergedUsageAccounts(state);
-  const acc = accounts.find(function (u) { return (u.brand || u.id) === brand; });
-  const info = brandForName(brand);
-  const name = (acc && acc.agent) || info.name;
+  const name = state.inspectAgent;
+  const acc = mergedUsageAccounts(state).find(function (u) { return u.agent === name; });
+  const info = brandForName(name);
+  const brand = (acc && acc.brand) || info.brand;
   const plan = (acc && acc.plan) || "Local";
+  const age = limitsAge(acc).toLowerCase();
   const email = (acc && acc.email) || "Local account";
-  const hasQuota = acc && typeof acc.percentUsed === "number" && acc.percentUsed >= 0;
-  const pct = hasQuota ? Math.max(0, Math.min(100, Math.round(acc.percentUsed))) : null;
-  const barCol = pct === null ? info.color : (pct >= 90 ? "red" : pct >= 75 ? "amber" : info.color);
   const today = (acc && typeof acc.sessionsToday === "number") ? acc.sessionsToday : 0;
   const streak = (acc && typeof acc.streakDays === "number") ? acc.streakDays : 0;
   const month = (acc && typeof acc.sessionsLast30d === "number") ? acc.sessionsLast30d : 0;
@@ -280,6 +293,19 @@ function buildActivityDetail(state) {
     : new Array(182).fill(0);
   const labels = (acc && Array.isArray(acc.dailyLabels)) ? acc.dailyLabels : [];
 
+  // "Local CLI" and friends are placeholders, nothing to copy.
+  const copyButton = email.indexOf("@") === -1 ? [] : [
+    ui.button({
+      label: "",
+      icon: state.copiedEmail ? "checkmark" : "doc.on.doc",
+      style: "ghost",
+      size: "xs",
+      color: state.copiedEmail ? "green" : undefined,
+      a11yLabel: state.copiedEmail ? "Copied" : "Copy account",
+      actionId: "copy_email",
+      payload: { email: email },
+    }),
+  ];
   const header = ui.hstack({ align: "center", spacing: 8 }, [
     ui.button({
       icon: "chevron.left",
@@ -287,27 +313,22 @@ function buildActivityDetail(state) {
       a11yLabel: "Back to agents",
       actionId: "close_activity",
     }),
-    ui.vstack({ align: "leading", spacing: 2 }, [
-      ui.hstack({ align: "center", spacing: 6 }, [
-        ui.icon(brandToken(brand, style), { color: "primary", size: 12 }),
+    ui.icon(brandToken(brand), { color: "primary", size: 16 }),
+    ui.vstack({ align: "leading", spacing: 1 }, [
+      ui.hstack({ align: "center", spacing: 5 }, [
         ui.text(name, { size: "sm", weight: "semibold", color: "primary", lines: 1 }),
-        ui.text("· " + plan, { size: "xs", color: "muted", lines: 1 }),
+        ui.text("· " + plan + (age ? " · " + age : ""), { size: "xs", color: "muted", lines: 1 }),
       ]),
-      ui.button({
-        label: state.copiedEmail ? "Copied" : email,
-        icon: state.copiedEmail ? "checkmark" : "doc.on.doc",
-        style: "ghost",
-        size: "xs",
-        color: state.copiedEmail ? "green" : undefined,
-        a11yLabel: "Copy account",
-        actionId: "copy_email",
-        payload: { email: email },
-      }),
+      ui.hstack({ align: "center", spacing: 2 }, [
+        ui.text(email, { size: "xs", color: "muted", lines: 1 }),
+      ].concat(copyButton)),
     ]),
     ui.spacer(),
     ui.button({
-      icon: "arrow.clockwise",
+      icon: state.refreshDoneUntil > 0 ? "checkmark" : "arrow.clockwise",
       style: "icon_halo",
+      color: state.refreshDoneUntil > 0 ? "green" : undefined,
+      active: Boolean(state.refreshing),
       a11yLabel: "Refresh usage",
       actionId: "refresh_usage",
     }),
@@ -315,29 +336,15 @@ function buildActivityDetail(state) {
 
   const sections = [header];
 
-  if (pct !== null) {
-    sections.push(
-      ui.vstack({ align: "leading", spacing: 5 }, [
-        ui.hstack({ align: "center", spacing: 6 }, [
-          ui.text("Current session", { size: "xs", weight: "medium", color: "primary" }),
-          ui.spacer(),
-          ui.text(String(pct) + "% used" + (acc.detail ? " · " + acc.detail : ""), {
-            size: "xs",
-            mono: true,
-            color: "muted",
-          }),
-        ]),
-        ui.progress(pct / 100, { color: barCol }),
-      ])
-    );
-  }
+  const limits = limitRows(acc);
+  if (limits.length) sections.push(ui.vstack({ align: "leading", spacing: 10 }, limits));
 
   sections.push(
     ui.vstack({ align: "leading", spacing: 6 }, [
       ui.hstack({ align: "center", spacing: 6 }, [
         ui.text("Activity · Last 26 weeks", { size: "xs", weight: "semibold", color: "secondary" }),
         ui.spacer(),
-        ui.text("Click a day to pin", { size: "xs", mono: true, color: "muted" }),
+        ui.text("Today " + String(today) + " · Streak " + String(streak) + "d · 30d " + String(month), { size: "xs", mono: true, color: "muted", lines: 1 }),
       ]),
       ui.heatmap(counts, {
         rows: 7,
@@ -350,16 +357,7 @@ function buildActivityDetail(state) {
     ])
   );
 
-  sections.push(
-    ui.text("Today " + String(today) + " · Streak " + String(streak) + "d · 30d " + String(month), {
-      size: "xs",
-      mono: true,
-      color: "secondary",
-      lines: 1,
-    })
-  );
-
-  return ui.vstack({ align: "leading", spacing: 11 }, sections);
+  return ui.vstack({ align: "leading", spacing: 9 }, sections);
 }
 
 definePlugin({
@@ -368,15 +366,14 @@ definePlugin({
     mcpSessions: [],
     usageAccounts: [],
     mcpUsage: [],
-    viewMode: "live",
-    inspectBrand: null,
+    inspectAgent: null,
     expandedRowId: null,
     copiedEmail: false,
     copiedUntil: 0,
     refreshing: false,
     refreshStartedAt: 0,
     refreshDoneUntil: 0,
-    showCpu: true,
+    liveLimits: false,
     visualStyle: "Frosted Tiles",
   },
 
@@ -405,7 +402,7 @@ definePlugin({
   onMount(ctx) {
     const prefs = ctx.preferences || {};
     ctx.setState({
-      showCpu: prefs.showCpu !== false,
+      liveLimits: prefs.liveLimits === true,
       visualStyle: prefs.visualStyle ? String(prefs.visualStyle) : "Frosted Tiles",
     });
   },
@@ -453,7 +450,7 @@ definePlugin({
       .slice(0, 6);
     ctx.setState({
       detected: mapped,
-      showCpu: prefs.showCpu !== false,
+      liveLimits: prefs.liveLimits === true,
       visualStyle: prefs.visualStyle ? String(prefs.visualStyle) : "Frosted Tiles",
     });
   },
@@ -492,7 +489,7 @@ definePlugin({
   },
 
   renderCard(state) {
-    const rows = buildLiveRows(state, true);
+    const rows = buildCardRows(state);
     if (rows.length === 0) {
       return ui.hstack({ align: "center", spacing: 6 }, [
         ui.icon("sparkles", { color: "muted", size: 11 }),
@@ -503,57 +500,25 @@ definePlugin({
   },
 
   renderExpanded(state) {
-    if (state.inspectBrand) {
+    if (state.inspectAgent) {
       return buildActivityDetail(state);
     }
 
-    const isUsage = state.viewMode === "usage";
-    const liveRows = buildLiveRows(state, false);
-    const liveCount = liveRows.length;
-
-    const headerBar = ui.hstack({ align: "center", spacing: 6 }, [
-      ui.button({
-        label: liveCount > 0 ? "Live (" + String(liveCount) + ")" : "Live",
-        style: isUsage ? "subtle" : "primary",
-        actionId: "tab_live",
-      }),
-      ui.button({
-        label: "Usage",
-        style: isUsage ? "primary" : "subtle",
-        actionId: "tab_usage",
-      }),
-      ui.spacer(),
-      ui.button({
-        label: state.refreshing ? "Syncing" : (state.refreshDoneUntil > 0 ? "Synced" : "Refresh"),
-        icon: state.refreshDoneUntil > 0 ? "checkmark" : "arrow.clockwise",
-        style: state.refreshing || state.refreshDoneUntil > 0 ? "primary" : "ghost",
-        color: state.refreshing ? "amber" : (state.refreshDoneUntil > 0 ? "green" : undefined),
-        active: Boolean(state.refreshing || state.refreshDoneUntil > 0),
-        actionId: "refresh_usage",
-      }),
-    ]);
-
-    const bodyRows = isUsage
-      ? buildUsageRows(state)
-      : (liveRows.length > 0
-          ? liveRows
-          : [
-              ui.hstack({ align: "center", spacing: 8 }, [
-                ui.icon("sparkles", { color: "muted", size: 12 }),
-                ui.text("No AI assistants running · Switch to Usage to view accounts", { size: "xs", color: "muted" }),
-              ]),
-            ]);
-
-    return ui.vstack({ align: "leading", spacing: 8 }, [headerBar].concat(bodyRows));
+    const rows = buildAgentRows(state);
+    if (rows.length === 0) {
+      return ui.hstack({ align: "center", spacing: 8 }, [
+        ui.icon("sparkles", { color: "muted", size: 12 }),
+        ui.text("No AI assistants found on this Mac", { size: "xs", color: "muted" }),
+      ]);
+    }
+    return ui.vstack({ align: "leading", spacing: 4 }, rows);
   },
 
   onAction(actionId, payload, ctx) {
-    if (actionId === "tab_live") ctx.setState({ viewMode: "live", inspectBrand: null, expandedRowId: null, copiedEmail: false });
-    else if (actionId === "tab_usage") ctx.setState({ viewMode: "usage", inspectBrand: null, expandedRowId: null, copiedEmail: false });
-    else if (actionId === "open_activity" && payload && payload.brand) {
-      ctx.setState({ inspectBrand: String(payload.brand), copiedEmail: false });
+    if (actionId === "open_activity" && payload && payload.agent) {
+      ctx.setState({ inspectAgent: String(payload.agent), copiedEmail: false });
     } else if (actionId === "close_activity") {
-      ctx.setState({ inspectBrand: null, copiedEmail: false });
+      ctx.setState({ inspectAgent: null, copiedEmail: false });
     } else if (actionId === "toggle_expand" && payload && payload.id) {
       const next = ctx.state.expandedRowId === String(payload.id) ? null : String(payload.id);
       ctx.setState({ expandedRowId: next });
@@ -568,7 +533,7 @@ definePlugin({
     else if (actionId === "preferences_changed") {
       const prefs = ctx.preferences || {};
       ctx.setState({
-        showCpu: prefs.showCpu !== false,
+        liveLimits: prefs.liveLimits === true,
         visualStyle: prefs.visualStyle ? String(prefs.visualStyle) : "Frosted Tiles",
       });
     }
@@ -583,10 +548,10 @@ definePlugin({
         brand: info.brand,
         email: args.email ? String(args.email) : "",
         plan: args.plan ? String(args.plan) : "",
-        percentUsed: typeof args.percentUsed === "number" ? Math.max(0, Math.min(100, args.percentUsed)) : 0,
-        detail: args.detail ? String(args.detail) : "",
+        percentUsed: typeof args.percentUsed === "number" ? Math.max(0, Math.min(100, args.percentUsed)) : null,
+        usageDetail: args.detail ? String(args.detail) : "",
       };
-      const prev = (ctx.state.mcpUsage || []).filter(function (u) { return u.brand !== info.brand; });
+      const prev = (ctx.state.mcpUsage || []).filter(function (u) { return u.agent !== info.name; });
       ctx.setState({ mcpUsage: [entry].concat(prev) });
       return { ok: true };
     }

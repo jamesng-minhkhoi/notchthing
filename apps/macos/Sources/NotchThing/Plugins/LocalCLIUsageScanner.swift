@@ -13,6 +13,7 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
     public let sessionsLast30d: Int
     public let dailyCounts: [Int]
     public let dailyLabels: [String]
+    public let limits: [AccountUsageLimit]
 
     public nonisolated init(
         id: String,
@@ -26,7 +27,8 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
         streakDays: Int = 0,
         sessionsLast30d: Int = 0,
         dailyCounts: [Int] = [],
-        dailyLabels: [String] = []
+        dailyLabels: [String] = [],
+        limits: [AccountUsageLimit] = []
     ) {
         self.id = id
         self.agent = agent
@@ -40,6 +42,7 @@ public struct LocalAccountUsageInfo: Codable, Equatable, Sendable {
         self.sessionsLast30d = sessionsLast30d
         self.dailyCounts = dailyCounts
         self.dailyLabels = dailyLabels
+        self.limits = limits
     }
 }
 
@@ -52,13 +55,18 @@ public protocol AccountUsageProvider: Sendable {
 public struct LocalCLIUsageScanner: AccountUsageProvider {
     private nonisolated static let heatmapDays = 182 // 26 weeks
 
-    public nonisolated init() {}
+    private let home: URL
+    private let limitsFeed: ClaudeLimitsFeed
+
+    public nonisolated init(home: URL = FileManager.default.homeDirectoryForCurrentUser, limitsFeed: ClaudeLimitsFeed = .standard) {
+        self.home = home
+        self.limitsFeed = limitsFeed
+    }
 
     public nonisolated func scanLocalAccounts() async -> [LocalAccountUsageInfo] {
-        await Task.detached(priority: .utility) {
-            let home = FileManager.default.homeDirectoryForCurrentUser
+        await Task.detached(priority: .utility) { [home, limitsFeed] in
             var results: [LocalAccountUsageInfo] = []
-            if let claude = Self.scanClaude(home: home) { results.append(claude) }
+            if let claude = Self.scanClaude(home: home, limitsFeed: limitsFeed) { results.append(claude) }
             if let codex = Self.scanCodex(home: home) { results.append(codex) }
             if let agy = Self.scanAntigravity(home: home) { results.append(agy) }
             if let cursor = Self.scanCursor(home: home) { results.append(cursor) }
@@ -68,7 +76,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         }.value
     }
 
-    private nonisolated static func scanClaude(home: URL) -> LocalAccountUsageInfo? {
+    private nonisolated static func scanClaude(home: URL, limitsFeed: ClaudeLimitsFeed) -> LocalAccountUsageInfo? {
         let cfgURL = home.appendingPathComponent(".claude.json")
         let projectsDir = home.appendingPathComponent(".claude/projects")
         let hasDir = FileManager.default.fileExists(atPath: projectsDir.path)
@@ -77,10 +85,11 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
 
         let oauth = cfg?["oauthAccount"] as? [String: Any]
         let email = (oauth?["emailAddress"] as? String) ?? "Local CLI"
-        let rawPlan = (oauth?["subscriptionType"] as? String) ?? (oauth?["billingType"] as? String)
-        let plan = formatPlanName(rawPlan, fallback: "Claude Code")
         let history = scanDailyHistory(in: projectsDir, ext: "jsonl", includeHidden: false)
-        return makeInfo(id: "claude", agent: "Claude Code", brand: "claude", email: email, plan: plan, idleLabel: "Idle today", history: history)
+        return makeInfo(
+            id: "claude", agent: "Claude Code", brand: "claude", email: email, plan: claudePlan(oauth), idleLabel: "Idle today", history: history,
+            limits: limitsFeed.limits(claudeConfig: cfg)
+        )
     }
 
     private nonisolated static func scanCodex(home: URL) -> LocalAccountUsageInfo? {
@@ -90,14 +99,12 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         let auth = readJSONDict(at: authURL)
         guard auth != nil || hasDir else { return nil }
 
-        var email = "Local CLI"
-        if let tokens = auth?["tokens"] as? [String: Any],
-           let idToken = tokens["id_token"] as? String,
-           let jwtEmail = extractEmailFromJWT(idToken) {
-            email = jwtEmail
-        }
+        let claims = ((auth?["tokens"] as? [String: Any])?["id_token"] as? String).flatMap(jwtClaims)
+        let email = (claims?["email"] as? String) ?? "Local CLI"
+        let openAI = claims?["https://api.openai.com/auth"] as? [String: Any]
+        let plan = formatPlanName(openAI?["chatgpt_plan_type"] as? String, fallback: "CLI")
         let history = scanDailyHistory(in: sessionsDir, ext: "jsonl", includeHidden: false)
-        return makeInfo(id: "codex", agent: "Codex", brand: "codex", email: email, plan: "CLI", idleLabel: "Idle today", history: history)
+        return makeInfo(id: "codex", agent: "Codex", brand: "codex", email: email, plan: plan, idleLabel: "Idle today", history: history)
     }
 
     private nonisolated static func scanAntigravity(home: URL) -> LocalAccountUsageInfo? {
@@ -168,7 +175,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         email: String,
         plan: String,
         idleLabel: String,
-        history: DailyHistory
+        history: DailyHistory,
+        limits: [AccountUsageLimit] = []
     ) -> LocalAccountUsageInfo {
         LocalAccountUsageInfo(
             id: id,
@@ -182,8 +190,22 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
             streakDays: history.streak,
             sessionsLast30d: history.last30d,
             dailyCounts: history.counts,
-            dailyLabels: history.labels
+            dailyLabels: history.labels,
+            limits: limits
         )
+    }
+
+    /// `organizationType` names the plan (`claude_max`) and the rate limit tier its size (`default_claude_max_5x`).
+    /// `billingType` only says how it is paid, so it is the last resort.
+    nonisolated static func claudePlan(_ oauth: [String: Any]?) -> String {
+        guard let type = oauth?["organizationType"] as? String, type.hasPrefix("claude_") else {
+            let raw = (oauth?["subscriptionType"] as? String) ?? (oauth?["billingType"] as? String)
+            return formatPlanName(raw, fallback: "Claude Code")
+        }
+        let name = formatPlanName(String(type.dropFirst("claude_".count)), fallback: "Claude Code")
+        let tier = (oauth?["userRateLimitTier"] as? String) ?? (oauth?["organizationRateLimitTier"] as? String) ?? ""
+        guard tier.contains(type), let size = tier.split(separator: "_").last, size.hasSuffix("x"), Int(size.dropLast()) != nil else { return name }
+        return "\(name) \(size)"
     }
 
     private nonisolated static func formatPlanName(_ raw: String?, fallback: String) -> String {
@@ -213,14 +235,13 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         return obj
     }
 
-    private nonisolated static func extractEmailFromJWT(_ token: String) -> String? {
+    private nonisolated static func jwtClaims(_ token: String) -> [String: Any]? {
         let parts = token.split(separator: ".")
         guard parts.count >= 2 else { return nil }
         var b64 = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         while b64.count % 4 != 0 { b64.append("=") }
-        guard let data = Data(base64Encoded: b64),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        return json["email"] as? String
+        guard let data = Data(base64Encoded: b64) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     private nonisolated static func scanDailyHistory(

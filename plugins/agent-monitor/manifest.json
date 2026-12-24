@@ -3,11 +3,11 @@
   "name": "AI Agent Monitor",
   "shortName": "Agents",
   "icon": "sparkles",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "minHostVersion": "2.1.0",
   "author": "notchthing",
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",
-  "description": "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi with monochrome brand marks, live status & account usage.",
+  "description": "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi, with live status, plan, and Claude's 5-hour and weekly limits.",
   "entry": "plugin.js",
   "permissions": ["mcp", "notifications", "processes", "clipboard"],
   "processMatch": ["antigravity", "agy", "claude", "codex", "cursor", "opencode", "pi", "aider"],
@@ -29,10 +29,11 @@
       "defaultValue": "antigravity, agy, claude, codex, cursor, opencode, pi, aider"
     },
     {
-      "key": "showCpu",
-      "title": "Show CPU Activity",
+      "key": "liveLimits",
+      "title": "Live Claude limits",
+      "description": "Adds a status line to Claude Code that saves your 5‑hour and weekly limits on this Mac. A status line you already have keeps working. Turn off to remove it.",
       "type": "toggle",
-      "defaultValue": true
+      "defaultValue": false
     }
   ],
   "collapsed": {

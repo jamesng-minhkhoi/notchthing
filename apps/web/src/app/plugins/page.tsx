@@ -55,9 +55,9 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     author: "notchthing",
     official: true,
     description:
-      "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi with monochrome brand marks, live status & account usage.",
+      "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi, with live status, plan, and Claude's 5-hour and weekly limits.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.2.0",
+    latestVersion: "2.3.0",
     permissions: ["mcp", "notifications", "processes", "clipboard"],
   },
   {

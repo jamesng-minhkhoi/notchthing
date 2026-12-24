@@ -135,6 +135,17 @@ export interface SystemTelemetrySnapshot {
   }>;
 }
 
+/** One usage window of an AI account. Times are epoch milliseconds. */
+export interface AccountUsageLimit {
+  label: string;
+  /** 0-100, may be fractional. */
+  percentUsed: number;
+  /** Once this has passed, `percentUsed` is out of date: do not show it. */
+  resetsAt?: number;
+  /** When the number was read. */
+  updatedAt?: number;
+}
+
 export interface LocalAccountUsageInfo {
   id: string;
   agent: string;
@@ -148,6 +159,8 @@ export interface LocalAccountUsageInfo {
   sessionsLast30d?: number;
   dailyCounts?: number[];
   dailyLabels?: string[];
+  /** 5-hour and weekly limits. Empty when the agent reports none. */
+  limits?: AccountUsageLimit[];
 }
 
 export type PreferenceFieldType = "text" | "number" | "toggle" | "select" | "secret";

@@ -291,10 +291,10 @@ public enum BuiltInPluginCatalog {
             author: "notchthing",
             official: true,
             builtIn: false,
-            description: "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi with monochrome brand marks, live status & account usage.",
+            description: "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi, with live status, plan, and Claude's 5-hour and weekly limits.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/agent-monitor",
-            latestVersion: "2.2.0",
+            latestVersion: "2.3.0",
             minHostVersion: "2.1.0",
             permissions: [.mcp, .notifications, .processes, .clipboard],
             dropTypes: []

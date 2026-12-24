@@ -59,6 +59,8 @@ public enum PluginSourceInputKind: Equatable, Sendable {
 }
 
 public enum NotchDeepLinkRoute: Equatable, Sendable {
+    /// Opens a loaded plugin's options. Raised inside the app only, never parsed from a link.
+    case options(pluginId: String)
     case installId(String)
     case installRepo(String)
     case installZip(URL, sha256: String?)

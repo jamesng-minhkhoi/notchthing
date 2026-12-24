@@ -15,6 +15,7 @@ public final class PluginRuntimeCoordinator {
     @ObservationIgnored var isHUDExpanded = false
     public var pendingDeepLink: NotchDeepLinkRoute?
     public var onRequestExpandHUD: (() -> Void)?
+    public var onRequestSettings: (() -> Void)?
     public var onMusicEnabledChanged: ((Bool) -> Void)?
     public var mcpEnabled: Bool {
         didSet {
@@ -42,6 +43,7 @@ public final class PluginRuntimeCoordinator {
     private let processProvider: any ProcessSnapshotProvider
     private let usageProvider: any AccountUsageProvider
     let telemetryProvider: any TelemetrySnapshotProvider
+    let limitsFeed: ClaudeLimitsFeed
     @ObservationIgnored nonisolated(unsafe) private var tickTimer: Timer?
     private var tickCount: Int = 0
     @ObservationIgnored nonisolated(unsafe) private var sleepWakeObservers: [NSObjectProtocol] = []
@@ -58,6 +60,7 @@ public final class PluginRuntimeCoordinator {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let root = appSupportRootURL ?? appSupport.appendingPathComponent("NotchThing")
+        limitsFeed = appSupportRootURL.map { ClaudeLimitsFeed(home: $0, supportRoot: $0) } ?? .standard // Tests stay off ~/.claude.
         self.pluginsDirectory = root.appendingPathComponent("Plugins")
         self.devPluginsDirectory = root.appendingPathComponent("DevPlugins")
 
@@ -75,9 +78,7 @@ public final class PluginRuntimeCoordinator {
         self.musicEnabled = UserDefaults.standard.object(forKey: "nt.musicEnabled") as? Bool ?? true
 
         hostManager.onActionDispatched = { [weak self] pluginId, actionId in
-            guard let self, actionId == "refresh_usage",
-                  self.host.permissionStore.isAllowed(pluginId: pluginId, permission: .processes) else { return }
-            Task { await self.refreshUsageNow(force: true) }
+            self?.handleHostAction(pluginId: pluginId, actionId: actionId)
         }
     }
 
@@ -339,6 +340,7 @@ public final class PluginRuntimeCoordinator {
     }
 
     public func notifyPreferencesChanged(pluginId: String) {
+        if declaresLiveLimits(pluginId) { syncLiveLimits() }
         host.dispatchAction(pluginId: pluginId, actionId: "preferences_changed")
         host.bumpRenderRevision()
     }
@@ -392,6 +394,7 @@ public final class PluginRuntimeCoordinator {
             do {
                 _ = try host.loadPlugin(from: dir, autoApprovePermissions: shouldAutoApprove)
                 installError = nil
+                if declaresLiveLimits(id) { syncLiveLimits() }
                 if activeTabId.isEmpty { activeTabId = id }
                 if host.permissionStore.isAllowed(pluginId: id, permission: .telemetry) {
                     Task { await self.refreshTelemetryNow() }
@@ -400,7 +403,9 @@ public final class PluginRuntimeCoordinator {
                 installError = error.localizedDescription
             }
         } else {
+            let hadLiveLimits = declaresLiveLimits(id)
             host.unloadPlugin(id: id)
+            if hadLiveLimits { syncLiveLimits() }
         }
         reconcileActiveTab()
         persistEnabledPluginIDs()

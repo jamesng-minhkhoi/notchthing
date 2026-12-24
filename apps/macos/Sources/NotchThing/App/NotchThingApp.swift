@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             coordinator.openSettings()
             NotificationCenter.default.post(name: Notification.Name("nt.selectPluginsTab"), object: nil)
             switch route {
+            case .options:
+                break
             case .installId(let pluginId):
                 NotificationCenter.default.post(
                     name: Notification.Name("nt.requestPluginInstall"),
