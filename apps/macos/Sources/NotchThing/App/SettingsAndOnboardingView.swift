@@ -189,6 +189,15 @@ extension SettingsAndLicenseView {
         win.contentMinSize = minSize
         return win
     }
+
+    /// The autosaved frame also remembers a window once stretched or snapped to the screen's height, which then
+    /// opened that tall forever. Full height is temporary: reopen at the default size. Any other size is kept.
+    static func resetIfFullHeight(_ win: NSWindow) {
+        guard let screen = win.screen ?? NSScreen.main,
+              win.frame.height > defaultSize.height, win.frame.height >= screen.visibleFrame.height * 0.9 else { return }
+        win.setFrame(NSRect(origin: win.frame.origin, size: defaultSize), display: false)
+        win.center()
+    }
 }
 
 /// Acts on the first click even while its window isn't key (the notch panel takes key on every

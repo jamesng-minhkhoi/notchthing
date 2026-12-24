@@ -352,6 +352,7 @@ extension AppCoordinator {
             win.setFrameAutosaveName("NotchThingSettings")
             settingsWindow = win
         }
+        if let win = settingsWindow, !win.isVisible, !win.isMiniaturized { SettingsAndLicenseView.resetIfFullHeight(win) }
         if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
