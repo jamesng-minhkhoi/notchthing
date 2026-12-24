@@ -40,8 +40,6 @@ enum MagnetiteFont {
     static let rowSub = Font.system(size: 11.5, weight: .regular)
     static let tab = Font.system(size: 12, weight: .medium)
     static let chip = Font.system(size: 11.5, weight: .medium)
-    static let lyricsActive = Font.system(size: 13.5, weight: .semibold)
-    static let lyricsInactive = Font.system(size: 12.5, weight: .regular)
     static let timestamp = Font.system(size: 10.5, weight: .regular).monospacedDigit()
     static let caption = Font.system(size: 10.5, weight: .regular)
 }

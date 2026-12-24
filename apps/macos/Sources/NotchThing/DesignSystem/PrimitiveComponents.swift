@@ -35,10 +35,10 @@ struct IconHaloButton: View {
                         .fill(isActive ? look.wash(0.16) : (isHovered ? look.wash(0.10) : .clear))
                 )
                 .scaleEffect(isHovered && !MagnetiteMotion.reduceMotion ? 1.08 : 1.0)
-                .rotationEffect(.degrees(isHovered && !MagnetiteMotion.reduceMotion && systemName == "quote.bubble" ? -6 : 0))
                 .contentShape(Circle())
         }
         .buttonStyle(PressedScaleButtonStyle(pressedScale: 0.86))
+        .help(label)
         .accessibilityLabel(label)
         .onHover { hovering in
             withAnimation(MagnetiteMotion.snap) { isHovered = hovering }

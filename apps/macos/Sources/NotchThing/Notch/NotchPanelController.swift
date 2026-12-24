@@ -28,7 +28,6 @@ final class NotchWindowState {
     var hardwareNotchHeight: CGFloat = 32
     var hardwareNotchWidth: CGFloat = 186
     var isInteractionLocked: Bool = false
-    var isPinnedOpen: Bool = false
     var isInSubView: Bool = false
     var coach: OnboardingTour?
     @ObservationIgnored var onDidExpand: (() -> Void)?
@@ -155,7 +154,6 @@ final class NotchPanelController: NSObject {
         hoverTimer?.cancel()
         collapseTimer?.cancel()
         withAnimation(MagnetiteMotion.collapse) {
-            windowState.isPinnedOpen = false
             windowState.isInSubView = false
             windowState.isExpanded = false
         }
@@ -177,7 +175,7 @@ final class NotchPanelController: NSObject {
 
     @MainActor
     private func handleOutsideClickIfNeeded() {
-        guard windowState.isExpanded, !windowState.isPinnedOpen, !windowState.isInteractionLocked else { return }
+        guard windowState.isExpanded, !windowState.isInteractionLocked else { return }
         let hoverEnabled = UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true
         guard !hoverEnabled || windowState.isInSubView else { return }
         if let frame = panel?.frame, frame.contains(NSEvent.mouseLocation) { return }
@@ -210,12 +208,11 @@ final class NotchPanelController: NSObject {
         guard forceHover || hoverEnabled,
               !windowState.isDraggingOver,
               !windowState.isInteractionLocked,
-              !windowState.isPinnedOpen,
               !windowState.isInSubView else { return }
         let collapseDelay = Int(NotchSettingsDefaults.double(forKey: NotchSettingsKey.collapseDelayMs, fallback: NotchSettingsDefaults.collapseDelayMs))
         collapseTimer = Task {
             try? await Task.sleep(for: .milliseconds(collapseDelay))
-            guard !Task.isCancelled, !windowState.isInSubView, !windowState.isPinnedOpen, !windowState.isDraggingOver else { return }
+            guard !Task.isCancelled, !windowState.isInSubView, !windowState.isDraggingOver else { return }
             withAnimation(MagnetiteMotion.collapse) {
                 windowState.isExpanded = false
             }
@@ -246,7 +243,7 @@ final class NotchPanelController: NSObject {
             windowState.isDraggingOver = false
             windowState.showFolderHold = false
         }
-        if !isPointerInside && !windowState.isPinnedOpen {
+        if !isPointerInside {
             scheduleCollapse(forceHover: true)
         }
     }

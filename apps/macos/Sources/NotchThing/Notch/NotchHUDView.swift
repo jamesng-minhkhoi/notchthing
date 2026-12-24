@@ -262,8 +262,9 @@ struct NotchHUDView: View {
                     .transition(subviewTransition)
                 } else {
                     VStack(spacing: MagnetiteSpace.s2) {
-                        if pluginRuntime.musicEnabled && effectiveTabId == PluginRuntimeCoordinator.musicPluginId {
-                            NotchMicroBar(playback: playback, windowState: windowState, onCollapse: onCollapse)
+                        if pluginRuntime.musicEnabled && effectiveTabId == PluginRuntimeCoordinator.musicPluginId,
+                           playback.activeSubView != .player || playback.isAdPlaying {
+                            NotchMicroBar(playback: playback)
                         }
                         dedicatedSubViewStage
                     }
@@ -404,10 +405,6 @@ private extension NotchHUDView {
             } else if !pluginRuntime.musicEnabled || effectiveTabId != PluginRuntimeCoordinator.musicPluginId {
                 NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: effectiveTabId)
                     .transition(subviewTransition)
-            } else if playback.activeSubView == .lyrics {
-                NotchLyricsSubView(title: liveTrack?.title ?? "") {
-                    withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }
-                }.transition(subviewTransition)
             } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
                 NotchVideoSubView(playback: playback) {
                     withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.player) }

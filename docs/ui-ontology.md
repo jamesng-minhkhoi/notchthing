@@ -12,7 +12,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 | `surface.pillCollapsed` | `NSPanel` (non-notch / external display) | `180×30pt`, `radius.pill` (`999pt`) | `surface.pill`, `border.rim` (`0.5px`) | Non-notched screen; `motion.collapse` |
 | `surface.hudExpanded` | Same `NSPanel` morphed via `matchedGeometryEffect` | `410pt` wide (`~148pt` tall); `radius.hud` (`24pt` bottom) | `surface.hud` + `tint.artworkAmbient` (`12%`) + `border.rim` | `200ms` hover / `0ms` drag / click; `motion.expand` |
 | `surface.hudVideo` | In-place expansion of `surface.hudExpanded` | `410×231pt` (`16:9` video frame); `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | `play.rectangle` on YouTube track; `card-resize` + `motion.subviewSlide` |
-| `surface.hudLyrics` | In-place swap inside `surface.hudExpanded` | `410×148pt`; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | `quote.bubble`; `motion.subviewSlide` (`14pt` X) |
+| `surface.hudLyrics` (**not shipped**: no lyrics source, so no button opens it) | In-place swap inside `surface.hudExpanded` | `410×148pt`; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | `quote.bubble`; `motion.subviewSlide` (`14pt` X) |
 | `surface.hudOutputTools` | Anchored popover from `headphones` halo | `260pt` wide, auto-height; `radius.overlay` (`16pt`) | `surface.spotlight`, `border.rim` | `headphones` click; `dropdown-menu-morph` |
 | `surface.dropToast` | Notch-anchored `NSPanel` (Success / Batch / Error / Cap / `⌘Z` Undo) | `300×52pt`; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | Quick drop `< 500ms` or delete; `motion.toast` + `text-states-swap` |
 | `surface.folderHold` | Notch-anchored `NSPanel` | `340pt` wide; `radius.hud` (`24pt` bottom) | `surface.hud`, `border.rim` | Drag hold `>= 500ms`; `motion.snap` + `card-resize` |
@@ -74,7 +74,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
   - `surface.spotlight` (`560×440pt` centered) is spatially independent of `surface.hudExpanded` (`410pt` notch) so library browsing never bloats the notch.
   - `surface.miniPlayer` (`260×68pt` floating) detaches from `surface.hudExpanded` and docks back on `pip.exit`.
 - **Composition (`CONTAINS`):**
-  - `surface.hudExpanded (PlayerStage)` -> `comp.artwork (64×64)` + `comp.equalizer` + `comp.scrubBar` + `3× comp.iconHalo (Transport)` + `up to 4× comp.iconHalo (Video?, Lyrics, Output, Library + comp.notificationBadge)`.
+  - `surface.hudExpanded (PlayerStage)` -> `comp.artwork (64×64)` + `comp.equalizer` + `comp.scrubBar` + `3× comp.iconHalo (Transport)` + `up to 4× comp.iconHalo (Video?, Output, Mini Player, Library + comp.notificationBadge)`.
   - `surface.spotlight` -> `comp.textInput` + `comp.underlineTabs` + (`comp.emptyState` `XOR` `[comp.trackRow | comp.queueRow]`) + Footer (shortcuts; no limits, no upsell).
 
 ---

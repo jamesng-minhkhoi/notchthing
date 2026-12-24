@@ -36,28 +36,6 @@ struct WebPlayerHostView: NSViewRepresentable {
     }
 }
 
-struct NotchLyricsSubView: View {
-    @Environment(\.notchStyle) private var look
-    let title: String
-    let onDone: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MagnetiteSpace.s2) {
-            HStack {
-                Text("Lyrics · \(title)")
-                    .font(MagnetiteFont.rowSub)
-                    .foregroundStyle(look.sub)
-                Spacer()
-                SoftPillButton(title: "Done", action: onDone)
-            }
-            Text("No synced lyrics found for this track yet.")
-                .font(MagnetiteFont.lyricsInactive)
-                .foregroundStyle(look.sub)
-                .padding(.vertical, MagnetiteSpace.s3)
-        }
-    }
-}
-
 struct NotchVideoSubView: View {
     let playback: PlaybackEngine
     let onHide: () -> Void
@@ -200,6 +178,9 @@ struct NotchPlayerStageView: View {
                     onOpenSpotlight: onOpenSpotlight
                 )
             }
+            // The 30pt hit areas are wider than their icons; pull the row out so the icons meet the time bar's edges.
+            .padding(.leading, -3)
+            .padding(.trailing, -6)
         }
         .contentShape(Rectangle())
         .trackpadSwipe(enabled: twoFingerSwipe) { dx in skipIfSwiped(dx) }
@@ -235,20 +216,17 @@ struct NotchPlayerAuxControls: View {
                 ) { library.toggleFavorite(track) }
             }
             if liveTrack?.source == .youtube {
-                IconHaloButton(systemName: "play.rectangle", label: "Toggle Mini Video", tint: look.sub) {
+                IconHaloButton(systemName: "play.rectangle", label: "Show Video", tint: look.sub) {
                     withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.video) }
                 }
             }
-            IconHaloButton(systemName: "quote.bubble", label: "Synced Lyrics", tint: look.sub) {
-                withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.lyrics) }
-            }
-            IconHaloButton(systemName: "headphones", label: "Audio Output & Tools", tint: look.sub) {
+            IconHaloButton(systemName: "headphones", label: "Output, Speed & Sleep", tint: look.sub) {
                 withAnimation(MagnetiteMotion.subviewSlide) { playback.setSubView(.output) }
             }
-            IconHaloButton(systemName: "pip.enter", label: "Detach Mini Player", tint: look.sub) {
+            IconHaloButton(systemName: "pip.enter", label: "Mini Player", tint: look.sub) {
                 onDetachMiniPlayer()
             }
-            IconHaloButton(systemName: "list.bullet", label: "Open Spotlight Library", tint: look.sub) {
+            IconHaloButton(systemName: "list.bullet", label: "Library", tint: look.sub) {
                 onOpenSpotlight()
             }
         }

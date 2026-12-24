@@ -130,11 +130,10 @@ struct NotchDropOverlay: View {
     }
 }
 
+/// The way back from a Music sub page. On the player itself it only marks an ad.
 struct NotchMicroBar: View {
     @Environment(\.notchStyle) private var look
     let playback: PlaybackEngine
-    let windowState: NotchWindowState
-    let onCollapse: () -> Void
 
     var body: some View {
         HStack(spacing: 6) {
@@ -163,22 +162,6 @@ struct NotchMicroBar: View {
                 }
             }
             Spacer()
-            Button { windowState.isPinnedOpen.toggle() } label: {
-                Image(systemName: windowState.isPinnedOpen ? "pin.fill" : "pin")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(windowState.isPinnedOpen ? look.ink : look.faint)
-                    .frame(width: 22, height: 18)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(windowState.isPinnedOpen ? "Unpin HUD" : "Pin HUD Open")
-            Button(action: onCollapse) {
-                Image(systemName: "chevron.up")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(look.faint)
-                    .frame(width: 22, height: 18)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Collapse HUD")
         }
     }
 }

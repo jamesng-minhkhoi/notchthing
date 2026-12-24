@@ -165,7 +165,7 @@ enum HUDScenes {
         }
 
         all.runtime.activeTabId = PluginRuntimeCoordinator.musicPluginId
-        for sub in [HUDSubView.player, .lyrics, .output] {
+        for sub in [HUDSubView.player, .output] {
             all.playback.setSubView(sub)
             await body("music-\(sub)", all, "studio")
         }

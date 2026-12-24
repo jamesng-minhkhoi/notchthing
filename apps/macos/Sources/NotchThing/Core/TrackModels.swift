@@ -32,7 +32,6 @@ enum PlaybackStatus: Equatable, Sendable {
 
 enum HUDSubView: Equatable, Sendable {
     case player
-    case lyrics
     case video
     case output
 }

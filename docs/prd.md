@@ -46,7 +46,7 @@ so controlling playback feels effortless and native to the Mac.
 - **4-Bar Hybrid Equalizer:** Collapsed notch wing, floating pill, and `410pt` HUD display a monochrome 4-bar equalizer (`#EDEDEF`) driven by real-time `AVAudioEngine` FFT for local files and smooth playback-reactive motion for streaming (`WKWebView`/Spotify) so first launch triggers zero OS audio-capture permission prompts (`declared` -> `device`).
 - **Two-finger trackpad swipe:** Swiping left/right with two fingers over the notch skips Next/Previous once per gesture (`deltaX > 24pt`, debounced); configurable on/off in Preferences (`declared` -> `device`).
 - **Precision Pill Scrub:** Dragging horizontally along the `4→7pt` Precision Pill Scrub inside the expanded `410pt` HUD (with `16pt` vertical hit area) seeks the active track with live `SF Mono` timestamp preview (`declared` -> `interactive`).
-- **Live synced lyrics:** Expanded HUD swaps in-place to a scrollable synced-lyrics view (`quote.bubble`) highlighting the active line in `#EDEDEF`, falling back to plain lyrics or `"No lyrics found"` (`declared` -> `connected`).
+- **Live synced lyrics (not shipped; the placeholder button was removed until a lyrics source exists):** Expanded HUD swaps in-place to a scrollable synced-lyrics view (`quote.bubble`) highlighting the active line in `#EDEDEF`, falling back to plain lyrics or `"No lyrics found"` (`declared` -> `connected`).
 
 ### 3. Drag-and-Drop & Quick-Capture Ingestion
 **Job story:**
