@@ -5,6 +5,7 @@ public struct AppleNoteItem: Codable, Equatable, Sendable {
     public let id: String
     public let title: String
     public let snippet: String
+    public let text: String
     public let folder: String
     public let timeLabel: String
 }
@@ -119,7 +120,7 @@ public enum AppleNotesBridge {
         return "<div><b>\(cleanTitle)</b></div>\(bodyHTML)"
     }
 
-    private nonisolated static func parseRecords(_ raw: String) -> [[String: String]] {
+    nonisolated static func parseRecords(_ raw: String) -> [[String: String]] {
         raw.split(separator: Character(recordSep), omittingEmptySubsequences: true).compactMap { rec in
             let cols = rec.split(separator: Character(fieldSep), omittingEmptySubsequences: false).map(String.init)
             guard cols.count >= 3 else { return nil }
@@ -134,6 +135,7 @@ public enum AppleNotesBridge {
                 "id": cols[0],
                 "title": title.isEmpty ? "Untitled" : title,
                 "snippet": snippet,
+                "text": cols[2].trimmingCharacters(in: .whitespacesAndNewlines),
                 "folder": folder,
                 "timeLabel": shortTime(from: dateRaw)
             ]

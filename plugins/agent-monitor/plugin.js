@@ -87,31 +87,6 @@ function shortSpan(ms) {
   if (h < 24) return h + "h" + NB + (m % 60) + "m";
   return Math.floor(h / 24) + "d" + NB + (h % 24) + "h";
 }
-function limitRows(acc) {
-  const limits = (acc && acc.limits) || [];
-  const now = Date.now();
-  return limits.map(function (l) {
-    const left = Number(l.resetsAt) - now;
-    const known = left > 0;
-    const pct = known ? Math.max(0, Math.min(100, Math.round(l.percentUsed))) : 0;
-    const col = pct >= 90 ? "red" : pct >= 75 ? "amber" : "primary";
-    const right = known
-      ? [
-          ui.text(pct + "% used", { size: "xs", weight: "medium", mono: true, color: col, lines: 1 }),
-          ui.text("· resets in " + shortSpan(left), { size: "xs", mono: true, color: "muted", lines: 1 }),
-        ]
-      : [ui.text("Reset since last check", { size: "xs", mono: true, color: "muted", lines: 1 })];
-    const head = ui.hstack({ align: "center", spacing: 6 }, [
-      ui.text(l.label, { size: "xs", weight: "medium", color: "primary", lines: 1 }),
-      ui.spacer(),
-    ].concat(right));
-    return ui.vstack({ align: "leading", spacing: 5 }, known ? [head, ui.progress(pct / 100, { color: col })] : [head]);
-  });
-}
-function withLimits(acc, fallback) {
-  const rows = limitRows(acc);
-  return rows.length ? ui.vstack({ align: "leading", spacing: 10 }, rows) : fallback;
-}
 
 const HOUR = 3600000;
 
@@ -164,6 +139,33 @@ function limitRows(acc) {
     ].concat(right));
     return ui.vstack({ align: "leading", spacing: 5 }, known ? [head, ui.progress(pct / 100, { color: col })] : [head]);
   });
+}
+
+/// The limit closest to running out, once it is worth a warning. Ones that have already reset don't count.
+function tightLimit(acc) {
+  const now = Date.now();
+  return ((acc && acc.limits) || []).filter(function (l) {
+    return l.percentUsed >= 75 && !(l.resetsAt && l.resetsAt <= now);
+  }).sort(function (a, b) { return b.percentUsed - a.percentUsed; })[0];
+}
+
+/// One alert per limit until it resets, remembered across restarts.
+function alertLimits(accounts, ctx) {
+  const now = Date.now();
+  const before = ctx.storage.get("limitAlerts") || {};
+  const sent = {};
+  Object.keys(before).forEach(function (k) { if (before[k] > now) sent[k] = before[k]; });
+  let changed = false;
+  accounts.forEach(function (acc) {
+    (acc.limits || []).forEach(function (l) {
+      const key = acc.agent + " " + l.label;
+      if (l.percentUsed < 90 || !(l.resetsAt > now) || sent[key]) return;
+      sent[key] = l.resetsAt;
+      changed = true;
+      ctx.notify(acc.agent + ": " + Math.round(l.percentUsed) + "% used", l.label + " limit resets in " + shortSpan(l.resetsAt - now) + ".");
+    });
+  });
+  if (changed) ctx.storage.set("limitAlerts", sent);
 }
 
 function sessionCounts(acc) {
@@ -261,6 +263,8 @@ function buildAgentRows(state) {
       : g.sessions.length === 1 ? g.sessions[0].workspace
       : g.mcp ? g.mcp.message : "";
     const isDim = !running || (kind === "ready" && style !== "Frosted Tiles");
+    const status = running ? ui.icon(statusToken(kind, style), { size: 13 }) : ui.text("Not running", { size: "xs", color: "muted", lines: 1 });
+    const tight = tightLimit(g.acc);
     return ui.hoverRow({
       spacing: 9,
       tapActionId: "toggle_expand",
@@ -270,7 +274,10 @@ function buildAgentRows(state) {
         ui.text(g.name, { size: "xs", weight: "semibold", color: isDim ? "secondary" : "primary", lines: 1 }),
         ui.text(where, { size: "xs", color: "muted", lines: 1 }),
       ],
-      trailing: running ? ui.icon(statusToken(kind, style), { size: 13 }) : ui.text("Not running", { size: "xs", color: "muted", lines: 1 }),
+      trailing: tight ? ui.hstack({ align: "center", spacing: 8 }, [
+        ui.text(tight.label + " " + Math.round(tight.percentUsed) + "%", { size: "xs", mono: true, color: tight.percentUsed >= 90 ? "red" : "amber", lines: 1 }),
+        status,
+      ]) : status,
       actions: g.acc ? [activityButtonFor(g.name)] : [],
       detail: state.expandedRowId === g.name ? agentDetail(state, g) : null,
     });
@@ -408,7 +415,22 @@ definePlugin({
   },
 
   onEvent(name, payload, ctx) {
+    if (name === "hud:open") {
+      // Opening the notch counts as seeing what finished. It leaves the list ten minutes later.
+      const now = Date.now();
+      const sessions = ctx.state.mcpSessions || [];
+      if (!sessions.some(function (s) { return s.done; })) return;
+      ctx.setState({
+        mcpSessions: sessions.filter(function (s) {
+          return !(s.done && s.seenAt && now - s.seenAt > 600000);
+        }).map(function (s) {
+          return s.done && !s.seenAt ? Object.assign({}, s, { seenAt: now }) : s;
+        }),
+      });
+      return;
+    }
     if (name === "usage" && Array.isArray(payload)) {
+      alertLimits(payload, ctx);
       const wasRefreshing = Boolean(ctx.state.refreshing);
       ctx.setState({
         usageAccounts: payload,
@@ -467,7 +489,8 @@ definePlugin({
         accentColor: "amber",
       };
     }
-    const activeMcp = mcp.find(function (s) { return s.active; });
+    const activeMcp = mcp.find(function (s) { return s.active && !s.done; })
+      || mcp.find(function (s) { return s.active && s.done && !s.seenAt; });
     if (activeMcp) {
       const col = activeMcp.done ? "green" : "purple";
       return {

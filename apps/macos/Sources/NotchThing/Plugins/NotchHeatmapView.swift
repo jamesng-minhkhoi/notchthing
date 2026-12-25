@@ -222,6 +222,7 @@ struct NotchCheckButton: View {
                 }
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(checked ? tint : tint.opacity(0.16))
+                    .strokeBorder(tint.opacity(checked ? 0 : 0.6), lineWidth: 1.5)
                 Image(systemName: "checkmark")
                     .font(.system(size: max(9, size * 0.44), weight: .bold))
                     .foregroundStyle(glyph)

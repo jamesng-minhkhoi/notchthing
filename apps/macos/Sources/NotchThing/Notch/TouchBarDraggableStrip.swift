@@ -17,6 +17,7 @@ struct TouchBarDraggableStrip<Content: View>: View {
     @State private var scrollOffset: CGFloat = 0
     @State private var dragStartOffset: CGFloat?
     @State private var didDrag = false
+    @State private var activeRect: CGRect?
 
     private var minOffset: CGFloat {
         min(0, viewportWidth - contentWidth - 4)
@@ -31,6 +32,7 @@ struct TouchBarDraggableStrip<Content: View>: View {
                 content(didDrag)
             }
             .padding(.trailing, 4)
+            .coordinateSpace(name: TouchBarStrip.space)
             .fixedSize(horizontal: true, vertical: false)
             .background(
                 GeometryReader { inner in
@@ -75,17 +77,26 @@ struct TouchBarDraggableStrip<Content: View>: View {
                         }
                     }
             )
-            .onAppear { viewportWidth = geo.size.width }
+            .onAppear { viewportWidth = geo.size.width; reveal() }
             .onChange(of: geo.size.width) { _, newWidth in
                 viewportWidth = newWidth
-                scrollOffset = max(min(0, newWidth - contentWidth - 4), min(0, scrollOffset))
+                reveal()
             }
         }
         .frame(height: 22)
-        .onPreferenceChange(StripWidthKey.self) { width in
-            contentWidth = width
-            scrollOffset = max(min(0, viewportWidth - width - 4), min(0, scrollOffset))
+        .onPreferenceChange(StripActiveKey.self) { activeRect = $0; reveal() }
+        .onPreferenceChange(StripWidthKey.self) { contentWidth = $0; reveal() }
+    }
+
+    /// Keeps the open tab on screen, moving no further than it has to.
+    private func reveal() {
+        guard viewportWidth > 0, dragStartOffset == nil else { return }
+        var x = scrollOffset
+        if let a = activeRect {
+            if a.maxX + x > viewportWidth - 18 { x = viewportWidth - 18 - a.maxX }
+            if a.minX + x < 0 { x = -a.minX }
         }
+        scrollOffset = max(minOffset, min(0, x))
     }
 
     private var edgeFadeMask: some View {
@@ -174,4 +185,14 @@ struct TouchBarDraggableTabPill: View {
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .help(title)
     }
+}
+
+enum TouchBarStrip {
+    static let space = "touchBarStrip"
+}
+
+/// Where the open tab sits inside the strip.
+struct StripActiveKey: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) { value = nextValue() ?? value }
 }

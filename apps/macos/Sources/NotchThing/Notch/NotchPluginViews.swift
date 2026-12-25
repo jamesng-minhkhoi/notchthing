@@ -139,6 +139,13 @@ struct NotchPluginTabBar: View {
                     pluginRuntime.activeTabId = item.id
                 }
             }
+            .background {
+                if isActive {
+                    GeometryReader { geo in
+                        Color.clear.preference(key: StripActiveKey.self, value: geo.frame(in: .named(TouchBarStrip.space)))
+                    }
+                }
+            }
         }
     }
 

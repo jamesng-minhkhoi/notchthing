@@ -371,6 +371,8 @@ export interface VisualItem {
   path?: string;
   pinned?: boolean;
   copied?: boolean;
+  /** Draws a ring around the tile. Use it for the item your onKeyDown will act on. */
+  selected?: boolean;
 }
 
 export interface CollapsedRender {
@@ -409,6 +411,8 @@ export interface AppleNoteItem {
   id: string;
   title: string;
   snippet: string;
+  /** The whole note, title included. Missing on older app versions. */
+  text?: string;
   folder: string;
   timeLabel: string;
 }

@@ -9,6 +9,7 @@ public struct VisualItem: Codable, Equatable, Sendable {
     public let path: String?
     public let pinned: Bool?
     public let copied: Bool?
+    public let selected: Bool?
 
     public init(
         id: String,
@@ -17,7 +18,8 @@ public struct VisualItem: Codable, Equatable, Sendable {
         subtitle: String? = nil,
         path: String? = nil,
         pinned: Bool? = nil,
-        copied: Bool? = nil
+        copied: Bool? = nil,
+        selected: Bool? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -26,6 +28,7 @@ public struct VisualItem: Codable, Equatable, Sendable {
         self.path = path
         self.pinned = pinned
         self.copied = copied
+        self.selected = selected
     }
 }
 
@@ -170,6 +173,7 @@ struct NotchVisualMosaicView: View {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(look.wash(isHovered ? 0.28 : 0.12), lineWidth: 0.6)
                 )
+                .overlay { if item.selected == true { selectionRing(radius: radius) } }
                 .overlay(alignment: .topLeading) {
                     if item.pinned == true && !isHovered {
                         Image(systemName: "pin.fill")
@@ -219,12 +223,22 @@ struct NotchVisualMosaicView: View {
         .onTapGesture {
             if let actionId { onAction(actionId, #"{"index":\#(index)}"#) }
         }
+        .accessibilityAddTraits(item.selected == true ? .isSelected : [])
         .onDrag {
             if let path = item.path, !path.isEmpty {
                 return NSItemProvider(object: URL(fileURLWithPath: path) as NSURL)
             }
             return NSItemProvider(object: item.title as NSString)
         }
+    }
+
+    /// Two lines, so the ring shows on any picture or color.
+    private func selectionRing(radius: CGFloat) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(look.onInk, lineWidth: 3.5)
+            RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(look.ink, lineWidth: 2)
+        }
+        .allowsHitTesting(false)
     }
 
     private func miniCircleBtn(icon: String, label: String, tint: Color, tap: @escaping () -> Void) -> some View {
@@ -344,6 +358,7 @@ struct NotchVisualDeckView: View {
         .onTapGesture {
             if let actionId { onAction(actionId, #"{"index":\#(index)}"#) }
         }
+        .accessibilityAddTraits(item.selected == true ? .isSelected : [])
         .onDrag {
             if let path = item.path, !path.isEmpty {
                 return NSItemProvider(object: URL(fileURLWithPath: path) as NSURL)

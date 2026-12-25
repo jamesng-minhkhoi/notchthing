@@ -28,6 +28,7 @@ struct HUDFixture {
             if name == "quick-notes" {
                 // Never ask the real Notes app for anything.
                 js = "function __noSync() {}\n" + js.replacingOccurrences(of: "onMount: function (ctx) {\n    syncNotes(ctx, false);", with: "onMount: function (ctx) {\n    __noSync();")
+                js = js.replacingOccurrences(of: "lastSyncAt: 0\n", with: "lastSyncAt: 1\n")
                 if seeded { js = js.replacingOccurrences(of: "notes: [],\n    needsPermission", with: "notes: \(Self.notesJSON),\n    needsPermission") }
             }
             try js.write(to: entry, atomically: true, encoding: .utf8)

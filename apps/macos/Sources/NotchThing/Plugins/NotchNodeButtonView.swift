@@ -36,7 +36,7 @@ struct NotchNodeButtonView: View {
                 let legacyKey = style?.replacingOccurrences(of: isOn ? "check_on_" : "check_off_", with: "") ?? ""
                 let token = color ?? NotchColorToken(rawValue: legacyKey) ?? .green
                 let dim: CGFloat = (size == .xs || label == "sm") ? 20 : ((size == .sm || label == "md") ? 22 : 28)
-                NotchCheckButton(checked: isOn, tint: resolveColor(token), glyph: look.onFill(token), size: dim, accessibilityLabel: icon ?? label, action: onTap)
+                NotchCheckButton(checked: isOn, tint: resolveColor(token), glyph: look.onFill(token), size: dim, accessibilityLabel: a11yLabel ?? icon ?? label, action: onTap)
             } else if let menuItems, !menuItems.isEmpty {
                 Menu {
                     notchMenuButtons(items: menuItems) { actionId, payloadJSON in

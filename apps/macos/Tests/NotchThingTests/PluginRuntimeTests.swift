@@ -4,6 +4,17 @@ import Testing
 
 @Suite("PluginRuntimeAndMCP")
 struct PluginRuntimeTests {
+    /// A host whose Habits already has the four sample habits. A new install starts with none.
+    private func hostWithHabits() throws -> PluginHostManager {
+        let store = PluginStorageStore()
+        let rows = [("read", "Read 20 min", "book.fill", "green"), ("run", "Morning run", "figure.run", "amber"),
+                    ("meditate", "Meditate", "leaf.fill", "purple"), ("water", "Drink 2L water", "drop.fill", "blue")]
+        store.setValue(pluginId: "com.notchthing.habit-tracker", key: "habits", value: .array(rows.map { id, name, icon, color in
+            .object(["id": .string(id), "name": .string(name), "icon": .string(icon), "color": .string(color), "history": .object([:])])
+        }))
+        return PluginHostManager(storageStore: store)
+    }
+
     private func repoPluginsDir() -> URL {
         // apps/macos/Tests/NotchThingTests/PluginRuntimeTests.swift -> repo root/plugins
         URL(fileURLWithPath: #filePath)
@@ -116,10 +127,10 @@ struct PluginRuntimeTests {
 
         let collapsed = host.resolveCollapsedSlots()
         if case let .text(value, _, _, color, _, _) = collapsed?.right {
-            #expect(value == "1 files")
+            #expect(value == "1 file")
             #expect(color == .blue)
         } else {
-            Issue.record("Expected '1 files' badge in collapsed right slot")
+            Issue.record("Expected '1 file' badge in collapsed right slot")
         }
 
         host.dispatchAction(pluginId: shelf.id, actionId: "remove_file", payloadJSON: #"{"index":0}"#)
@@ -355,8 +366,7 @@ struct PluginRuntimeTests {
 
         if case .vstack(_, _, _, let expChildren, _) = host.renderExpanded(pluginId: "com.notchthing.focus-timer"),
            expChildren.count >= 2,
-           case .vstack(_, _, _, let dialChildren, _) = expChildren[1],
-           case .ruler(let rVal, let ticks, _) = dialChildren.first {
+           case .ruler(let rVal, let ticks, _) = expChildren[1] {
             #expect(rVal > 0.9)
             #expect(ticks == 41)
         } else {
@@ -365,12 +375,12 @@ struct PluginRuntimeTests {
 
         let pausedOnSleep = host.broadcastSystemEvent(name: "system:sleep")
         #expect(pausedOnSleep)
-        #expect(host.resolveCollapsedSlots() == nil)
+        #expect(host.resolveCollapsedSlots()?.left == .icon(sfSymbol: "pause.fill", color: .secondary, size: 11))
     }
 
     @Test("Habit Tracker renders cards/list/hero, toggles habits, and supports log_habit MCP")
     func habitTrackerModesAndToggle() throws {
-        let host = PluginHostManager()
+        let host = try hostWithHabits()
         let dir = repoPluginsDir().appendingPathComponent("habit-tracker")
         let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
         #expect(manifest.id == "com.notchthing.habit-tracker")
@@ -533,7 +543,7 @@ struct PluginRuntimeTests {
         host.dispatchAction(pluginId: manifest.id, actionId: "pin_item", payloadJSON: #"{"index":0}"#)
         host.dispatchAction(pluginId: manifest.id, actionId: "clear_all")
         if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
-            #expect(val == "1 items")
+            #expect(val == "1 item")
         } else {
             Issue.record("Expected pinned clip to survive clear_all")
         }
@@ -551,11 +561,11 @@ struct PluginRuntimeTests {
             Issue.record("Expected ui.mosaic in Pocket renderCard")
         }
 
-        // onKeyDown: arrowRight steps deckIndex and delete removes active item
+        // onKeyDown: arrowRight picks the first item and delete removes it
         #expect(host.dispatchKey(pluginId: manifest.id, key: "arrowRight") == true)
         #expect(host.dispatchKey(pluginId: manifest.id, key: "delete") == true)
         if case let .text(val, _, _, _, _, _) = host.resolveCollapsedSlots()?.right {
-            #expect(val == "1 items")
+            #expect(val == "1 file")
         } else {
             Issue.record("Expected 1 item remaining after onKeyDown delete")
         }
@@ -564,7 +574,7 @@ struct PluginRuntimeTests {
 
     @Test("Habit Tracker handles onKeyDown navigation and toggle")
     func habitTrackerHandlesKeyDownNavigationAndToggle() throws {
-        let host = PluginHostManager()
+        let host = try hostWithHabits()
         let dir = repoPluginsDir().appendingPathComponent("habit-tracker")
         let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
 
@@ -578,7 +588,7 @@ struct PluginRuntimeTests {
 
     @Test("Collapsed slot resolver isolates per-side pins and prevents silent pin override")
     func collapsedSlotPerSideIsolation() throws {
-        let host = PluginHostManager()
+        let host = try hostWithHabits()
         let habitsDir = repoPluginsDir().appendingPathComponent("habit-tracker")
         let pocketDir = repoPluginsDir().appendingPathComponent("file-shelf")
         let habits = try host.loadPlugin(from: habitsDir, autoApprovePermissions: true)
@@ -692,7 +702,7 @@ struct PluginRuntimeTests {
         #expect(merged.contains(where: { $0.id == "com.notchthing.habit-tracker" }))
         #expect(merged.contains(where: { $0.id == "com.community.weather" }))
         let quickNotes = merged.first(where: { $0.id == "com.notchthing.quick-notes" })
-        #expect(quickNotes?.latestVersion == "2.0.0")
+        #expect(quickNotes?.latestVersion == "2.1.0")
         #expect(quickNotes?.permissions.contains(.notes) == true)
     }
 
@@ -872,7 +882,7 @@ struct PluginRuntimeTests {
 
     @Test("Habit Tracker supports detail dive-in, inline rename, and centered dot pager without chevrons")
     func habitTrackerDetailAndRename() throws {
-        let host = PluginHostManager()
+        let host = try hostWithHabits()
         let dir = repoPluginsDir().appendingPathComponent("habit-tracker")
         let manifest = try host.loadPlugin(from: dir, autoApprovePermissions: true)
 
