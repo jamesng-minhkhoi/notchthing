@@ -4,6 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let coordinator = AppCoordinator()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NotchSettingsDefaults.retireShellStyle()
         coordinator.start()
         Task { await StyleStore.shared.license.refresh() }
     }

@@ -108,7 +108,7 @@ Complete, deterministic mapping from **Screen/Surface** -> **Layout & Dimensions
 - `NEVER` lock Styles because a Mac is offline or the license service misbehaves; only Polar's own `ResourceNotFound` locks, and it never deletes a style someone made.
 - `NEVER` put a style on the closed notch, tab bar, toasts or drop target: they stay on pure black. A style starts at a card (`StudioOLEDCard`) or an opened page (`styledPage`).
 - `NEVER` use a fixed color (`Color.white`, `MagnetiteColor.*`) inside a card; ask `look` (`\.notchStyle`) for a role, because the card can be white, a photo or one ink.
-- `NEVER` draw a glow or shadow around a paid style.
+- `NEVER` draw a colored glow around the notch; the open HUD has one plain dark shadow, and a paid style has none.
 - `NEVER` let a plugin page run past the `330pt` panel; `FittingPage` sizes it to its content and scrolls the rest (`BECAUSE` a hardware notch takes ~`28pt` more, and plugins decide their own height).
 - `NEVER` loop with SwiftUI (`repeatForever`, `TimelineView(.animation)`) in the notch: it re-evaluates the whole open HUD every frame, a full core for one spinner. Use `LoopingLayer` / `EqualizerLayer` (`BECAUSE` Core Animation runs in the window server). Only loops that end within seconds are exempt (`scripts/verify.sh` lists them).
 - `NEVER` show a price or a buy button in a build without a shop (`StylesShop.bundled == nil`).

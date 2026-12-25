@@ -14,8 +14,6 @@ struct SettingsAppearanceStage: View {
     @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
-    @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
-    @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
     @Binding var previewExpanded: Bool
     var styles = StyleStore.shared
@@ -76,18 +74,6 @@ struct SettingsAppearanceStage: View {
         }
     }
 
-    private var glowPreviewColor: Color {
-        if hudGlowStyle == "stealth" { return .clear }
-        switch auraColorOverride {
-        case "blue": return MagnetiteColor.accentBlue
-        case "purple": return MagnetiteColor.accentPurple
-        case "amber": return MagnetiteColor.accentAmber
-        case "green": return MagnetiteColor.equalizerGreen
-        default: return Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255)
-        }
-    }
-
-
     private var pillPreviewSample: some View {
         let rim = NotchSettingsDefaults.rimColor(for: rimStyle)
         let fill = NotchSettingsDefaults.collapsedFill(for: surfaceMaterial, isPill: true)
@@ -141,15 +127,13 @@ struct SettingsAppearanceStage: View {
         .padding(.vertical, 11)
         .frame(width: expandedWidth * 0.72 + 16)
         .background(NotchEarShape(topEarRadius: 9, bottomRadius: 18).fill(fill))
-        .shadow(color: glowPreviewColor.opacity(0.36), radius: 14, y: 4)
+        .shadow(color: .black.opacity(0.55), radius: 14, y: 4)
         .overlay {
             if rimStyle != "none" {
                 NotchEarShape(topEarRadius: 9, bottomRadius: 18, closeTop: false, inset: 0.5).stroke(rim, lineWidth: 1)
             }
         }
         .animation(MagnetiteMotion.primitive, value: expandedWidth)
-        .animation(MagnetiteMotion.primitive, value: auraColorOverride)
-        .animation(MagnetiteMotion.primitive, value: hudGlowStyle)
     }
 }
 

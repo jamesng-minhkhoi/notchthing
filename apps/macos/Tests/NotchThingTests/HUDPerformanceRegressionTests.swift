@@ -58,7 +58,7 @@ struct HUDPerformanceRegressionTests {
         #expect(stage.faultInfo(pluginId: "com.test.hud", card: true) == nil)
     }
 
-    @Test("Merged collapsed slots keep the plugin accent for the Overview glow")
+    @Test("Merged collapsed slots keep the plugin accent for the Overview")
     func overviewAccent() throws {
         let host = try makeHost(js: """
         definePlugin({ initialState: {}, renderCollapsed() { return { left: ui.text("ok"), accentColor: "blue" }; } });

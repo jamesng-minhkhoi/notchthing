@@ -26,7 +26,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var keywords: String {
         switch self {
-        case .appearance: return "interface appearance app icon logo dock finder notch pill style width height radius material oled glass border glow equalizer idle"
+        case .appearance: return "interface appearance app icon logo dock finder notch pill style width height radius material oled glass border equalizer idle"
         case .plugins: return "plugins registry store extensions permissions shortcuts slots music habit pocket notes pin pinned collapsed"
         case .behavior: return "behavior hover delay collapse swipe launch login quick search spotlight mirror keyboard accessibility"
         case .display: return "display monitor cursor alignment fullscreen screen sharing privacy"

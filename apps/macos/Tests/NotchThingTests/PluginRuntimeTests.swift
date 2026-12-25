@@ -321,7 +321,7 @@ struct PluginRuntimeTests {
         // First dispatch mutates state and sets generic accentColor
         let mutatedFirst = host.dispatchProcessSnapshot(snapshot)
         #expect(mutatedFirst)
-        #expect(host.activeAccentColor(for: "com.notchthing.agent-monitor") == .blue)
+        #expect(host.collapsedRender(for: "com.notchthing.agent-monitor")?.accentColor == .blue)
 
         // Identical snapshot produces zero wakeups (battery-friendly event-driven gate)
         let mutatedSecond = host.dispatchProcessSnapshot(snapshot)

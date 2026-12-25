@@ -47,7 +47,7 @@ No coding needed. Turn plugins on in **Settings → Plugins** and drag one onto 
 | `⌘⇧V` | Paste a link from the clipboard |
 | `Esc` · `⌘,` · `⌘Q` | Collapse · Settings · Quit |
 
-**Appearance** sets the shell style (Halo Lumina, Obsidian Precision, Liquid Glass, Stealth Mono), surface, border, size, and app icon. **Behavior** sets hover, collapse, and two-finger swipe. **Displays** sets the Floating Pill alignment, horizontal offset, and when to hide. `⌥N` and Direct Paste need Accessibility access, which you can turn on from Settings.
+**Appearance** sets the surface, border, size, and app icon. **Behavior** sets hover, collapse, and two-finger swipe. **Displays** sets the Floating Pill alignment, horizontal offset, and when to hide. `⌥N` and Direct Paste need Accessibility access, which you can turn on from Settings.
 
 </details>
 

@@ -23,10 +23,8 @@ enum NotchSettingsKey {
     static let hoverZone = "nmp.hoverZone"                 // "full" | "compact" | "topEdge"
     static let hideInFullScreen = "nmp.hideInFullScreen"   // Bool (default true)
     static let hideInScreenShare = "nmp.hideInScreenShare" // Bool (default true)
-    static let hudGlowStyle = "nmp.hudGlowStyle"           // "halo" | "obsidian" | "glass" | "stealth"
     static let hudLayoutMode = "nmp.hudLayoutMode"         // "adaptive" | "single" | "bento"
     static let statusSignalStyle = "nmp.statusSignalStyle" // "calm" | "alive" | "mono"
-    static let auraColorOverride = "nmp.auraColorOverride" // "auto" | "blue" | "purple" | "amber" | "green"
 }
 
 enum NotchSettingsDefaults {
@@ -47,10 +45,8 @@ enum NotchSettingsDefaults {
     static let hoverZone = "compact"
     static let hideInFullScreen = true
     static let hideInScreenShare = false
-    static let hudGlowStyle = "obsidian"
     static let hudLayoutMode = "studio"
     static let statusSignalStyle = "calm"
-    static let auraColorOverride = "auto"
 
     static func double(forKey key: String, fallback: Double, defaults: UserDefaults = .standard) -> Double {
         defaults.object(forKey: key) as? Double ?? fallback
@@ -64,6 +60,15 @@ enum NotchSettingsDefaults {
         defaults.object(forKey: key) as? Bool ?? fallback
     }
 
+    /// Shell style and Glow accent are gone. Stealth Mono was Minimal Mono under another name, so it carries over.
+    static func retireShellStyle(defaults: UserDefaults = .standard) {
+        if defaults.string(forKey: "nmp.hudGlowStyle") == "stealth" {
+            defaults.set("mono", forKey: NotchSettingsKey.statusSignalStyle)
+        }
+        defaults.removeObject(forKey: "nmp.hudGlowStyle")
+        defaults.removeObject(forKey: "nmp.auraColorOverride")
+    }
+
     static func resetAppearance(defaults: UserDefaults = .standard) {
         defaults.set(notchStyle, forKey: NotchSettingsKey.notchStyle)
         defaults.set(collapsedWidth, forKey: NotchSettingsKey.collapsedWidth)
@@ -74,10 +79,8 @@ enum NotchSettingsDefaults {
         defaults.set(surfaceMaterial, forKey: NotchSettingsKey.surfaceMaterial)
         defaults.set(rimStyle, forKey: NotchSettingsKey.rimStyle)
         defaults.set(idleMode, forKey: NotchSettingsKey.idleMode)
-        defaults.set(hudGlowStyle, forKey: NotchSettingsKey.hudGlowStyle)
         defaults.set(hudLayoutMode, forKey: NotchSettingsKey.hudLayoutMode)
         defaults.set(statusSignalStyle, forKey: NotchSettingsKey.statusSignalStyle)
-        defaults.set(auraColorOverride, forKey: NotchSettingsKey.auraColorOverride)
         defaults.set(horizontalOffset, forKey: NotchSettingsKey.horizontalOffset)
         defaults.set(hoverZone, forKey: NotchSettingsKey.hoverZone)
         NotificationCenter.default.post(name: .notchLayoutSettingsChanged, object: nil)

@@ -30,10 +30,7 @@ struct NotchHUDView: View {
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
     @AppStorage(NotchSettingsKey.pillAlignment) private var pillAlignment = NotchSettingsDefaults.pillAlignment
     @AppStorage(NotchSettingsKey.hoverZone) private var hoverZone = NotchSettingsDefaults.hoverZone
-    @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
-    @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
-    @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
     @AppStorage("nmp.twoFingerSwipe") private var twoFingerSwipe = true
     @State private var errorShakeOffset: CGFloat = 0
     @State private var isTabStripExpanded = false
@@ -155,23 +152,13 @@ struct NotchHUDView: View {
             bottomRadius: metrics.bottomRadius
         )
         let paidStyle = !styles.active.isStandard
-        let aura = paidStyle ? .clear : NotchAuraStyle.strokeColor(
-            pluginRuntime: pluginRuntime,
-            hudGlowStyle: hudGlowStyle,
-            statusSignalStyle: statusSignalStyle,
-            auraColorOverride: auraColorOverride
-        )
         let rimWidth = NotchAuraStyle.rimWidth(
-            expanded: expanded,
             isDraggingOver: windowState.isDraggingOver,
-            rimStyle: rimStyle,
-            hudGlowStyle: hudGlowStyle
+            rimStyle: rimStyle
         )
-        let strokeColor = windowState.isDraggingOver
-            ? expandedRimColor
-            : (expanded ? (aura != .clear ? aura : expandedRimColor) : collapsedRimColor)
+        let strokeColor = expanded || windowState.isDraggingOver ? expandedRimColor : collapsedRimColor
         let shadowColor: Color = expanded && paidStyle ? .clear : expanded
-            ? (hudGlowStyle == "halo" ? aura.opacity(0.75) : .black.opacity(0.55))
+            ? .black.opacity(0.55)
             : (pill ? .black.opacity(0.35) : .clear)
 
         return ZStack(alignment: .top) {
@@ -218,7 +205,7 @@ struct NotchHUDView: View {
         .offset(x: errorShakeOffset)
         .shadow(
             color: shadowColor,
-            radius: expanded ? (hudGlowStyle == "halo" ? 20 : 18) : (pill ? 10 : 0),
+            radius: expanded ? 18 : (pill ? 10 : 0),
             y: expanded ? 8 : (pill ? 4 : 0)
         )
         .onExitCommand(perform: onCollapse)

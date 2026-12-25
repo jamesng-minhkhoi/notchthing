@@ -300,10 +300,6 @@ public final class PluginHostManager {
         return CollapsedRender(left: leftNode, right: rightNode, priority: priority, accentColor: accentOwner?.render.accentColor)
     }
 
-    public func activeAccentColor(for pluginId: String) -> NotchColorToken? {
-        instances[pluginId]?.renderCollapsed()?.accentColor
-    }
-
     public func collapsedRender(for pluginId: String) -> CollapsedRender? {
         instances[pluginId]?.renderCollapsed()
     }

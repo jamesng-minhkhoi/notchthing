@@ -104,13 +104,23 @@ struct NotchUIContractTests {
 
     @Test("HUD rimWidth keeps Border Off consistent across collapsed and expanded states")
     func hudRimWidthConsistentAcrossStates() {
-        #expect(NotchAuraStyle.rimWidth(expanded: false, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "obsidian") == 0)
-        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "obsidian") == 0)
-        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "halo") == 0)
-        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "none", hudGlowStyle: "glass") == 1)
-        #expect(NotchAuraStyle.rimWidth(expanded: false, isDraggingOver: false, rimStyle: "subtle", hudGlowStyle: "obsidian") == 1)
-        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: false, rimStyle: "subtle", hudGlowStyle: "obsidian") == 1)
-        #expect(NotchAuraStyle.rimWidth(expanded: true, isDraggingOver: true, rimStyle: "none", hudGlowStyle: "obsidian") == 1.5)
+        #expect(NotchAuraStyle.rimWidth(isDraggingOver: false, rimStyle: "none") == 0)
+        #expect(NotchAuraStyle.rimWidth(isDraggingOver: false, rimStyle: "subtle") == 1)
+        #expect(NotchAuraStyle.rimWidth(isDraggingOver: true, rimStyle: "none") == 1.5)
+    }
+
+    @Test("Retiring Shell style keeps Stealth Mono people on gray and leaves everyone else alone")
+    func retireShellStyle() {
+        for (old, signals) in [("stealth", "mono"), ("halo", "alive"), ("glass", "alive")] {
+            let defaults = UserDefaults.temporary()
+            defaults.set(old, forKey: "nmp.hudGlowStyle")
+            defaults.set("blue", forKey: "nmp.auraColorOverride")
+            defaults.set("alive", forKey: NotchSettingsKey.statusSignalStyle)
+            NotchSettingsDefaults.retireShellStyle(defaults: defaults)
+            #expect(defaults.string(forKey: NotchSettingsKey.statusSignalStyle) == signals)
+            #expect(defaults.object(forKey: "nmp.hudGlowStyle") == nil)
+            #expect(defaults.object(forKey: "nmp.auraColorOverride") == nil)
+        }
     }
 
     @Test("NotchLayoutGeometry translates Floating Pill horizontally and clamps within screen bounds")

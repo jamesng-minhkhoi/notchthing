@@ -12,10 +12,8 @@ struct SettingsAppearancePane: View {
     @AppStorage(NotchSettingsKey.surfaceMaterial) private var surfaceMaterial = NotchSettingsDefaults.surfaceMaterial
     @AppStorage(NotchSettingsKey.rimStyle) private var rimStyle = NotchSettingsDefaults.rimStyle
     @AppStorage(NotchSettingsKey.idleMode) private var idleMode = NotchSettingsDefaults.idleMode
-    @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.hudLayoutMode) private var hudLayoutMode = NotchSettingsDefaults.hudLayoutMode
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
-    @AppStorage(NotchSettingsKey.auraColorOverride) private var auraColorOverride = NotchSettingsDefaults.auraColorOverride
 
     private var previewIsPill: Bool { notchStyle == "pill" }
 
@@ -128,10 +126,6 @@ struct SettingsAppearancePane: View {
                     )
                 }
 
-                SettingsRow(title: "Glow accent", subtitle: styles.active.isStandard ? "Soft light around the open HUD." : "Off while you use a style.") {
-                    glowSwatches
-                }
-
                 SettingsRow(title: "When idle", isLast: true) {
                     SettingsSegmentedControl(
                         selection: $idleMode,
@@ -174,16 +168,6 @@ struct SettingsAppearancePane: View {
         SettingsSection(title: "Expanded HUD") {
             SettingsGroupBox {
                 SettingsMenuRow(
-                    title: "Shell style",
-                    selection: $hudGlowStyle,
-                    options: [
-                        ("halo", "Halo Lumina"),
-                        ("obsidian", "Obsidian Precision"),
-                        ("glass", "Liquid Glass"),
-                        ("stealth", "Stealth Mono")
-                    ]
-                )
-                SettingsMenuRow(
                     title: "Layout mode",
                     selection: $hudLayoutMode,
                     options: [
@@ -217,47 +201,4 @@ struct SettingsAppearancePane: View {
                 .frame(width: 28, height: 28)
         }
     }
-
-    private var glowSwatches: some View {
-        let items: [(id: String, label: String, color: Color?)] = [
-            ("auto", "Automatic (Active Plugin)", nil),
-            ("blue", "Blue", MagnetiteColor.accentBlue),
-            ("purple", "Purple", MagnetiteColor.accentPurple),
-            ("amber", "Amber", MagnetiteColor.accentAmber),
-            ("green", "Green", MagnetiteColor.equalizerGreen)
-        ]
-        return HStack(spacing: 8) {
-            ForEach(items, id: \.id) { item in
-                let isSelected = auraColorOverride == item.id && hudGlowStyle != "stealth"
-                Button {
-                    withAnimation(MagnetiteMotion.snap) {
-                        auraColorOverride = item.id
-                        if item.id != "auto", hudGlowStyle == "stealth" || hudGlowStyle == "obsidian" {
-                            hudGlowStyle = "halo"
-                        } else if hudGlowStyle == "stealth" {
-                            hudGlowStyle = "halo"
-                        }
-                    }
-                } label: {
-                    Group {
-                        if let color = item.color {
-                            Circle().fill(color)
-                        } else {
-                            Circle().fill(AngularGradient(
-                                colors: [MagnetiteColor.equalizerGreen, MagnetiteColor.accentBlue, .purple, .orange, MagnetiteColor.equalizerGreen],
-                                center: .center
-                            ))
-                        }
-                    }
-                    .frame(width: 19, height: 19)
-                    .overlay(Circle().strokeBorder(Color.white.opacity(isSelected ? 0.95 : 0.2), lineWidth: isSelected ? 2 : 1))
-                    .scaleEffect(isSelected ? 1.12 : 1.0)
-                }
-                .buttonStyle(.plain)
-                .focusEffectDisabled()
-                .help(item.label)
-            }
-        }
-    }
-
 }

@@ -201,7 +201,6 @@ struct NotchActivePluginStage: View {
     @Environment(\.notchStyle) private var look
     let pluginRuntime: PluginRuntimeCoordinator
     let pluginId: String
-    @AppStorage(NotchSettingsKey.hudGlowStyle) private var hudGlowStyle = NotchSettingsDefaults.hudGlowStyle
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
 
     private var showOverview: Bool {
@@ -210,7 +209,7 @@ struct NotchActivePluginStage: View {
 
     private var isMono: Bool {
         _ = pluginRuntime.host.renderRevision
-        return statusSignalStyle == "mono" || hudGlowStyle == "stealth"
+        return statusSignalStyle == "mono"
     }
 
     var body: some View {
