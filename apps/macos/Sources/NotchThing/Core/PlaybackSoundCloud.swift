@@ -22,9 +22,9 @@ nonisolated enum SoundCloudPage {
         allowed.remove(charactersIn: "&+#\"'<>")
         guard let encoded = trackURL.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
         return """
-        <!doctype html><html><body style="margin:0;background:#000;">
-        <iframe id="sc" width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay"
-          src="https://w.soundcloud.com/player/?url=\(encoded)&auto_play=true"></iframe>
+        <!doctype html><html><body style="margin:0;background:#000;overflow:hidden;">
+        <iframe id="sc" style="display:block;width:100vw;height:100vh" scrolling="no" frameborder="no" allow="autoplay"
+          src="https://w.soundcloud.com/player/?url=\(encoded)&auto_play=true&visual=true"></iframe>
         <script src="https://w.soundcloud.com/player/api.js"></script>
         <script>
         (function(){
