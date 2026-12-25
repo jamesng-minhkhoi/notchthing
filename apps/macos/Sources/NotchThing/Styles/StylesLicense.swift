@@ -1,3 +1,4 @@
+#if !APPSTORE
 import AppKit
 import Foundation
 import Observation
@@ -41,6 +42,9 @@ final class StylesLicense {
     /// False in builds without a shop: styles can be looked at, and nothing asks for money.
     var isForSale: Bool { shop != nil }
     var canRemove: Bool { isUnlocked && isForSale }
+
+    /// A key opens every style, and people's own.
+    func owns(_ styleID: String, isCustom: Bool) -> Bool { isUnlocked }
 
     func openCheckout() {
         if let shop { NSWorkspace.shared.open(shop.checkout) }
@@ -122,3 +126,4 @@ struct StylesShop: Equatable {
         if info["NTPolarSandbox"] as? Bool == true { api = URL(string: "https://sandbox-api.polar.sh") }
     }
 }
+#endif

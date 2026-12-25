@@ -8,6 +8,7 @@ extension UserDefaults {
 }
 @testable import NotchThing
 
+#if !APPSTORE
 final class MemoryVault: StylesVault {
     var record: StylesLicense.Record?
     var accepts = true
@@ -51,3 +52,4 @@ extension StylesLicense {
     }
     static var testUnlocked: StylesLicense { stub(vault: MemoryVault(Record(key: "k", activationID: "a"))) }
 }
+#endif

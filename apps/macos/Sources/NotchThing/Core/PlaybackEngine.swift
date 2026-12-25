@@ -41,6 +41,8 @@ final class PlaybackEngine: NSObject {
     var onDurationLearned: ((UUID, Double) -> Void)?
     var onRemoteSkip: ((Bool) -> Void)?
     var onPlaybackError: (() -> Void)?
+    /// The App Store edition plays the web in a window of its own.
+    var onPlayerWindowShown: (() -> Void)?
     @ObservationIgnored nonisolated(unsafe) private var webTimerTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var idleTeardownTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var sleepTimerTask: Task<Void, Never>?
@@ -100,7 +102,7 @@ final class PlaybackEngine: NSObject {
         errorAdvanceTask = nil
         webViewWasReclaimedWhilePaused = false
         stopCurrentAdapters()
-        if track.source == .local {
+        if track.source == .local || (Edition.isAppStore && track.source == .spotify) {
             teardownWebView()
         }
         playbackGeneration += 1
@@ -194,6 +196,7 @@ extension PlaybackEngine {
         avPlayer?.play()
         avPlayer?.rate = Float(playbackSpeed)
         if let webView {
+            attachWebViewToHostPanelIfNeeded(webView)
             let rate = supportsSpeedControl ? playbackSpeed : 1.0
             webView.evaluateJavaScript("var v=\(Self.mediaJS);if(v){v.playbackRate=\(rate);v.play();}")
         }
@@ -237,9 +240,9 @@ extension PlaybackEngine {
     }
 
     func setSubView(_ view: HUDSubView) {
-        if view == .video && currentTrack?.source != .youtube { return }
+        if view == .video, currentTrack?.source != .youtube || revealPlayerWindow() { return }
         activeSubView = view
-        if view != .video, let webView {
+        if view != .video, !Edition.isAppStore, let webView {
             attachWebViewToHostPanelIfNeeded(webView)
         }
         applyYouTubeQualityCap(forVideoVisible: view == .video)
@@ -276,14 +279,11 @@ extension PlaybackEngine {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.suppressesIncrementalRendering = true
-        installMemorySavingContentRules(on: config.userContentController)
+        prepareWeb(config)
         let wv = WKWebView(frame: NSRect(x: 0, y: 0, width: 320, height: 220), configuration: config)
-        let safariUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
-        wv.customUserAgent = safariUA
         let delegate = WebPlaybackDelegate(engine: self)
         wv.navigationDelegate = delegate
+        finishWeb(wv, delegate: delegate)
         self.webDelegate = delegate
         self.webView = wv
         self.cleanupWebView = wv
@@ -298,6 +298,7 @@ extension PlaybackEngine {
         wv.stopLoading()
         wv.navigationDelegate = nil
         wv.configuration.userContentController.removeAllContentRuleLists()
+        wv.configuration.userContentController.removeAllScriptMessageHandlers()
         wv.removeFromSuperview()
         webHostPanel?.orderOut(nil)
         webView = nil
@@ -349,6 +350,7 @@ extension PlaybackEngine {
                 wv.stopLoading()
                 wv.navigationDelegate = nil
                 wv.configuration.userContentController.removeAllContentRuleLists()
+                wv.configuration.userContentController.removeAllScriptMessageHandlers()
                 wv.removeFromSuperview()
             }
             box.panel?.orderOut(nil)

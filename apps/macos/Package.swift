@@ -4,7 +4,10 @@ import PackageDescription
 
 // NT_APPSTORE=1 builds the App Store edition: same app, without the updater Apple doesn't allow there.
 let isAppStore = ProcessInfo.processInfo.environment["NT_APPSTORE"] == "1"
+// NT_TESTSHOP=1 replaces the App Store's till with one that charges nothing. Never for uploading.
+let isTestShop = ProcessInfo.processInfo.environment["NT_TESTSHOP"] == "1"
 let editionSettings: [SwiftSetting] = [.defaultIsolation(MainActor.self)] + (isAppStore ? [.define("APPSTORE")] : [])
+    + (isAppStore && isTestShop ? [.define("TESTSHOP")] : [])
 
 let package = Package(
     name: "NotchThing",

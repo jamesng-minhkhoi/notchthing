@@ -42,6 +42,7 @@ struct StyleStoreTests {
         #expect(store.preview == nil)
     }
 
+    #if !APPSTORE
     @Test func unlockingAppliesThePreviewedStyle() async throws {
         let box = try Box(), polar = FakePolar()
         polar.answers["activate"] = (200, FakePolar.activated())
@@ -63,6 +64,7 @@ struct StyleStoreTests {
         await store.license.refresh()
         #expect(store.active.id == "blue")
     }
+    #endif
 
     @Test func missingStyleFallsBackToStandard() throws {
         let box = try Box()

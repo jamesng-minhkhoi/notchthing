@@ -1,3 +1,4 @@
+#if !APPSTORE
 import Foundation
 import Security
 
@@ -108,3 +109,4 @@ struct KeychainStylesVault: StylesVault {
 
     func erase() { SecItemDelete(query as CFDictionary) }
 }
+#endif

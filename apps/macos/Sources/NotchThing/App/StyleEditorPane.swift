@@ -125,7 +125,8 @@ struct StyleEditorPane: View {
 
     private var saveTitle: String {
         if styles.license.isUnlocked { return "Use this style" }
-        return styles.license.isForSale ? "Unlock for $9" : "Save"
+        guard styles.license.isForSale else { return "Save" }
+        return Edition.isAppStore ? "Save" : "Unlock for $9"
     }
 
     private func choosePhoto() {
@@ -152,7 +153,9 @@ struct StyleEditorPane: View {
             let saved = try styles.save(draft)
             styles.endPreview()
             styles.choose(saved.id)
+            #if !APPSTORE
             if !styles.license.isUnlocked, styles.license.isForSale { styles.license.openCheckout() }
+            #endif
             onClose()
         } catch {
             problem = (error as? StyleFileError)?.errorDescription ?? "Couldn’t save this style. Check that your disk isn’t full."

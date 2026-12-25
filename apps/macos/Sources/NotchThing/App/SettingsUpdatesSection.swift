@@ -24,6 +24,16 @@ struct SettingsUpdatesSection: View {
             }
 
             if !Edition.isAppStore { automaticUpdates }
+
+            SettingsSection(title: "Privacy") {
+                SettingsGroupBox {
+                    SettingsRow(title: "Privacy policy", subtitle: "Your stuff stays on your Mac. See what goes online, and when.", isLast: true) {
+                        SettingsSecondaryPill(title: "Open") {
+                            if let url = URL(string: "https://notchthing.vercel.app/privacy") { NSWorkspace.shared.open(url) }
+                        }
+                    }
+                }
+            }
         }
         .animation(MagnetiteMotion.morph, value: updateManager.status)
     }
@@ -135,7 +145,7 @@ struct SettingsUpdatesSection: View {
             }
 
             if updateManager.isBundledApp && !canSparkleInstall {
-                Text("Direct download required: build \(updateManager.currentBundleVersion) cannot auto-upgrade via Sparkle.")
+                Text("Direct download required: build \(updateManager.currentBundleVersion) can’t update itself.")
                     .font(.system(size: 11))
                     .foregroundStyle(SettingsPalette.muted)
             }

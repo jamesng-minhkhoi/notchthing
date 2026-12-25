@@ -74,6 +74,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
                 self.spotlightController.close()
             }
         }
+        playback.onPlayerWindowShown = { [weak self] in self?.notchController.dockMiniPlayer() }
         notchController.onExpand = { [weak self] in _ = self?.pluginRuntime.host.broadcastSystemEvent(name: "hud:open") }
         pluginRuntime.start()
         setupMenuBar()
@@ -128,6 +129,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     }
 
     func detachMiniPlayer() {
+        if playback.revealPlayerWindow() { return }
         let mini = DetachedMiniPlayerView(
             playback: playback,
             onNext: { [weak self] in self?.skip(forward: true) },

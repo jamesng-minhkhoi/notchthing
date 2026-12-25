@@ -124,6 +124,7 @@ public enum BuiltInPluginCatalog {
     }
 
     public static func fetchRegistry(extraLocal: [RegistryEntry] = []) async -> [RegistryEntry] {
+        guard Edition.allowsCommunityPlugins else { return fallbackEntries }
         var merged = fallbackEntries
         if let url = registryURL, let official = try? await fetchRemoteFeed(at: url) {
             merged = mergeRegistry(bundled: merged, remote: official, allowOfficialOverrides: true)

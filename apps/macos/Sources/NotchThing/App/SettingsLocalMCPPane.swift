@@ -88,56 +88,61 @@ struct SettingsLocalMCPPane: View {
                 }
             }
 
-            SettingsSection(title: "Plugin development") {
-                SettingsGroupBox {
-                    SettingsRow(
-                        title: "DevPlugins folder",
-                        subtitle: "Saves reload automatically in under 20 ms"
-                    ) {
-                        HStack(spacing: 8) {
-                            SettingsSecondaryPill(title: "Open Folder") {
-                                NSWorkspace.shared.open(pluginRuntime.devPluginsDirectory)
-                            }
-                            .focusEffectDisabled()
+            if Edition.isAppStore { LibraryImportSection() }
+            if Edition.allowsCommunityPlugins { pluginDevelopment }
+        }
+    }
 
-                            SettingsSecondaryPill(title: reloaded ? "Reloaded ✓" : "Reload Now") {
-                                pluginRuntime.reloadDevPlugins()
-                                withAnimation(MagnetiteMotion.snap) { reloaded = true }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                                    withAnimation(MagnetiteMotion.snap) { reloaded = false }
-                                }
-                            }
-                            .focusEffectDisabled()
+    private var pluginDevelopment: some View {
+        SettingsSection(title: "Plugin development") {
+            SettingsGroupBox {
+                SettingsRow(
+                    title: "DevPlugins folder",
+                    subtitle: "Saves reload automatically in under 20 ms"
+                ) {
+                    HStack(spacing: 8) {
+                        SettingsSecondaryPill(title: "Open Folder") {
+                            NSWorkspace.shared.open(pluginRuntime.devPluginsDirectory)
+                        }
+                        .focusEffectDisabled()
 
-                            if !pluginRuntime.host.devLogs.isEmpty {
-                                SettingsSecondaryPill(title: "Clear") {
-                                    pluginRuntime.host.clearDevLogs()
-                                }
-                                .focusEffectDisabled()
+                        SettingsSecondaryPill(title: reloaded ? "Reloaded ✓" : "Reload Now") {
+                            pluginRuntime.reloadDevPlugins()
+                            withAnimation(MagnetiteMotion.snap) { reloaded = true }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                withAnimation(MagnetiteMotion.snap) { reloaded = false }
                             }
                         }
-                    }
+                        .focusEffectDisabled()
 
-                    Group {
-                        if pluginRuntime.host.devLogs.isEmpty {
-                            Text("No console.log or JS error events yet.")
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(SettingsPalette.muted)
-                        } else {
-                            VStack(alignment: .leading, spacing: 4) {
-                                ForEach(pluginRuntime.host.devLogs.suffix(8)) { entry in
-                                    Text("[\(entry.level.uppercased())] \(entry.pluginId): \(entry.message)")
-                                        .font(.system(size: 10.5, design: .monospaced))
-                                        .foregroundStyle(entry.level == "error" ? SettingsPalette.error : SettingsPalette.ink)
-                                        .lineLimit(2)
-                                }
+                        if !pluginRuntime.host.devLogs.isEmpty {
+                            SettingsSecondaryPill(title: "Clear") {
+                                pluginRuntime.host.clearDevLogs()
                             }
+                            .focusEffectDisabled()
                         }
                     }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(SettingsPalette.paper.opacity(0.6))
                 }
+
+                Group {
+                    if pluginRuntime.host.devLogs.isEmpty {
+                        Text("No console.log or JS error events yet.")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(SettingsPalette.muted)
+                    } else {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(pluginRuntime.host.devLogs.suffix(8)) { entry in
+                                Text("[\(entry.level.uppercased())] \(entry.pluginId): \(entry.message)")
+                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(entry.level == "error" ? SettingsPalette.error : SettingsPalette.ink)
+                                    .lineLimit(2)
+                            }
+                        }
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(SettingsPalette.paper.opacity(0.6))
             }
         }
     }

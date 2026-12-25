@@ -8,6 +8,10 @@ nonisolated enum Edition {
     #else
     static let isAppStore = false
     #endif
+
+    /// Plugins from outside the app. Apple has to agree before the App Store edition may run them (rule 4.7.2), so it
+    /// runs the ones it ships with, and updates them only with the app. Turning this on is the whole change.
+    static let allowsCommunityPlugins = !isAppStore
 }
 
 nonisolated extension URL {

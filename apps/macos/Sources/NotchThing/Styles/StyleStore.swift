@@ -65,12 +65,16 @@ final class StyleStore {
         return made
     }
 
+    func mayWear(_ id: String) -> Bool {
+        id == NotchStyle.standard.id || license.owns(id, isCustom: isCustom(id))
+    }
+
     // MARK: - Choosing
 
     /// A click in the gallery: unlocked styles are worn right away, locked ones are only shown.
     func choose(_ id: String) {
         isEditing = false
-        if license.isUnlocked || id == NotchStyle.standard.id {
+        if mayWear(id) {
             preview = nil
             select(id)
         } else if let spec = spec(id) {
@@ -89,11 +93,18 @@ final class StyleStore {
     }
 
     /// People get the style they were looking at when they paid.
+    #if APPSTORE
+    func buy(_ product: String) async {
+        guard await license.buy(product), !isEditing, let id = preview?.id else { return }
+        choose(id)
+    }
+    #else
     func unlock(key: String) async -> Bool {
         guard await license.unlock(key: key) else { return false }
         if let id = preview?.id { choose(id) }
         return true
     }
+    #endif
 
     func select(_ id: String) {
         guard id == NotchStyle.standard.id || spec(id) != nil else { return }
@@ -103,7 +114,7 @@ final class StyleStore {
     }
 
     private func refreshActive() {
-        guard license.isUnlocked, selectedID != NotchStyle.standard.id, let spec = spec(selectedID) else {
+        guard selectedID != NotchStyle.standard.id, mayWear(selectedID), let spec = spec(selectedID) else {
             active = .standard
             return
         }

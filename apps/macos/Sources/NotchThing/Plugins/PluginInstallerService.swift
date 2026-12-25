@@ -12,6 +12,7 @@ public enum PluginInstallError: Error, LocalizedError {
     case unsafeArchive
     case missingManifestAfterExtract
     case manifestMismatch
+    case notAllowedHere
 
     public var errorDescription: String? {
         switch self {
@@ -26,6 +27,7 @@ public enum PluginInstallError: Error, LocalizedError {
         case .unsafeArchive: return "Plugin archive failed symlink, file count, or unpacked size safety checks."
         case .missingManifestAfterExtract: return "Plugin archive does not contain manifest.json."
         case .manifestMismatch: return "Extracted manifest.json does not match registry entry ID or permissions."
+        case .notAllowedHere: return "This edition runs only the plugins it comes with."
         }
     }
 }

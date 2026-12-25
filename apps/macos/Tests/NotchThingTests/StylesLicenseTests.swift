@@ -1,3 +1,4 @@
+#if !APPSTORE
 import Foundation
 import Testing
 @testable import NotchThing
@@ -111,3 +112,4 @@ struct StylesLicenseTests {
         #expect(await license.unlock(key: "NT-1") == false)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if !APPSTORE
 import AppKit
 import SwiftUI
 import Testing
@@ -93,3 +94,4 @@ struct StylesSettingsRenderTests {
         ]
     }
 }
+#endif

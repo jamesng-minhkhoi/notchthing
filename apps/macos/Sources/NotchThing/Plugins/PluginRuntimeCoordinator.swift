@@ -24,7 +24,7 @@ public final class PluginRuntimeCoordinator {
         }
     }
 
-    public private(set) var registryEntries: [RegistryEntry] = BuiltInPluginCatalog.fallbackEntries
+    public internal(set) var registryEntries: [RegistryEntry] = BuiltInPluginCatalog.fallbackEntries
     public internal(set) var installError: String?
     public private(set) var installingPluginIds: Set<String> = []
     public var installingPluginId: String? { installingPluginIds.first }
@@ -88,9 +88,11 @@ public final class PluginRuntimeCoordinator {
         loadEnabledPlugins()
         reloadDevPlugins()
         reconcileActiveTab()
-        let watcher = PluginDevWatcher(devPluginsURL: devPluginsDirectory) { [weak self] in self?.reloadDevPlugins() }
-        watcher.start()
-        devWatcher = watcher
+        if Edition.allowsCommunityPlugins {
+            let watcher = PluginDevWatcher(devPluginsURL: devPluginsDirectory) { [weak self] in self?.reloadDevPlugins() }
+            watcher.start()
+            devWatcher = watcher
+        }
         let shortcuts = GlobalShortcutManager(
             manifestsProvider: { [weak self] in self?.host.manifests ?? [] },
             onTrigger: { [weak self] pluginId, commandId in
@@ -275,7 +277,7 @@ public final class PluginRuntimeCoordinator {
     }
 
     public func reloadDevPlugins() {
-        guard let entries = try? FileManager.default.contentsOfDirectory(at: devPluginsDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return }
+        guard Edition.allowsCommunityPlugins, let entries = try? FileManager.default.contentsOfDirectory(at: devPluginsDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return }
         for dir in entries {
             let manifestURL = dir.appendingPathComponent("manifest.json")
             if FileManager.default.fileExists(atPath: manifestURL.path) {
@@ -292,30 +294,9 @@ public final class PluginRuntimeCoordinator {
         let gen = registryGeneration
         let fetched = await BuiltInPluginCatalog.fetchRegistry()
         guard gen == registryGeneration else { return }
+        guard Edition.allowsCommunityPlugins else { registryEntries = fetched; return }
         let localEntries = BuiltInPluginCatalog.locallyInstalledEntries(in: pluginsDirectory)
         registryEntries = BuiltInPluginCatalog.mergeRegistry(bundled: fetched, remote: localEntries, allowOfficialOverrides: false)
-    }
-
-    public func subscribeRegistryFeed(_ url: URL) async throws -> Int {
-        let fetched = try await BuiltInPluginCatalog.fetchRemoteFeed(at: url)
-        BuiltInPluginCatalog.addCustomRegistryURL(url)
-        await refreshRegistry()
-        return fetched.count
-    }
-
-    public func prepareDirectInstall(input: String) async throws -> StagedPluginInstall {
-        try await CommunityPluginImportService.prepareDirectInstall(input: input)
-    }
-
-    public func prepareLocalInstall(url: URL) throws -> StagedPluginInstall {
-        try CommunityPluginImportService.prepareLocalInstall(url: url)
-    }
-
-    public func commitStagedInstall(_ staged: StagedPluginInstall, approvedPermissions: [PluginPermission]) throws {
-        _ = try CommunityPluginImportService.commitStagedInstall(staged, into: pluginsDirectory)
-        let declined = staged.entry.permissions.filter { !approvedPermissions.contains($0) }
-        registryEntries = BuiltInPluginCatalog.mergeRegistry(bundled: registryEntries, remote: [staged.entry])
-        setPluginEnabled(staged.entry.id, enabled: true, approvedPermissions: approvedPermissions, declinedPermissions: declined)
     }
 
     public func scriptSource(for pluginId: String) -> String? {
@@ -353,7 +334,7 @@ public final class PluginRuntimeCoordinator {
         installError = nil
         let localDir = pluginsDirectory.appendingPathComponent(entry.id)
         let localExists = FileManager.default.fileExists(atPath: localDir.appendingPathComponent("manifest.json").path)
-        let needsRemote = (!localExists || hasUpdate(for: entry)) && entry.downloadUrl != nil
+        let needsRemote = Edition.allowsCommunityPlugins && (!localExists || hasUpdate(for: entry)) && entry.downloadUrl != nil
 
         if needsRemote {
             guard !installingPluginIds.contains(entry.id) else { return }
@@ -385,6 +366,7 @@ public final class PluginRuntimeCoordinator {
             return
         }
         if enabled {
+            guard Self.mayRun(id) else { return }
             let dir = pluginsDirectory.appendingPathComponent(id)
             if let perms = approvedPermissions {
                 host.permissionStore.approve(pluginId: id, permissions: perms, declined: declinedPermissions)
@@ -416,7 +398,7 @@ public final class PluginRuntimeCoordinator {
     private func loadEnabledPlugins() {
         let defaults = UserDefaults.standard.stringArray(forKey: "nt.enabledPlugins")
             ?? ["com.notchthing.focus-timer", "com.notchthing.agent-monitor", "com.notchthing.file-shelf"]
-        for id in defaults where id != Self.musicPluginId {
+        for id in defaults where id != Self.musicPluginId && Self.mayRun(id) {
             let dir = pluginsDirectory.appendingPathComponent(id)
             if FileManager.default.fileExists(atPath: dir.appendingPathComponent("manifest.json").path) {
                 _ = try? host.loadPlugin(from: dir, autoApprovePermissions: BuiltInPluginCatalog.isBundledOfficial(id: id))

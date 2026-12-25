@@ -1,7 +1,10 @@
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let coordinator = AppCoordinator()
+    let coordinator: AppCoordinator = {
+        LibraryImport.finish(root: LibraryImport.defaultRoot)
+        return AppCoordinator()
+    }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotchSettingsDefaults.retireShellStyle()

@@ -19,8 +19,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         case .plugins: return "Drag one onto the notch to pin it."
         case .behavior: return "How the notch answers hovers, swipes and keys."
         case .display: return "Which screen shows it, and when it hides."
-        case .localMCP: return "Local MCP server and plugin development."
-        case .updates: return "Signed, notarized releases, installed quietly."
+        case .localMCP: return Edition.isAppStore ? "Local MCP server, and moving your things here." : "Local MCP server and plugin development."
+        case .updates: return Edition.isAppStore ? "New versions come through the App Store." : "Signed, notarized releases, installed quietly."
         }
     }
 
@@ -30,8 +30,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         case .plugins: return "plugins registry store extensions permissions shortcuts slots music habit pocket notes pin pinned collapsed"
         case .behavior: return "behavior hover delay collapse swipe launch login quick search spotlight mirror keyboard accessibility"
         case .display: return "display monitor cursor alignment fullscreen screen sharing privacy"
-        case .localMCP: return "mcp local api claude codex cursor bearer token port developer hot reload"
-        case .updates: return "update updates version sparkle release changelog download install"
+        case .localMCP: return "mcp local api claude codex cursor bearer token port developer hot reload import move library folder"
+        case .updates: return "update updates version release changelog download install"
         }
     }
 

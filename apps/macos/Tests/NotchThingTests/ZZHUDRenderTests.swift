@@ -30,7 +30,7 @@ struct HUDRenderTests {
     }
 
     /// What the window server really shows. `cacheDisplay` gets some SF Symbols wrong, so prefer this.
-    private static func onScreen(_ win: NSWindow) -> CGImage? {
+    static func onScreen(_ win: NSWindow) -> CGImage? {
         typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
         // optionIncludingWindow, boundsIgnoreFraming | bestResolution

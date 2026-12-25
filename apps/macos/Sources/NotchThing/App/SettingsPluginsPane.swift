@@ -176,8 +176,10 @@ struct SettingsPluginsPane: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(SettingsPalette.muted)
                 Spacer()
-                SettingsPrimaryPill(title: "Get plugins") {
-                    statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
+                if Edition.allowsCommunityPlugins {
+                    SettingsPrimaryPill(title: "Get plugins") {
+                        statusBanner = nil; initialAddInput = nil; initialAddSHA256 = nil; showAddSheet = true
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -285,6 +287,7 @@ struct SettingsPluginsPane: View {
     }
 
     private func handleDeepLinkRoute(_ route: NotchDeepLinkRoute) {
+        if case .options = route {} else if !Edition.allowsCommunityPlugins { return }
         switch route {
         case .options(let id):
             configuringManifest = pluginRuntime.host.manifests.first { $0.id == id }
