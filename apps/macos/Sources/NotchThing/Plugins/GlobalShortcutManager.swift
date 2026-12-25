@@ -39,6 +39,7 @@ public struct ParsedShortcut: Equatable, Sendable {
 public final class GlobalShortcutManager {
     nonisolated(unsafe) private var globalMonitor: Any?
     nonisolated(unsafe) private var localMonitor: Any?
+    private let systemHotKeys = SystemHotKeys()
     private let manifestsProvider: () -> [PluginManifest]
     private let onTrigger: (String, String) -> Void
 
@@ -50,17 +51,33 @@ public final class GlobalShortcutManager {
         self.onTrigger = onTrigger
     }
 
+    /// Whether NotchThing may type ⌘V for the person and, outside the App Store edition, hear ⌥N in other apps.
     public static var isAccessibilityTrusted: Bool {
-        AXIsProcessTrusted()
+        Edition.isAppStore ? mayPaste : AXIsProcessTrusted()
     }
 
+    static var mayPaste: Bool {
+        Edition.isAppStore ? CGPreflightPostEventAccess() : AXIsProcessTrusted()
+    }
+
+    /// Shortcuts registered with macOS work without asking.
+    static var shortcutsWork: Bool { Edition.isAppStore || AXIsProcessTrusted() }
+
     public static func requestAccessibilityPermission() {
+        if Edition.isAppStore {
+            CGRequestPostEventAccess()
+            return
+        }
         let key = "AXTrustedCheckOptionPrompt" as CFString
         let options = [key: kCFBooleanTrue as Any] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
     }
 
     public func start() {
+        if Edition.isAppStore {
+            systemHotKeys.set(systemShortcuts())
+            return
+        }
         guard globalMonitor == nil, localMonitor == nil else { return }
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let chars = event.charactersIgnoringModifiers ?? ""
@@ -81,6 +98,18 @@ public final class GlobalShortcutManager {
 
     deinit {
         stop()
+    }
+
+    private func systemShortcuts() -> [(ParsedShortcut, () -> Void)] {
+        let toggle = ParsedShortcut(key: "n", command: false, option: true, control: false, shift: false)
+        let commands = manifestsProvider().flatMap { manifest in
+            (manifest.commands ?? []).compactMap { command in
+                command.defaultShortcut.flatMap(ParsedShortcut.parse).map { shortcut in
+                    (shortcut, { [onTrigger] in onTrigger(manifest.id, command.id) })
+                }
+            }
+        }
+        return [(toggle, { NotificationCenter.default.post(name: Notification.Name("nt.toggleNotchHUD"), object: nil) })] + commands
     }
 
     nonisolated public func stop() {

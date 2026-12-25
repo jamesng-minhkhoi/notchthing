@@ -57,6 +57,9 @@ enum BookmarkStore {
                 relativeTo: nil,
                 bookmarkDataIsStale: &isStale
             ) {
+                // In the App Store edition the file can't even be seen until access is opened.
+                let isOpen = resolved.startAccessingSecurityScopedResource()
+                defer { if isOpen { resolved.stopAccessingSecurityScopedResource() } }
                 return checkAccessibility(url: resolved)
             }
         }

@@ -31,7 +31,8 @@ public final class PluginRuntimeCoordinator {
     public let pluginsDirectory: URL
     public let devPluginsDirectory: URL
     @ObservationIgnored nonisolated(unsafe) private var devWatcher: PluginDevWatcher?
-    @ObservationIgnored nonisolated(unsafe) private var shortcutManager: GlobalShortcutManager?
+    @ObservationIgnored nonisolated(unsafe) private var toolFilesObserver: NSObjectProtocol?
+    @ObservationIgnored nonisolated(unsafe) var shortcutManager: GlobalShortcutManager?
     @ObservationIgnored nonisolated(unsafe) private var processMonitorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var usageMonitorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var clipboardMonitorTask: Task<Void, Never>?
@@ -69,11 +70,10 @@ public final class PluginRuntimeCoordinator {
         let storageStore = PluginStorageStore(baseDirectory: root)
         let hostManager = PluginHostManager(permissionStore: permStore, storageStore: storageStore, restorePreferences: true)
         self.host = hostManager
-
         let savedToken = UserDefaults.standard.string(forKey: "nt.mcpBearerToken") ?? LocalMCPServer.generateToken()
         UserDefaults.standard.set(savedToken, forKey: "nt.mcpBearerToken")
 
-        self.mcpServer = LocalMCPServer(port: 41920, bearerToken: savedToken, hostManager: hostManager)
+        self.mcpServer = LocalMCPServer(port: LocalMCPServer.configuredPort, bearerToken: savedToken, hostManager: hostManager)
         self.mcpEnabled = UserDefaults.standard.object(forKey: "nt.mcpEnabled") as? Bool ?? true
         self.musicEnabled = UserDefaults.standard.object(forKey: "nt.musicEnabled") as? Bool ?? true
 
@@ -83,6 +83,7 @@ public final class PluginRuntimeCoordinator {
     }
 
     public func start() {
+        FileGrants.shared.restore()
         BuiltInPluginCatalog.ensureBundledPluginsInstalled(in: pluginsDirectory)
         loadEnabledPlugins()
         reloadDevPlugins()
@@ -104,6 +105,9 @@ public final class PluginRuntimeCoordinator {
         if mcpEnabled { try? mcpServer.start() }
         resumeBackgroundLoops()
         observeSystemSleepWake()
+        toolFilesObserver = NotificationCenter.default.addObserver(forName: .toolFilesShared, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.refreshUsageNow(force: true) }
+        }
         Task { await refreshRegistry() }
     }
 
@@ -155,6 +159,7 @@ public final class PluginRuntimeCoordinator {
         telemetryMonitorTask?.cancel()
         devWatcher?.stop()
         shortcutManager?.stop()
+        if let toolFilesObserver { NotificationCenter.default.removeObserver(toolFilesObserver) }
         let server = mcpServer
         Task { @MainActor in server.stop() }
         let nc = NSWorkspace.shared.notificationCenter
@@ -318,12 +323,6 @@ public final class PluginRuntimeCoordinator {
         return try? String(contentsOf: scriptURL, encoding: .utf8)
     }
 
-    /// Re-installs ⌥N / plugin shortcut monitors, e.g. after Accessibility is granted mid-session.
-    public func refreshShortcutMonitors() {
-        shortcutManager?.stop()
-        shortcutManager?.start()
-    }
-
     public func isPluginEnabled(_ id: String) -> Bool {
         if id == Self.musicPluginId { return musicEnabled }
         return host.manifests.contains(where: { $0.id == id })
@@ -409,6 +408,7 @@ public final class PluginRuntimeCoordinator {
         }
         reconcileActiveTab()
         persistEnabledPluginIDs()
+        refreshShortcutMonitors() // Its own shortcuts came or went.
     }
 
     static var overviewIdentifier: String { Self.overviewTabId }

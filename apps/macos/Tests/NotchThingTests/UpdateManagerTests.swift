@@ -1,3 +1,4 @@
+#if !APPSTORE
 import Foundation
 import Testing
 @testable import NotchThing
@@ -105,3 +106,4 @@ struct UpdateManagerTests {
         #expect(incompatible == .upToDate)
     }
 }
+#endif

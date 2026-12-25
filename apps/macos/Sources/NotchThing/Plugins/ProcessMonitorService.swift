@@ -84,74 +84,28 @@ public struct SystemProcessSnapshotProvider: ProcessSnapshotProvider {
     public nonisolated func captureSnapshot(matching patterns: [String]) async -> [RunningProcessInfo] {
         guard !patterns.isEmpty else { return [] }
         return await Task.detached(priority: .utility) {
-            let raw = Self.runCommand("/bin/ps", args: ["-axo", "pid=,pcpu=,args="])
-            let parsed = Self.parsePSOutput(raw)
-            let matched = ProcessMatcher.match(entries: parsed, patterns: patterns)
-            guard !matched.isEmpty else { return [] }
-            let cwds = Self.resolveWorkingDirectories(for: matched.map(\.pid))
-            return matched.map { item in
+            let entries = NativeProcessTable.entries().map { Self.info(pid: $0.pid, command: $0.command) }
+            return ProcessMatcher.match(entries: entries, patterns: patterns).map { item in
                 RunningProcessInfo(
                     pid: item.pid,
                     name: item.name,
                     command: item.command,
-                    cpu: item.cpu,
-                    cwd: cwds[item.pid]
+                    cpu: NativeProcessTable.cpu(of: item.pid),
+                    cwd: NativeProcessTable.workingDirectory(of: item.pid).map(Self.shortened)
                 )
             }
         }.value
     }
 
-    private nonisolated static func parsePSOutput(_ output: String) -> [RunningProcessInfo] {
-        var list: [RunningProcessInfo] = []
-        for rawLine in output.split(separator: "\n") {
-            let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
-            guard !trimmed.isEmpty else { continue }
-            let parts = trimmed.split(maxSplits: 2, omittingEmptySubsequences: true, whereSeparator: { $0.isWhitespace })
-            guard parts.count >= 3,
-                  let pid = Int32(parts[0]),
-                  let cpu = Double(parts[1].replacingOccurrences(of: ",", with: ".")) else { continue }
-            let args = String(parts[2])
-            let execToken = args.components(separatedBy: " -").first ?? args
-            let comm = URL(fileURLWithPath: execToken.trimmingCharacters(in: .whitespaces)).lastPathComponent
-            list.append(RunningProcessInfo(pid: pid, name: comm, command: args, cpu: cpu))
-        }
-        return list
+    private nonisolated static func info(pid: Int32, command: String) -> RunningProcessInfo {
+        let execToken = command.components(separatedBy: " -").first ?? command
+        let name = URL(fileURLWithPath: execToken.trimmingCharacters(in: .whitespaces)).lastPathComponent
+        return RunningProcessInfo(pid: pid, name: name, command: command, cpu: 0)
     }
 
-    private nonisolated static func resolveWorkingDirectories(for pids: [Int32]) -> [Int32: String] {
-        guard !pids.isEmpty else { return [:] }
-        let pidCSV = pids.map(String.init).joined(separator: ",")
-        let out = runCommand("/usr/sbin/lsof", args: ["-a", "-p", pidCSV, "-d", "cwd", "-Fn"])
-        var map: [Int32: String] = [:]
-        var currentPID: Int32?
-        for line in out.split(separator: "\n") {
-            if line.hasPrefix("p"), let pid = Int32(line.dropFirst()) {
-                currentPID = pid
-            } else if line.hasPrefix("n"), let pid = currentPID {
-                let path = String(line.dropFirst())
-                let home = NSHomeDirectory()
-                let short = path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
-                map[pid] = short
-            }
-        }
-        return map
-    }
-
-    private nonisolated static func runCommand(_ path: String, args: [String]) -> String {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: path)
-        proc.arguments = args
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            proc.waitUntilExit()
-            return String(data: data, encoding: .utf8) ?? ""
-        } catch {
-            return ""
-        }
+    private nonisolated static func shortened(_ path: String) -> String {
+        let home = URL.realHome.path
+        return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
 }
 

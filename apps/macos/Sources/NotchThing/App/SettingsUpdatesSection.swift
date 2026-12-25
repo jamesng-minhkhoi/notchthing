@@ -9,7 +9,9 @@ struct SettingsUpdatesSection: View {
             SettingsSection(
                 title: "Software Update",
                 trailingText: updateManager.lastCheckedLabel,
-                footnote: "Signed with Apple Developer ID, notarized, and verified with EdDSA "
+                footnote: Edition.isAppStore
+                    ? "Updates come through the App Store, with your other apps."
+                    : "Signed with Apple Developer ID, notarized, and verified with EdDSA "
                     + "signatures. Background checks never interrupt playback."
             ) {
                 SettingsGroupBox {
@@ -21,31 +23,35 @@ struct SettingsUpdatesSection: View {
                 }
             }
 
-            SettingsSection(title: "Automatic Updates") {
-                SettingsGroupBox {
-                    SettingsRow(
-                        title: "Check for updates automatically",
-                        subtitle: "Checks quietly every 24 hours in the background"
-                    ) {
-                        Toggle("Check for updates automatically", isOn: Bindable(updateManager).automaticallyChecksForUpdates)
-                            .labelsHidden()
-                            .toggleStyle(.settingsSwitch)
-                            .focusEffectDisabled()
-                    }
-                    SettingsRow(
-                        title: "Download updates automatically",
-                        subtitle: "Downloads verified updates in the background for faster relaunch",
-                        isLast: true
-                    ) {
-                        Toggle("Download updates automatically", isOn: Bindable(updateManager).automaticallyDownloadsUpdates)
-                            .labelsHidden()
-                            .toggleStyle(.settingsSwitch)
-                            .focusEffectDisabled()
-                    }
+            if !Edition.isAppStore { automaticUpdates }
+        }
+        .animation(MagnetiteMotion.morph, value: updateManager.status)
+    }
+
+    private var automaticUpdates: some View {
+        SettingsSection(title: "Automatic Updates") {
+            SettingsGroupBox {
+                SettingsRow(
+                    title: "Check for updates automatically",
+                    subtitle: "Checks quietly every 24 hours in the background"
+                ) {
+                    Toggle("Check for updates automatically", isOn: Bindable(updateManager).automaticallyChecksForUpdates)
+                        .labelsHidden()
+                        .toggleStyle(.settingsSwitch)
+                        .focusEffectDisabled()
+                }
+                SettingsRow(
+                    title: "Download updates automatically",
+                    subtitle: "Downloads verified updates in the background for faster relaunch",
+                    isLast: true
+                ) {
+                    Toggle("Download updates automatically", isOn: Bindable(updateManager).automaticallyDownloadsUpdates)
+                        .labelsHidden()
+                        .toggleStyle(.settingsSwitch)
+                        .focusEffectDisabled()
                 }
             }
         }
-        .animation(MagnetiteMotion.morph, value: updateManager.status)
     }
 
     private var heroRow: some View {
@@ -85,7 +91,7 @@ struct SettingsUpdatesSection: View {
 
     private var subtitleText: String {
         switch updateManager.status {
-        case .idle: return "Click Check for Updates to look for newer signed releases."
+        case .idle: return Edition.isAppStore ? "From the App Store" : "Click Check for Updates to look for newer signed releases."
         case .checking: return "Checking the signed release feed…"
         case .upToDate: return "Version \(updateManager.currentShortVersion) · You have the latest version."
         case .available: return "You are currently using version \(updateManager.currentShortVersion)."
@@ -108,7 +114,7 @@ struct SettingsUpdatesSection: View {
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(SettingsPalette.muted)
         default:
-            SettingsPrimaryPill(title: "Check for Updates") {
+            SettingsPrimaryPill(title: Edition.isAppStore ? "Open App Store" : "Check for Updates") {
                 Task { await updateManager.checkForUpdatesInline() }
             }
             .focusEffectDisabled()

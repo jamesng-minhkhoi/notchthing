@@ -20,6 +20,7 @@ final class AppCoordinator: NSObject, NSMenuDelegate {
     let onboardingController = OnboardingWindowController()
     @ObservationIgnored nonisolated(unsafe) var localKeyMonitor: Any?
     @ObservationIgnored nonisolated(unsafe) var globalKeyMonitor: Any?
+    @ObservationIgnored let systemHotKeys = SystemHotKeys()
     @ObservationIgnored nonisolated(unsafe) var externalMirrorTask: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) var sleepObservers: [NSObjectProtocol] = []
     var isSystemSleeping = false

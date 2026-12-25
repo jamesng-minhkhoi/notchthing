@@ -55,14 +55,18 @@ public protocol AccountUsageProvider: Sendable {
 public struct LocalCLIUsageScanner: AccountUsageProvider {
     private nonisolated static let heatmapDays = 182 // 26 weeks
 
+    /// What it reads, relative to the home folder.
+    nonisolated static let homeItems = [".claude", ".claude.json", ".codex", ".gemini", ".cursor", ".local/share/opencode", ".pi"]
+
     private let home: URL
     private let limitsFeed: ClaudeLimitsFeed
 
-    public nonisolated init(home: URL = FileManager.default.homeDirectoryForCurrentUser, limitsFeed: ClaudeLimitsFeed = .standard) {
+    public nonisolated init(home: URL = .realHome, limitsFeed: ClaudeLimitsFeed = .standard) {
         self.home = home
         self.limitsFeed = limitsFeed
     }
 
+    /// Only what can be read counts: files the person hasn't shared yet would otherwise look like an idle account.
     public nonisolated func scanLocalAccounts() async -> [LocalAccountUsageInfo] {
         await Task.detached(priority: .utility) { [home, limitsFeed] in
             var results: [LocalAccountUsageInfo] = []
@@ -79,7 +83,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
     private nonisolated static func scanClaude(home: URL, limitsFeed: ClaudeLimitsFeed) -> LocalAccountUsageInfo? {
         let cfgURL = home.appendingPathComponent(".claude.json")
         let projectsDir = home.appendingPathComponent(".claude/projects")
-        let hasDir = FileManager.default.fileExists(atPath: projectsDir.path)
+        let hasDir = FileManager.default.isReadableFile(atPath: projectsDir.path)
         let cfg = readJSONDict(at: cfgURL)
         guard cfg != nil || hasDir else { return nil }
 
@@ -95,7 +99,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
     private nonisolated static func scanCodex(home: URL) -> LocalAccountUsageInfo? {
         let authURL = home.appendingPathComponent(".codex/auth.json")
         let sessionsDir = home.appendingPathComponent(".codex/sessions")
-        let hasDir = FileManager.default.fileExists(atPath: sessionsDir.path)
+        let hasDir = FileManager.default.isReadableFile(atPath: sessionsDir.path)
         let auth = readJSONDict(at: authURL)
         guard auth != nil || hasDir else { return nil }
 
@@ -111,8 +115,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
         let accountsURL = home.appendingPathComponent(".gemini/google_accounts.json")
         let agyDir = home.appendingPathComponent(".gemini/antigravity")
         let brainDir = home.appendingPathComponent(".gemini/antigravity-cli/brain")
-        let hasDir = FileManager.default.fileExists(atPath: agyDir.path)
-            || FileManager.default.fileExists(atPath: brainDir.path)
+        let hasDir = FileManager.default.isReadableFile(atPath: agyDir.path)
+            || FileManager.default.isReadableFile(atPath: brainDir.path)
         let dict = readJSONDict(at: accountsURL)
         guard dict != nil || hasDir else { return nil }
 
@@ -125,8 +129,8 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
     private nonisolated static func scanCursor(home: URL) -> LocalAccountUsageInfo? {
         let dotDir = home.appendingPathComponent(".cursor")
         let appSupportDir = home.appendingPathComponent("Library/Application Support/Cursor")
-        let hasDir = FileManager.default.fileExists(atPath: dotDir.path)
-            || FileManager.default.fileExists(atPath: appSupportDir.path)
+        let hasDir = FileManager.default.isReadableFile(atPath: dotDir.path)
+            || FileManager.default.isReadableFile(atPath: appSupportDir.path)
         guard hasDir else { return nil }
 
         let projectsDir = dotDir.appendingPathComponent("projects")
@@ -144,7 +148,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
 
     private nonisolated static func scanOpenCode(home: URL) -> LocalAccountUsageInfo? {
         let dir = home.appendingPathComponent(".local/share/opencode")
-        guard FileManager.default.fileExists(atPath: dir.path) else { return nil }
+        guard FileManager.default.isReadableFile(atPath: dir.path) else { return nil }
         let auth = readJSONDict(at: dir.appendingPathComponent("auth.json"))
         let email = (auth?["email"] as? String) ?? "Local CLI"
         let history = scanDailyHistory(in: dir, ext: "json", includeHidden: false)
@@ -153,7 +157,7 @@ public struct LocalCLIUsageScanner: AccountUsageProvider {
 
     private nonisolated static func scanPi(home: URL) -> LocalAccountUsageInfo? {
         let dir = home.appendingPathComponent(".pi")
-        guard FileManager.default.fileExists(atPath: dir.path) else { return nil }
+        guard FileManager.default.isReadableFile(atPath: dir.path) else { return nil }
         let auth = readJSONDict(at: dir.appendingPathComponent("agent/auth.json"))
         let email = (auth?["email"] as? String) ?? "Local CLI"
         let history = scanDailyHistory(in: dir, ext: "jsonl", includeHidden: false)

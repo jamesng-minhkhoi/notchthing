@@ -48,6 +48,8 @@ struct PluginPreferencesSheet: View {
                         }
                     }
 
+                    if Edition.isAppStore, manifest.permissions.contains(.processes) { ToolFoldersSection() }
+
                     if !manifest.permissions.isEmpty {
                         SettingsSection(title: "Permissions") {
                             SettingsGroupBox {

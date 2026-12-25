@@ -17,6 +17,12 @@ extension PluginRuntimeCoordinator {
         }
     }
 
+    /// Re-installs ⌥N / plugin shortcut monitors, e.g. after Accessibility is granted mid-session.
+    public func refreshShortcutMonitors() {
+        shortcutManager?.stop()
+        shortcutManager?.start()
+    }
+
     func declaresLiveLimits(_ pluginId: String) -> Bool {
         host.manifests.contains { $0.id == pluginId && ($0.preferences ?? []).contains { $0.key == Self.liveLimitsKey } }
     }

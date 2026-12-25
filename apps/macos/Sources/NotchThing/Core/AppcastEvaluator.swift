@@ -1,3 +1,4 @@
+#if !APPSTORE
 import Foundation
 import Sparkle
 
@@ -146,3 +147,4 @@ enum AppcastEvaluator {
         }
     }
 }
+#endif

@@ -92,7 +92,7 @@ public struct ClipboardCapabilityProvider: PluginCapabilityProvider {
             }
             NSPasteboard.general.clearContents()
             guard NSPasteboard.general.setString(text, forType: .string) else { return false }
-            guard AXIsProcessTrusted() else { return false }
+            guard GlobalShortcutManager.mayPaste else { return false }
             let src = CGEventSource(stateID: .hidSystemState)
             guard let down = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true),
                   let up = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false) else {
@@ -212,7 +212,7 @@ public struct NetworkCapabilityProvider: PluginCapabilityProvider {
     nonisolated static func isURLAllowed(_ url: URL, allowedDomains: [String]) -> Bool {
         guard let scheme = url.scheme?.lowercased(),
               scheme == "https" || scheme == "http",
-              url.port != 41920,
+              url.port != Int(LocalMCPServer.configuredPort),
               let rawHost = url.host, !rawHost.isEmpty else {
             return false
         }

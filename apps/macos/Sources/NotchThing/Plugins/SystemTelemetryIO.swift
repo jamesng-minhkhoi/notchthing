@@ -181,7 +181,7 @@ enum SystemTelemetryIO {
         let pipe = Pipe()
         proc.standardOutput = pipe
         proc.standardError = Pipe()
-        guard (try? proc.run()) != nil else { return [] }
+        guard (try? proc.run()) != nil else { return nativeTopProcesses() } // `ps` can't run in the App Store edition.
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         proc.waitUntilExit()
         guard let output = String(bytes: data, encoding: .utf8) else { return [] }
@@ -199,6 +199,16 @@ enum SystemTelemetryIO {
             list.append(SystemTelemetrySnapshot.TopProcess(pid: pid, name: name, cpu: round1(cpu), memoryMB: (rssKB / 1024.0).rounded()))
         }
         return Array(list.sorted { $0.cpu > $1.cpu }.prefix(3))
+    }
+
+    private nonisolated static func nativeTopProcesses() -> [SystemTelemetrySnapshot.TopProcess] {
+        NativeProcessTable.entries().map { entry in
+            SystemTelemetrySnapshot.TopProcess(
+                pid: entry.pid, name: URL(fileURLWithPath: entry.executable).lastPathComponent,
+                cpu: NativeProcessTable.cpu(of: entry.pid), memoryMB: (Double(NativeProcessTable.memoryBytes(of: entry.pid)) / 1_048_576).rounded()
+            )
+        }
+        .sorted { $0.cpu > $1.cpu }.prefix(3).map { $0 }
     }
 
     nonisolated static func thermalStateLabel(_ state: ProcessInfo.ThermalState) -> String {

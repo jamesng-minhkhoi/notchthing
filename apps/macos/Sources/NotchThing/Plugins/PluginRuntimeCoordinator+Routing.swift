@@ -49,6 +49,7 @@ extension PluginRuntimeCoordinator {
         guard url.isFileURL else {
             return routeDropPayload(PluginDropPayload(kind: .url, value: url.absoluteString, fileName: nil), to: pluginId)
         }
+        FileGrants.shared.remember(url)
         let imageExts: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "gif"]
         let kind: DropType = imageExts.contains(url.pathExtension.lowercased()) ? .image : .file
         return routeDropPayload(PluginDropPayload(kind: kind, value: url.path, fileName: url.lastPathComponent), to: pluginId)

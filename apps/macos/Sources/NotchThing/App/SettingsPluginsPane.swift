@@ -203,8 +203,10 @@ struct SettingsPluginsPane: View {
     private var accessibilityCard: some View {
         SettingsGroupBox {
             SettingsRow(
-                title: "Global shortcuts & Direct Paste",
-                subtitle: "Allow Accessibility access so ⌥N and Direct Paste (Enter) work in any app",
+                title: Edition.isAppStore ? "Direct Paste" : "Global shortcuts & Direct Paste",
+                subtitle: Edition.isAppStore
+                    ? "Allow NotchThing to press ⌘V for you, so Enter pastes into any app"
+                    : "Allow Accessibility access so ⌥N and Direct Paste (Enter) work in any app",
                 isLast: true
             ) {
                 SettingsSecondaryPill(title: "Enable Access") {

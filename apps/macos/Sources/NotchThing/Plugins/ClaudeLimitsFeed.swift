@@ -32,8 +32,11 @@ public struct ClaudeLimitsFeed: Sendable {
 
     private let settingsURL: URL
     private let folder: URL
+    /// macOS won't run a file written by a sandboxed app directly, but `sh` can read it.
+    private let runsThroughShell: Bool
 
-    public nonisolated init(home: URL, supportRoot: URL) {
+    public nonisolated init(home: URL, supportRoot: URL, runsThroughShell: Bool = false) {
+        self.runsThroughShell = runsThroughShell
         settingsURL = home.appendingPathComponent(".claude/settings.json")
         folder = supportRoot.appendingPathComponent("ClaudeLimits")
     }
@@ -41,16 +44,16 @@ public struct ClaudeLimitsFeed: Sendable {
     public nonisolated static var standard: ClaudeLimitsFeed {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return ClaudeLimitsFeed(
-            home: FileManager.default.homeDirectoryForCurrentUser, supportRoot: support.appendingPathComponent("NotchThing")
-        )
+        // Claude Code can't reach into the App Store edition's container, so there the files sit in the folder the person shared.
+        let root = Edition.isAppStore ? URL.realHome.appendingPathComponent(".claude/notchthing") : support.appendingPathComponent("NotchThing")
+        return ClaudeLimitsFeed(home: .realHome, supportRoot: root, runsThroughShell: Edition.isAppStore)
     }
 
     private nonisolated var scriptURL: URL { folder.appendingPathComponent("statusline.sh") }
     private nonisolated var previousURL: URL { folder.appendingPathComponent("previous.sh") }
     private nonisolated var limitsURL: URL { folder.appendingPathComponent("limits.json") }
     /// Quoted for the shell: the path has a space in it.
-    nonisolated var command: String { "'" + scriptURL.path.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+    nonisolated var command: String { (runsThroughShell ? "/bin/sh " : "") + "'" + scriptURL.path.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
     // MARK: Turning it on and off
 

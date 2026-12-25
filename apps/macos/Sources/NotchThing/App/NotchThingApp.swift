@@ -10,6 +10,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        let songs = urls.filter { $0.isFileURL && DropParser.supportedAudioExtensions.contains($0.pathExtension.lowercased()) }
+        if !songs.isEmpty {
+            Task { await coordinator.ingest(DroppedContent(urls: songs), to: .folder(LibraryStore.defaultFolder)) }
+        }
         for url in urls {
             if url.isFileURL, url.pathExtension.lowercased() == StyleFile.fileExtension {
                 StyleStore.shared.importFile(url)

@@ -58,6 +58,7 @@ struct SettingsBehaviorPane: View {
                         title: "Global shortcuts & Direct Paste",
                         subtitle: axTrusted
                             ? "⌥N, Space, Enter (Direct Paste), ←/→, and ⌘⌫ are active"
+                            : Edition.isAppStore ? "Shortcuts are active. Allow NotchThing to press ⌘V so Enter pastes for you"
                             : "Grant Accessibility permission for global ⌥N and Direct Paste (Enter)",
                         isLast: true
                     ) {

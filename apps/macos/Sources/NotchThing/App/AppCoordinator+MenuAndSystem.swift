@@ -87,6 +87,13 @@ extension AppCoordinator {
             }
             return event
         }
+        if Edition.isAppStore {
+            systemHotKeys.set([
+                (ParsedShortcut(key: " ", command: false, option: true, control: false, shift: false), { [weak self] in self?.toggleSpotlight() }),
+                (ParsedShortcut(key: "k", command: true, option: false, control: false, shift: true), { [weak self] in self?.toggleSpotlight() })
+            ])
+            return
+        }
         globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let isOptSpace = event.modifierFlags.contains(.option) && event.keyCode == 49
             let isCmdShiftK = event.modifierFlags.contains([.command, .shift]) && event.charactersIgnoringModifiers?.lowercased() == "k"

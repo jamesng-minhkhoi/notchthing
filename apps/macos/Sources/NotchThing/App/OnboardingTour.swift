@@ -34,7 +34,7 @@ final class OnboardingTour {
     @ObservationIgnored nonisolated(unsafe) private var hotkeyObserver: NSObjectProtocol?
     @ObservationIgnored nonisolated(unsafe) private var trustPoll: Task<Void, Never>?
 
-    init(windowState: NotchWindowState, context: Context, trustCheck: @escaping () -> Bool = { GlobalShortcutManager.isAccessibilityTrusted }) {
+    init(windowState: NotchWindowState, context: Context, trustCheck: @escaping () -> Bool = { GlobalShortcutManager.shortcutsWork }) {
         self.windowState = windowState
         self.context = context
         self.trustCheck = trustCheck

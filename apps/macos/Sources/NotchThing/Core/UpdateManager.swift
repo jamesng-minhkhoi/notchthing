@@ -1,21 +1,8 @@
+#if !APPSTORE
 import AppKit
 import Foundation
 import Observation
 import Sparkle
-
-public enum UpdateCheckStatus: Equatable {
-    case idle
-    case checking
-    case upToDate
-    case available(
-        version: String,
-        notes: [String],
-        sizeLabel: String?,
-        canSparkleInstall: Bool,
-        releaseURL: URL?
-    )
-    case error(String)
-}
 
 /// Wraps Sparkle 2 (`SPUStandardUpdaterController`) for 1-click EdDSA-verified auto-updates
 /// plus inline appcast inspection so Settings stays aligned with Sparkle's bundle comparison.
@@ -272,3 +259,4 @@ private final class UpdaterDelegateProxy: NSObject, SPUUpdaterDelegate {
         }
     }
 }
+#endif

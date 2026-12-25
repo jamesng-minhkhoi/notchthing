@@ -12,6 +12,9 @@ public final class LocalMCPServer {
         nonisolated(unsafe) var timeoutWork: DispatchWorkItem?
     }
 
+    /// A test build next to the installed app names its own port in Info.plist.
+    nonisolated static let configuredPort = (Bundle.main.infoDictionary?["NTMCPPort"] as? NSNumber)?.uint16Value ?? 41920
+
     public let port: UInt16
     public let bearerToken: String
     private let hostManager: PluginHostManager
