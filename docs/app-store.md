@@ -58,4 +58,4 @@ IDs can't be changed or reused once made. Website licenses and App Store purchas
 2. A real purchase, refund and restore with a sandbox Apple Account.
 3. Apple's answer on the exceptions, community plugins and reading other tools' files.
 4. The features above marked “Not tried”, on the store build.
-5. Screenshots, content rights, the reviewer's contact details, and the privacy answers. "Data Not Collected" doesn't fit: Apple counts what embedded web players collect.
+5. Content rights, the reviewer's contact details, and the privacy answers. "Data Not Collected" doesn't fit: Apple counts what embedded web players collect.
