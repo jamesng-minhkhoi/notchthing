@@ -9,7 +9,7 @@ export const STYLES_CHECKOUT_URL = process.env.NEXT_PUBLIC_STYLES_CHECKOUT_URL ?
 export const STYLES_ON_SALE = STYLES_CHECKOUT_URL.startsWith("https://");
 
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.5.4";
+export const LATEST_VERSION = "2.6.0";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -135,6 +135,21 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.6.0",
+    date: "December 2026",
+    title: "Everything Has a Place",
+    highlights: [
+      "Everything you drop has a place: songs go to your library, links, text and files go to Pocket, and the notch says which before you let go.",
+      "Control Music and Spotify from the notch while they play. SoundCloud shows real progress and can be scrubbed.",
+      "Songs that fail offer Try again or Locate…, the sleep timer shows the time left, and you choose what happens when a song ends.",
+      "⌘⌫ removes a song, Undo puts it back where it was, and taking a song off Up Next keeps it in your library.",
+      "Agents is one list, with your plan and Claude's 5-hour and weekly limits.",
+      "The notch stays open while you type, and a running timer or working agent shows beside your music.",
+      "Notes, timers and Pocket items are no longer lost, and Clock, Habits, Notes and Pocket show more at a glance.",
+      "Settings no longer reopens at full screen height. Glow accent, Shell style, and the player's pin and collapse buttons are gone.",
+    ],
+  },
   {
     version: "v2.5.4",
     date: "December 2026",

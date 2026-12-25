@@ -45,7 +45,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "NotchOwl-style Pomodoro countdown beside the closed notch with quick +5m and pause controls.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.1.0",
+    latestVersion: "1.2.0",
     permissions: ["notifications", "mcp"],
   },
   {
@@ -57,7 +57,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi, with live status, plan, and Claude's 5-hour and weekly limits.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.4.0",
+    latestVersion: "2.5.0",
     permissions: ["mcp", "notifications", "processes", "clipboard"],
   },
   {
@@ -69,7 +69,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Unified drag-and-drop & clipboard pocket with 2x2 Visual Mosaic, Stacked Deck, Quick Look, and AirDrop.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.2.0",
+    latestVersion: "2.3.0",
     permissions: ["files", "clipboard"],
     dropTypes: ["drop:file", "drop:image", "drop:text", "drop:url"],
   },
@@ -82,7 +82,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "2.1.0",
+    latestVersion: "2.2.0",
     permissions: ["notes", "clipboard"],
     dropTypes: ["drop:text"],
   },
@@ -95,7 +95,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "Glanceable time zones for remote teams — customize cities and 24-hour format in Settings.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.1.0",
+    latestVersion: "1.2.0",
     permissions: [],
   },
   {
@@ -107,7 +107,7 @@ const FALLBACK_PLUGINS: RegistryPlugin[] = [
     description:
       "HabitKit-inspired daily habit check-ins, streaks, and 26-week heatmaps right in your notch.",
     repo: "jamesng-minhkhoi/notchthing",
-    latestVersion: "1.1.0",
+    latestVersion: "1.2.0",
     permissions: ["mcp"],
   },
 ];
