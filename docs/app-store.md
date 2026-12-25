@@ -52,10 +52,40 @@ One app, two editions, one codebase. **No feature is cut or reduced for the App 
 
 IDs can't be changed or reused once made. Website licenses and App Store purchases are separate: neither unlocks the other edition.
 
-## Before submitting
+## Submission log
 
-1. Upload the package and pick it on the version page. The first in-app purchases go to review together with the version.
-2. A real purchase, refund and restore with a sandbox Apple Account.
-3. Apple's answer on the exceptions, community plugins and reading other tools' files.
-4. The features above marked “Not tried”, on the store build.
-5. Content rights, the reviewer's contact details, and the privacy answers. "Data Not Collected" doesn't fit: Apple counts what embedded web players collect.
+Newest first. Add a line for every upload, submission, answer from Apple and release. Never write contact details, account details or review worries here: this repo is public.
+
+| Date | What happened |
+|---|---|
+| 2026-12-26 | 2.6.0 (build 2.6.0) uploaded and submitted for review with all ten styles. Status then: Waiting for Review. Release is manual, so approval alone doesn't put it live |
+| 2026-12-25 | Listing, ten products, price (free), age rating and screenshots filled in. 174 countries: mainland China needs a security assessment first |
+
+What the listing declares, to keep true when the app changes:
+
+- **Privacy:** product interaction, device ID, coarse location and advertising data (linked, tracking), and performance data (linked). All of it is for the YouTube, SoundCloud and Spotify players: the app itself collects nothing. "Data Not Collected" doesn't fit, because Apple counts what embedded web players collect.
+- **Content rights:** shows third-party content, with the necessary rights.
+- **Age rating:** 9+, with advertising (YouTube's player) and health topics (habit suggestions).
+
+## Next
+
+1. **Approved:** the owner says when to release. Press release on the version page, then log it here.
+2. **Rejected:** read Apple's message on the App Review page, fix it by building the feature another way (never by cutting it), upload a new build number, reply and resubmit.
+3. Still not tried: a real purchase, refund and restore with a sandbox Apple Account, and the features above marked “Not tried”, on the store build.
+4. Apple's answer on community plugins, then `Edition.allowsCommunityPlugins`.
+
+## Sending a new build
+
+1. `VERSION=2.6.0 BUILD_NUMBER=2.6.1 scripts/appstore.sh upload`. `VERSION` must match the version page (left out, it is the website's `LATEST_VERSION`). `BUILD_NUMBER` has at most three parts, and Apple never takes the same one twice: 2.6.0 is used.
+2. Send it, from the repo root. This uploads for real, so only with the owner's go-ahead:
+
+   ```sh
+   W=dist/appstore-build/upload
+   cp $W/export.plist $W/send.plist
+   plutil -replace destination -string upload $W/send.plist
+   xcodebuild -exportArchive -archivePath $W/NotchThing.xcarchive -exportPath $W/sent \
+     -exportOptionsPlist $W/send.plist -allowProvisioningUpdates
+   ```
+
+   The warning about a missing dSYM is harmless: it only means crash reports have no function names. Processing took about five minutes.
+3. On the version page pick the build, save, then **Add for Review** and choose the draft submission. New products are added to the same draft from their own pages.
