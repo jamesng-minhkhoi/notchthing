@@ -90,12 +90,15 @@ else
 fi
 plutil -lint "$PLIST" >/dev/null
 
-# Nothing Apple's rules forbid may be left in the program.
+# Nothing Apple's rules forbid may be left in the program. Swift hides texts of 15 letters or fewer from this search.
 WORDS="$(strings -a "$APP/Contents/MacOS/NotchThing")"
-for word in polar.sh "license key" "Unlock for" SPUStandardUpdater ytp-ad-skip doubleclick googlesyndication; do
+for word in polar.sh "license key" SPUStandardUpdater ytp-ad-skip doubleclick googlesyndication; do
   if grep -qiF -- "$word" <<<"$WORDS"; then fail "The App Store edition still contains “${word}”."; fi
 done
-if [[ "$MODE" == "upload" ]] && grep -qF '$8.99' <<<"$WORDS"; then fail "The test shop is in this build."; fi
+HAS_TEST_SHOP=no
+if grep -qF "test shop: nothing is charged" <<<"$WORDS"; then HAS_TEST_SHOP=yes; fi
+[[ "$MODE" == "test" || "$HAS_TEST_SHOP" == "no" ]] || fail "The test shop is in this build."
+[[ "$MODE" == "upload" || "$HAS_TEST_SHOP" == "yes" ]] || fail "The test build has no test shop, so this check can't be trusted."
 
 ENTITLEMENTS="$WORK/entitlements.plist"
 cp "$ROOT_DIR/apps/macos/AppStore.entitlements" "$ENTITLEMENTS"

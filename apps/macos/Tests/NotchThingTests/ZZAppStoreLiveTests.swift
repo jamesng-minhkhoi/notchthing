@@ -105,5 +105,54 @@ struct AppStoreLiveTests {
             HUDRenderTests.write(NSBitmapImageRep(cgImage: shot).representation(using: .png, properties: [:]), "store-soundcloud")
         }
     }
+
+    /// Closing before the page has loaded must not leave it playing unseen, or bring the window back.
+    @Test(arguments: [0, 500, 1500]) func closingWhileLoading(_ delay: Int) async throws {
+        guard env["NT_LIVE_WEB"] == "1" else { return }
+        let songs = [(TrackSource.youtube, "https://www.youtube.com/watch?v=HjdwKU5z8zk"), (.soundcloud, "https://soundcloud.com/forss/flickermood")]
+        for (source, link) in songs {
+            let engine = PlaybackEngine(enableSystemAdapters: true)
+            defer { engine.stop() }
+            engine.play(TrackRecord(title: "T", artist: "A", source: source, urlString: link))
+            try await Task.sleep(for: .milliseconds(delay))
+            engine.closePlayerWindow()
+            try await Task.sleep(for: .seconds(7))
+            #expect(engine.status == .paused && engine.webHostPanel?.isVisible == false, "\(source) \(delay)")
+            let state = try await engine.webView?.evaluateJavaScript("[ntMedia.paused, ntMedia.currentTime<1.6].join()") as? String
+            #expect(state == "true,true", "\(source) \(delay)")
+        }
+    }
+}
+#else
+import Foundation
+import Testing
+@testable import NotchThing
+
+/// Real, muted songs in the website edition (`NT_LIVE_WEB=1`).
+@Suite("WebsiteLive", .serialized)
+struct WebsiteLiveTests {
+    @Test func realSongs() async throws {
+        guard ProcessInfo.processInfo.environment["NT_LIVE_WEB"] == "1" else { return }
+        let engine = PlaybackEngine(enableSystemAdapters: true)
+        defer { engine.stop() }
+        func wait(_ what: Comment, until done: () -> Bool) async throws {
+            for _ in 0..<250 where !done() {
+                engine.webView?.evaluateJavaScript("if(window.SC)SC.Widget('sc').setVolume(0);var v=document.querySelector('video');if(v)v.muted=true;", completionHandler: nil)
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            #expect(done(), what)
+        }
+        let songs = [(TrackSource.youtube, "https://www.youtube.com/watch?v=HjdwKU5z8zk"), (.soundcloud, "https://soundcloud.com/forss/flickermood")]
+        for (source, link) in songs {
+            engine.play(TrackRecord(title: "T", artist: "A", source: source, urlString: link))
+            try await wait("\(source) plays") { engine.elapsedSeconds > 2 }
+            engine.pause()
+            try await Task.sleep(for: .seconds(1.5))
+            #expect(engine.status == .paused)
+            let from = engine.elapsedSeconds
+            engine.resume()
+            try await wait("\(source) carries on") { engine.elapsedSeconds > from + 2 }
+        }
+    }
 }
 #endif

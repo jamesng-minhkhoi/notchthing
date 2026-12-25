@@ -49,6 +49,28 @@ struct LibraryImportTests {
     }
 }
 
+@Suite("Community plugins", .serialized)
+struct CommunityPluginLockTests {
+    /// The same plugin on disk loads in the website edition and never in the App Store one.
+    @Test func outsidePluginsFollowTheEdition() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nt-lock-\(UUID().uuidString)")
+        let key = "nt.enabledPlugins", before = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(before, forKey: key); try? FileManager.default.removeItem(at: root) }
+        let runtime = PluginRuntimeCoordinator(appSupportRootURL: root)
+        for (folder, id) in [(runtime.pluginsDirectory, "com.example.outside"), (runtime.devPluginsDirectory, "com.example.dev")] {
+            let dir = folder.appendingPathComponent(id)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(#"{"id":"\#(id)","name":"X","shortName":"X","icon":"star","version":"1.0.0","minHostVersion":"1.0.0","author":"x","repository":"x","description":"x","entry":"plugin.js","permissions":[],"dropTypes":[]}"#.utf8).write(to: dir.appendingPathComponent("manifest.json"))
+            try Data("definePlugin({ render: () => null });".utf8).write(to: dir.appendingPathComponent("plugin.js"))
+        }
+        runtime.setPluginEnabled("com.example.outside", enabled: true, approvedPermissions: [])
+        runtime.reloadDevPlugins()
+        let ids = Set(runtime.host.manifests.map(\.id))
+        #expect(ids.contains("com.example.outside") == Edition.allowsCommunityPlugins)
+        #expect(ids.contains("com.example.dev") == Edition.allowsCommunityPlugins)
+    }
+}
+
 #if APPSTORE
 /// Stands in for the App Store.
 final class FakeStore {
@@ -175,6 +197,17 @@ struct AppStoreEditionTests {
         #expect(playback.status == .paused)
         playback.playerReported(playing: true, token: playback.playbackGeneration)
         #expect(playback.isPlaying)
+    }
+
+    @Test("A closed player stays closed")
+    func closedStaysClosed() {
+        let playback = PlaybackEngine(enableSystemAdapters: false)
+        defer { playback.stop() }
+        playback.play(TrackRecord(title: "T", artist: "A", source: .youtube, urlString: "https://youtu.be/HjdwKU5z8zk"))
+        _ = playback.ensureWebView()
+        playback.closePlayerWindow()
+        playback.playerReported(playing: true, token: playback.playbackGeneration)
+        #expect(playback.status == .paused && playback.webHostPanel?.isVisible == false)
     }
 
     @Test("Only plugins that ship with the app run")

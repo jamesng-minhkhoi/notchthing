@@ -180,6 +180,7 @@ struct StylesStorefront {
     static func pretend() -> StylesStorefront {
         final class Till { var ids: Set<String> = [] }
         let till = Till()
+        NSLog("NotchThing test shop: nothing is charged") // appstore.sh looks for this text in the program.
         return StylesStorefront(
             prices: { ids in Dictionary(uniqueKeysWithValues: ids.map { ($0, $0 == StylesProduct.all ? "$8.99" : "$2.99") }) },
             buy: { id in

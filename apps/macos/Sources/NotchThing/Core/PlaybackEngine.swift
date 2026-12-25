@@ -167,12 +167,14 @@ extension PlaybackEngine {
         avPlayer?.pause()
         webTimerTask?.cancel()
         webTimerTask = nil
-        webView?.evaluateJavaScript("\(Self.mediaJS)?.pause();")
+        pauseWeb()
         if isSpotifyDesktopActive { pauseSpotifyDesktop() }
         status = .paused
         updateNowPlayingInfo()
         scheduleIdleWebViewTeardown()
     }
+
+    func pauseWeb() { webView?.evaluateJavaScript("\(Self.mediaJS)?.pause();") }
 
     func resume() {
         if status == .stopped {
@@ -387,7 +389,7 @@ extension PlaybackEngine {
         }
         if !isAdPlaying, duration.isFinite, duration > 2, elapsed >= duration - 0.8, !didNotifyTrackEnd {
             didNotifyTrackEnd = true
-            webView?.evaluateJavaScript("\(Self.mediaJS)?.pause();")
+            pauseWeb()
             onTrackEnded?()
         }
     }

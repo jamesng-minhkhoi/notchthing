@@ -24,18 +24,24 @@ nonisolated enum SoundCloudPage {
         return """
         <!doctype html><html><body style="margin:0;background:#000;overflow:hidden;">
         <iframe id="sc" style="display:block;width:100vw;height:100vh" scrolling="no" frameborder="no" allow="autoplay"
-          src="https://w.soundcloud.com/player/?url=\(encoded)&auto_play=true&visual=true"></iframe>
+          src="https://w.soundcloud.com/player/?url=\(encoded)&auto_play=false&visual=true"></iframe>
         <script src="https://w.soundcloud.com/player/api.js"></script>
         <script>
         (function(){
           var w=SC.Widget('sc'), E=SC.Widget.Events, start=\(startAt >= 2 ? startAt * 1000 : 0);
-          var pos=0, dur=0, paused=true, last=true, asked=0, settle=0;
+          var pos=0, dur=0, paused=true, last=true, asked=0, settle=0, ready=false, starting=false;
           \(reportJS(token: token))
-          // The widget jams when play and pause come in quick succession: let them settle, then send only the last.
+          // The widget jams when play and pause come in quick succession, and ignores a pause while it is starting.
+          // So let them settle, send only the last, and ask again until it listens.
+          function push(tries){
+            if(!ready||paused!==wants||tries>12) return;
+            if(wants){ starting=true; w.play(); } else w.pause();
+            settle=setTimeout(function(){ push(tries+1); },1000);
+          }
           function ask(playing){
             var now=Date.now(), wait=now-asked<400?400:0;
             wants=playing; asked=now; clearTimeout(settle);
-            settle=setTimeout(function(){ if(paused===wants){ if(wants) w.play(); else w.pause(); } },wait);
+            settle=setTimeout(function(){ push(0); },wait);
           }
           window.ntMedia={
             get currentTime(){ return pos; },
@@ -47,9 +53,11 @@ nonisolated enum SoundCloudPage {
             pause:function(){ ask(false); },
             muted:false, volume:1, playbackRate:1, readyState:4, ntError:''
           };
-          w.bind(E.READY,function(){ w.play(); });
+          w.bind(E.READY,function(){ ready=true; push(0); });
           w.bind(E.PLAY,function(){
-            paused=false; over=false; saw(true);
+            paused=false; over=false;
+            if(starting&&!wants){ clearTimeout(settle); push(0); } else saw(true);
+            starting=false;
             w.getDuration(function(d){ dur=d/1000; });
             w.getSounds(function(all){ w.getCurrentSoundIndex(function(i){ last=i>=all.length-1; }); });
             if(start>0){ var s=start; start=0; w.seekTo(s); }

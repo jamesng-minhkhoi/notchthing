@@ -112,6 +112,8 @@ extension PlaybackEngine {
     /// The player has buttons of its own. Whatever is pressed there shows in the notch too.
     func playerReported(playing: Bool, token: Int) {
         guard token == playbackGeneration else { return }
+        // Nothing may play once its window is closed.
+        if playing, webHostPanel?.isVisible == false { pauseWeb(); return }
         if playing, status == .paused { resume() } else if !playing, status == .playing { pause() }
     }
 }

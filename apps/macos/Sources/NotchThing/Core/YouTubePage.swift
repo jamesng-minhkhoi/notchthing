@@ -37,9 +37,9 @@ nonisolated enum YouTubePage {
           window.onYouTubeIframeAPIReady=function(){
             p=new YT.Player('player',{
               width:'100%', height:'100%', videoId:'\(videoID)',
-              playerVars:{autoplay:1, playsinline:1, rel:0, start:\(Int(startAt)), origin:'\(origin)'},
+              playerVars:{autoplay:0, playsinline:1, rel:0, start:\(Int(startAt)), origin:'\(origin)'},
               events:{
-                onReady:function(){ ready=true; if(mute) p.mute(); if(wantedRate!==1) p.setPlaybackRate(wantedRate); if(wants) p.playVideo(); else p.pauseVideo(); },
+                onReady:function(){ ready=true; if(mute) p.mute(); if(wantedRate!==1) p.setPlaybackRate(wantedRate); if(wants) p.playVideo(); },
                 onStateChange:function(e){ state=e.data; over=state===0; if(state===1||state===2) saw(state===1); },
                 onError:function(e){
                   window.ntMedia.ntError=(e.data===101||e.data===150)?'Only plays on YouTube':(e.data===100?'Video not found':'YouTube can\\'t play this');

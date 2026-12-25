@@ -12,6 +12,8 @@ final class WebPlaybackDelegate: NSObject, WKNavigationDelegate {
         #if !APPSTORE
         probe(webView)
         #endif
+        // A pause that came before the page could hear it.
+        if engine?.status == .paused { engine?.pauseWeb() }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {

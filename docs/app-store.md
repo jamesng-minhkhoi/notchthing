@@ -14,8 +14,8 @@ One app, two editions, one codebase. **No feature is cut or reduced for the App 
 - `IF` a path outlives a launch `THEN` hand it to `FileGrants` or save a bookmark `BECAUSE` macOS takes access back when the app quits.
 - `IF` you need the person's home folder `THEN` use `URL.realHome` `BECAUSE` the usual calls return the app's container.
 - `NEVER` read past the arguments in `NativeProcessTable`: the environment follows, and can hold secrets.
-- `IF` something plays from the web `THEN` it goes through `attachWebViewToHostPanelIfNeeded` `BECAUSE` YouTube doesn't allow hidden or background players. Closing the window pauses.
-- `NEVER` cover, restyle or script YouTube's player, or touch its ads, in this edition.
+- `IF` something plays from the web `THEN` it goes through `attachWebViewToHostPanelIfNeeded` `BECAUSE` that is the one place that puts the player on screen. Closing the window pauses.
+- YouTube is driven only through its documented player interface.
 - `NEVER` mention Polar, license keys or buying anywhere else in this edition `BECAUSE` rule 3.1.1 allows only in-app purchase. `scripts/appstore.sh` searches the program for the words.
 - `NEVER` write a price in code: show what the App Store returns.
 - `IF` code runs a plugin that didn't ship with the app `THEN` ask `PluginRuntimeCoordinator.mayRun` or `Edition.allowsCommunityPlugins` first `BECAUSE` rule 4.7.2 needs Apple's permission.
