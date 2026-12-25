@@ -9,7 +9,7 @@ export const STYLES_CHECKOUT_URL = process.env.NEXT_PUBLIC_STYLES_CHECKOUT_URL ?
 export const STYLES_ON_SALE = STYLES_CHECKOUT_URL.startsWith("https://");
 
 export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
-export const LATEST_VERSION = "2.6.0";
+export const LATEST_VERSION = "2.6.1";
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_URL}/releases/latest`;
 export const DMG_DIRECT_URL = `${GITHUB_URL}/releases/download/v${LATEST_VERSION}/NotchThing-${LATEST_VERSION}-arm64.dmg`;
@@ -135,6 +135,16 @@ export const FAQ_ITEMS = [
 ] as const;
 
 export const CHANGELOG_ENTRIES = [
+  {
+    version: "v2.6.1",
+    date: "December 2026",
+    title: "Steadier Music",
+    highlights: [
+      "Audio files opened with NotchThing now land in your library. Before, they were ignored.",
+      "Pausing and playing SoundCloud quickly no longer jams the player, and a song paused while it loads stays paused.",
+      "Agents finds your running AI tools with less work for your Mac.",
+    ],
+  },
   {
     version: "v2.6.0",
     date: "December 2026",

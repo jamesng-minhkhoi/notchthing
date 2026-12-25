@@ -6,6 +6,27 @@
     <description>Signed and Apple-notarized updates for NotchThing on macOS.</description>
     <language>en</language>
     <item>
+      <title>NotchThing 2.6.1</title>
+      <sparkle:version>2.6.1</sparkle:version>
+      <sparkle:shortVersionString>2.6.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+      <pubDate>Sat, 26 Dec 2026 02:48:34 +0700</pubDate>
+      <description><![CDATA[
+        <h3>NotchThing v2.6.1 — Steadier Music</h3>
+        <ul>
+          <li>Audio files opened with NotchThing now land in your library. Before, they were ignored.</li>
+          <li>Pausing and playing SoundCloud quickly no longer jams the player, and a song paused while it loads stays paused.</li>
+          <li>Agents finds your running AI tools with less work for your Mac.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/jamesng-minhkhoi/notchthing/releases/download/v2.6.1/NotchThing-2.6.1-arm64.zip"
+        sparkle:edSignature="AlJvETbJdP4MU1bUE48aKGEqmHCLQE1m73Xk+3tCfmxumPNZkBnYFP6Ow7c7o0x4UbCaDJjlF+nte2bSNvGXAA=="
+        length="8681662"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>NotchThing 2.6.0</title>
       <sparkle:version>2.6.0</sparkle:version>
       <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
