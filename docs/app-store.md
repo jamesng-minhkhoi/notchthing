@@ -36,7 +36,8 @@ One app, two editions, one codebase. **No feature is cut or reduced for the App 
 | Spotify, Notes | Apple Events exception | Not tried. Apple must approve |
 | Paste for you (Enter) | Post-event permission | Not tried. Other apps report rejections |
 | YouTube | YouTube's own player in a small window that stays on screen | Works: a real song played, paused, closed, came back, seeked and moved on. Videos whose owner blocks other sites show “Open in browser” |
-| SoundCloud, Spotify links without the Spotify app | The same window | Built. Not tried with a real song in this edition |
+| SoundCloud | The same window | Works: a real song played, paused in the player, came back |
+| Spotify links without the Spotify app | The same window | Built. Not tried with a real song |
 | Styles | In-app purchase: one at a time, or all (`StylesPurchases`) | Tested against a stand-in. Real App Store purchases not tried: the products don't exist yet |
 | Community plugins, plugin development | Off until Apple agrees: one switch, `Edition.allowsCommunityPlugins` | The six built-in ones work |
 | Library from the website edition | Person picks the folder; copied, applied at the next launch, old data kept (`LibraryImport`) | Tested with made-up data |

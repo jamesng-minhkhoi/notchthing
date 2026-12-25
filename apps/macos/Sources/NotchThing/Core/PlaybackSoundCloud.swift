@@ -29,16 +29,22 @@ nonisolated enum SoundCloudPage {
         <script>
         (function(){
           var w=SC.Widget('sc'), E=SC.Widget.Events, start=\(startAt >= 2 ? startAt * 1000 : 0);
-          var pos=0, dur=0, paused=true, last=true;
+          var pos=0, dur=0, paused=true, last=true, asked=0, settle=0;
           \(reportJS(token: token))
+          // The widget jams when play and pause come in quick succession: let them settle, then send only the last.
+          function ask(playing){
+            var now=Date.now(), wait=now-asked<400?400:0;
+            wants=playing; asked=now; clearTimeout(settle);
+            settle=setTimeout(function(){ if(paused===wants){ if(wants) w.play(); else w.pause(); } },wait);
+          }
           window.ntMedia={
             get currentTime(){ return pos; },
             set currentTime(s){ pos=s; w.seekTo(s*1000); },
             // A set only counts as over after its last song.
             get duration(){ return last?dur:0; },
             get paused(){ return paused; },
-            play:function(){ wants=true; w.play(); return Promise.resolve(); },
-            pause:function(){ wants=false; w.pause(); },
+            play:function(){ ask(true); return Promise.resolve(); },
+            pause:function(){ ask(false); },
             muted:false, volume:1, playbackRate:1, readyState:4, ntError:''
           };
           w.bind(E.READY,function(){ w.play(); });

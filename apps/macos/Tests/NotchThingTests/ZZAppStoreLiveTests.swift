@@ -81,5 +81,29 @@ struct AppStoreLiveTests {
         engine.stop()
         #expect(!panel.isVisible)
     }
+
+    @Test func realSoundCloudSong() async throws {
+        guard env["NT_LIVE_WEB"] == "1" else { return }
+        let engine = PlaybackEngine(enableSystemAdapters: true)
+        defer { engine.stop() }
+        func wait(_ what: Comment, until done: () -> Bool) async throws {
+            for _ in 0..<200 where !done() {
+                engine.webView?.evaluateJavaScript("SC.Widget('sc').setVolume(0)", completionHandler: nil)
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            #expect(done(), what)
+        }
+        engine.play(TrackRecord(title: "Flickermood", artist: "Forss", source: .soundcloud, urlString: "https://soundcloud.com/forss/flickermood"))
+        try await wait("plays") { engine.elapsedSeconds > 2 }
+        engine.webView?.evaluateJavaScript("SC.Widget('sc').pause()", completionHandler: nil)
+        try await wait("pausing in the player pauses the app") { engine.status == .paused }
+        engine.resume()
+        let from = engine.elapsedSeconds
+        for _ in 0..<3 { engine.pause(); engine.resume() }
+        try await wait("a quick pause and play keeps playing") { engine.isPlaying && engine.elapsedSeconds > from + 2 }
+        if env["NT_RENDER_DIR"] != nil, let panel = engine.webHostPanel, let shot = HUDRenderTests.onScreen(panel) {
+            HUDRenderTests.write(NSBitmapImageRep(cgImage: shot).representation(using: .png, properties: [:]), "store-soundcloud")
+        }
+    }
 }
 #endif
