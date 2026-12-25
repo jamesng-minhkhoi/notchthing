@@ -83,7 +83,7 @@ final class FakeStore {
         StylesStorefront(
             prices: { ids in
                 if self.offline { throw URLError(.notConnectedToInternet) }
-                return Dictionary(uniqueKeysWithValues: ids.map { ($0, "$1") })
+                return Dictionary(uniqueKeysWithValues: ids.map { ($0, $0 == StylesProduct.all ? "$8.99" : "$2.99") })
             },
             buy: { id in
                 if self.offline { throw URLError(.notConnectedToInternet) }

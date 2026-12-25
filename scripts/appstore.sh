@@ -2,8 +2,8 @@
 # The App Store edition.
 #   scripts/appstore.sh test     An app to try on this Mac. Its own ID, data and MCP port, so it can sit next to the
 #                                installed app, and a shop that charges nothing.
-#   scripts/appstore.sh upload   The signed package for App Store Connect. Needs a provisioning profile and the two
-#                                App Store certificates; stops if anything is missing. It never uploads by itself.
+#   scripts/appstore.sh upload   The signed package for App Store Connect. Xcode, signed in to the team below, makes
+#                                the app ID, certificates and profile when they're missing. It never uploads by itself.
 # Ready-made styles come from STYLES_DIR (default: private/styles).
 set -euo pipefail
 MODE="${1:-}"
@@ -28,11 +28,8 @@ if [[ "$MODE" == "test" ]]; then
   SIGNER="${SIGNING_IDENTITY:-$(identity 'Developer ID Application' '-p codesigning')}"; SIGNER="${SIGNER:--}"
 else
   BUNDLE_ID="com.notchthing.app"; NAME="NotchThing"
-  SIGNER="${SIGNING_IDENTITY:-$(identity 'Apple Distribution|3rd Party Mac Developer Application' '-p codesigning')}"
-  INSTALLER="${INSTALLER_IDENTITY:-$(identity '3rd Party Mac Developer Installer|Mac Installer Distribution')}"
-  [[ -n "$SIGNER" ]] || fail "No App Store app certificate (Apple Distribution) on this Mac."
-  [[ -n "$INSTALLER" ]] || fail "No App Store installer certificate (Mac Installer Distribution) on this Mac."
-  [[ -f "${PROVISIONING_PROFILE:-}" ]] || fail "Set PROVISIONING_PROFILE to the Mac App Store profile for $BUNDLE_ID."
+  TEAM_ID="${TEAM_ID:-AL9W4G34UW}"
+  SIGNER="-" # Xcode signs it again, with the App Store certificate, when it makes the package.
 fi
 
 mkdir -p "$WORK" "$OUT"
@@ -102,21 +99,32 @@ if grep -qF "test shop: nothing is charged" <<<"$WORDS"; then HAS_TEST_SHOP=yes;
 
 ENTITLEMENTS="$WORK/entitlements.plist"
 cp "$ROOT_DIR/apps/macos/AppStore.entitlements" "$ENTITLEMENTS"
-if [[ "$MODE" == "upload" ]]; then
-  PROFILE="$(security cms -D -i "$PROVISIONING_PROFILE")"
-  APP_ID="$(plutil -extract 'Entitlements.com\.apple\.application-identifier' raw - <<<"$PROFILE")" || fail "The profile has no application identifier."
-  [[ "$APP_ID" == *".$BUNDLE_ID" ]] || fail "The profile is for $APP_ID, not $BUNDLE_ID."
-  plutil -insert 'com\.apple\.application-identifier' -string "$APP_ID" "$ENTITLEMENTS"
-  plutil -insert 'com\.apple\.developer\.team-identifier' -string "${APP_ID%%.*}" "$ENTITLEMENTS"
-  cp "$PROVISIONING_PROFILE" "$APP/Contents/embedded.provisionprofile"
-fi
 xattr -cr "$APP"
 codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign "$SIGNER" "$APP"
 codesign --verify --strict "$APP"
 if [[ "$MODE" == "test" ]]; then echo "PASS: $APP"; exit 0; fi
 
+ARCHIVE="$WORK/NotchThing.xcarchive"
+rm -rf "$ARCHIVE" "$WORK/export"
+mkdir -p "$ARCHIVE/Products/Applications"
+cp -R "$APP" "$ARCHIVE/Products/Applications/"
+plutil -create xml1 "$ARCHIVE/Info.plist"
+plutil -insert ArchiveVersion -integer 2 "$ARCHIVE/Info.plist"
+plutil -insert Name -string NotchThing "$ARCHIVE/Info.plist"
+plutil -insert SchemeName -string NotchThing "$ARCHIVE/Info.plist"
+plutil -insert CreationDate -date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ARCHIVE/Info.plist"
+plutil -insert ApplicationProperties -json "{\"ApplicationPath\":\"Applications/$NAME.app\",\"Architectures\":[\"arm64\"],\"CFBundleIdentifier\":\"$BUNDLE_ID\",\"CFBundleShortVersionString\":\"$VERSION\",\"CFBundleVersion\":\"$BUILD_NUMBER\",\"SigningIdentity\":\"\",\"Team\":\"$TEAM_ID\"}" "$ARCHIVE/Info.plist"
+EXPORT="$WORK/export.plist"
+plutil -create xml1 "$EXPORT"
+plutil -insert method -string app-store-connect "$EXPORT"
+plutil -insert destination -string export "$EXPORT"
+plutil -insert signingStyle -string automatic "$EXPORT"
+plutil -insert teamID -string "$TEAM_ID" "$EXPORT"
+plutil -insert manageAppVersionAndBuildNumber -bool false "$EXPORT"
+xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$WORK/export" -exportOptionsPlist "$EXPORT" -allowProvisioningUpdates
+
 PKG="$OUT/NotchThing-$VERSION-appstore.pkg"
-productbuild --component "$APP" /Applications --sign "$INSTALLER" "$PKG"
+cp "$WORK/export"/*.pkg "$PKG"
 pkgutil --check-signature "$PKG" >/dev/null
 echo "PASS: $PKG"
 echo "Not uploaded. Open it in Transporter to send it to App Store Connect."

@@ -5,7 +5,7 @@ One app, two editions, one codebase. **No feature is cut or reduced for the App 
 - Website edition: `scripts/release.sh`, unchanged (Developer ID, Sparkle).
 - App Store edition: `NT_APPSTORE=1` sets the `APPSTORE` compile flag. `Edition.isAppStore` picks the route at run time.
 - Try it: `scripts/appstore.sh test`. Its own ID, data and MCP port (`41921`), so the installed app is untouched, and a shop that charges nothing (`TESTSHOP`).
-- Package it: `scripts/appstore.sh upload`. Stops without the certificates and profile, refuses the test shop, and never uploads by itself.
+- Package it: `scripts/appstore.sh upload`. Xcode makes the certificates and profile for `TEAM_ID` (it must be signed in to that team). Refuses the test shop, and never uploads by itself.
 - Both need the ready-made styles: `STYLES_DIR`, default `private/styles`.
 
 ## Rules
@@ -38,7 +38,7 @@ One app, two editions, one codebase. **No feature is cut or reduced for the App 
 | YouTube | YouTube's own player in a small window that stays on screen | Works: a real song played, paused, closed, came back, seeked and moved on. Videos whose owner blocks other sites show “Open in browser” |
 | SoundCloud | The same window | Works: a real song played, paused in the player, came back |
 | Spotify links without the Spotify app | The same window | Built. Not tried with a real song |
-| Styles | In-app purchase: one at a time, or all (`StylesPurchases`) | Tested against a stand-in. Real App Store purchases not tried: the products don't exist yet |
+| Styles | In-app purchase: one at a time, or all (`StylesPurchases`) | Tested against a stand-in. The ten products exist in App Store Connect. Real purchases not tried |
 | Community plugins, plugin development | Off until Apple agrees: one switch, `Edition.allowsCommunityPlugins` | The six built-in ones work |
 | Library from the website edition | Person picks the folder; copied, applied at the next launch, old data kept (`LibraryImport`) | Tested with made-up data |
 | Updates | App Store | Works |
@@ -54,8 +54,8 @@ IDs can't be changed or reused once made. Website licenses and App Store purchas
 
 ## Before submitting
 
-1. Certificates (Apple Distribution, Mac Installer Distribution), a Mac App Store profile, the ten products, tax and banking.
+1. Upload the package and pick it on the version page. The first in-app purchases go to review together with the version.
 2. A real purchase, refund and restore with a sandbox Apple Account.
 3. Apple's answer on the exceptions, community plugins and reading other tools' files.
 4. The features above marked “Not tried”, on the store build.
-5. Screenshots, listing, privacy answers, age rating.
+5. Screenshots, content rights, the reviewer's contact details, and the privacy answers. "Data Not Collected" doesn't fit: Apple counts what embedded web players collect.
