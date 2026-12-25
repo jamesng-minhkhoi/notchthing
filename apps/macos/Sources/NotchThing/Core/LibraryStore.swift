@@ -19,7 +19,13 @@ final class LibraryStore {
     private(set) var tracks: [TrackRecord] = []
     private(set) var folders: [FolderRecord] = []
     private(set) var recentlyDeleted: TrackRecord?
+    private var recentlyDeletedIndex = 0
     private(set) var hasCorruptBackup: Bool = false
+    /// Said once at launch: a damaged library otherwise just looks empty.
+    var damageNotice: String? {
+        if hasCorruptBackup { return "This one is new. The old file is kept in NotchThing's folder." }
+        return preventOverwriteDueToUnbackedCorruptFile ? "Songs you add now won't be saved." : nil
+    }
     private var preventOverwriteDueToUnbackedCorruptFile: Bool = false
 
     init(storageURL: URL? = LibraryStore.defaultStorageURL()) {
@@ -75,16 +81,19 @@ final class LibraryStore {
     func removeTrack(_ track: TrackRecord) {
         guard let idx = tracks.firstIndex(where: { $0.id == track.id }) else { return }
         recentlyDeleted = tracks[idx]
+        recentlyDeletedIndex = idx
         tracks.remove(at: idx)
         save()
     }
 
-    func undoLastDelete() {
-        guard let deleted = recentlyDeleted else { return }
+    @discardableResult
+    func undoLastDelete() -> TrackRecord? {
+        guard let deleted = recentlyDeleted else { return nil }
         recentlyDeleted = nil
-        if tracks.contains(where: { $0.canonicalID == deleted.canonicalID }) { return }
-        tracks.insert(deleted, at: 0)
+        if tracks.contains(where: { $0.canonicalID == deleted.canonicalID }) { return nil }
+        tracks.insert(deleted, at: min(recentlyDeletedIndex, tracks.count))
         save()
+        return deleted
     }
 
     func toggleFavorite(_ track: TrackRecord) {
@@ -146,7 +155,8 @@ final class LibraryStore {
             let backupName = "library.corrupt.\(Int(Date().timeIntervalSince1970)).json"
             let backupURL = url.deletingLastPathComponent().appendingPathComponent(backupName)
             do {
-                try FileManager.default.copyItem(at: url, to: backupURL)
+                // Moved, not copied, so the next launch starts clean instead of reporting it again.
+                try FileManager.default.moveItem(at: url, to: backupURL)
                 hasCorruptBackup = true
             } catch {
                 preventOverwriteDueToUnbackedCorruptFile = true
@@ -164,9 +174,9 @@ final class LibraryStore {
 
 extension LibraryStore {
 
-    func filteredTracks(query: String, folder: String?, tag: String?, favoritesOnly: Bool = false) -> [TrackRecord] {
+    func filteredTracks(query: String, folder: String?, tag: String?, favoritesOnly: Bool = false, in list: [TrackRecord]? = nil) -> [TrackRecord] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return tracks.filter { track in
+        return (list ?? tracks).filter { track in
             if favoritesOnly && !track.isFavorite { return false }
             if let folder, folder != "All", track.folderName != folder { return false }
             if let tag, !track.tags.contains(tag) { return false }
@@ -183,6 +193,13 @@ extension LibraryStore {
         }
     }
 
+    /// The song to try after `failed` ones, or nil once every song has failed.
+    func nextTrack(after current: TrackRecord?, skipping failed: Set<UUID>) -> TrackRecord? {
+        if let queued = upNextQueue.first(where: { !failed.contains($0.id) }) { return queued }
+        let start = tracks.firstIndex { $0.id == current?.id } ?? -1
+        return tracks.indices.lazy.map { self.tracks[(start + 1 + $0) % self.tracks.count] }.first { !failed.contains($0.id) }
+    }
+
     var upNextQueue: [TrackRecord] {
         tracks.filter { $0.queueOrder != nil }
             .sorted { ($0.queueOrder ?? 0) < ($1.queueOrder ?? 0) }
@@ -193,6 +210,24 @@ extension LibraryStore {
         let minOrder = (upNextQueue.first?.queueOrder ?? 0) - 1
         tracks[idx].queueOrder = minOrder
         save()
+    }
+
+    func removeFromQueue(_ track: TrackRecord) {
+        guard let idx = tracks.firstIndex(where: { $0.id == track.id }) else { return }
+        tracks[idx].queueOrder = nil
+        save()
+    }
+
+    /// Points a song at its file again. Returns nil when another song already uses that file.
+    func relocate(_ track: TrackRecord, to url: URL, bookmarkData: Data?) -> TrackRecord? {
+        let canonical = DropParser.canonicalKey(for: url, source: .local)
+        guard let idx = tracks.firstIndex(where: { $0.id == track.id }),
+              !tracks.contains(where: { $0.id != track.id && $0.canonicalID == canonical }) else { return nil }
+        tracks[idx].urlString = url.absoluteString
+        tracks[idx].canonicalID = canonical
+        tracks[idx].bookmarkData = bookmarkData
+        save()
+        return tracks[idx]
     }
 
     func popNextQueuedTrack() -> TrackRecord? {

@@ -39,7 +39,7 @@ ${QUICKSTART_TS_BUNDLE}
 
 ## 2. \`manifest.json\` Schema (https://notchthing.vercel.app/schemas/manifest.schema.json)
 Required fields enforced by host \`PluginManifest\`: \`id\`, \`name\`, \`shortName\`, \`icon\`, \`version\`, \`minHostVersion\`, \`author\`, \`repository\`, \`description\`, \`entry\`, \`permissions\`.
-Use \`"minHostVersion": "2.4.0"\` when using \`ui.mosaic\`, \`ui.deck\`, \`ui.hoverRow\`, \`ctx.notes\`, \`ctx.files\`, \`ctx.clipboard.pasteToActiveApp\`, or \`onKeyDown\`.
+Use \`"minHostVersion": "2.4.0"\` when using \`ui.mosaic\`, \`ui.deck\`, \`ui.hoverRow\`, \`ctx.notes\`, \`ctx.files\`, \`ctx.clipboard.pasteToActiveApp\`, or \`onKeyDown\`, and \`"2.6.0"\` for \`live\` and \`summary\` in \`renderCollapsed\`.
 
 \`\`\`json
 ${MANIFEST_CODE}

@@ -118,7 +118,7 @@ struct PluginDisableVisibilityTests {
             #expect(rt.hasDropTarget == false)
             #expect(rt.routeDropPluginName(url: audioURL) == nil)
             #expect(rt.routeDropPluginName(url: webURL) == nil)
-            #expect(rt.routeClipboardPastePluginName(text: "hello") == nil)
+            #expect(rt.routeTextDropPluginName("hello") == nil)
         }
     }
 
@@ -170,8 +170,7 @@ struct PluginDisableVisibilityTests {
                 onOpenSpotlight: {},
                 onOpenPluginStore: {},
                 onDetachMiniPlayer: {},
-                onHandleDroppedURLs: { _, _ in },
-                onDropStarted: { _ in },
+                onDropped: { _, _ in },
                 onDropFailed: { _ in },
                 onSwipeSkip: { _ in },
                 onHoverChanged: { _ in },

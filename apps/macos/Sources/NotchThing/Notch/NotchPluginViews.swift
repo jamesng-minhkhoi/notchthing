@@ -208,6 +208,7 @@ struct NotchActivePluginStage: View {
     @Environment(\.notchStyle) private var look
     let pluginRuntime: PluginRuntimeCoordinator
     let pluginId: String
+    var musicTitle: String?
     @AppStorage(NotchSettingsKey.statusSignalStyle) private var statusSignalStyle = NotchSettingsDefaults.statusSignalStyle
 
     private var showOverview: Bool {
@@ -234,7 +235,6 @@ struct NotchActivePluginStage: View {
         let id: String
         let shortName: String
         let primaryMetric: String
-        let subLabel: String
         let accent: Color
         let isActive: Bool
     }
@@ -246,8 +246,7 @@ struct NotchActivePluginStage: View {
             ? [OverviewCellModel(
                 id: PluginRuntimeCoordinator.musicPluginId,
                 shortName: "Music",
-                primaryMetric: "Player",
-                subLabel: "Music Stash",
+                primaryMetric: musicTitle ?? "Nothing playing",
                 accent: look.color(.green),
                 isActive: true
             )]
@@ -257,15 +256,15 @@ struct NotchActivePluginStage: View {
             return OverviewCellModel(
                 id: manifest.id,
                 shortName: manifest.shortName,
-                primaryMetric: NotchAuraStyle.textValue(of: collapsed?.right)
+                primaryMetric: collapsed?.summary
+                    ?? NotchAuraStyle.textValue(of: collapsed?.right)
                     ?? NotchAuraStyle.textValue(of: collapsed?.left)
                     ?? "Ready",
-                subLabel: NotchAuraStyle.textValue(of: collapsed?.left) ?? manifest.name,
                 accent: look.isStandard ? NotchAuraStyle.color(for: collapsed?.accentColor) : look.color(collapsed?.accentColor ?? .primary),
                 isActive: collapsed != nil
             )
         }
-        let items = Array((musicCell + pluginCells).prefix(4))
+        let items = musicCell + pluginCells
         if items.isEmpty {
             emptyPluginsView
         } else {
@@ -274,7 +273,7 @@ struct NotchActivePluginStage: View {
             }
             let hairline = look.wash(0.08)
 
-            VStack(spacing: 0) {
+            FittingPage { VStack(spacing: 0) {
                 Rectangle().fill(hairline).frame(height: 0.5)
                 ForEach(Array(rows.enumerated()), id: \.offset) { rowIdx, pair in
                     HStack(spacing: 0) {
@@ -291,7 +290,7 @@ struct NotchActivePluginStage: View {
                 }
                 Rectangle().fill(hairline).frame(height: 0.5)
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, 2) }
         }
     }
 
@@ -319,16 +318,12 @@ struct NotchActivePluginStage: View {
                         .foregroundStyle(look.text(0.28))
                 }
                 Text(cell.primaryMetric)
-                    .font(.system(size: 15, weight: cell.isActive ? .semibold : .medium, design: .monospaced))
+                    .font(.system(size: 13, weight: cell.isActive ? .semibold : .medium, design: .monospaced))
                     .foregroundStyle(cell.isActive ? look.ink : look.sub)
-                    .lineLimit(1)
-                Text(cell.subLabel)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(look.sub)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
-            .padding(.vertical, 9)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }

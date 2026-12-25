@@ -148,7 +148,7 @@ struct PluginFixesTests {
         let rig = try PluginRig("quick-notes", setup: Self.notes)
         rig.act("copy_note", #"{"index":0}"#)
         #expect(rig.js("__clip[0]").contains("second line"))
-        #expect(!rig.closed.contains("6") && rig.closed.contains("Notes"))
+        #expect(!rig.closed.contains("6") && rig.closed.contains("note.text"))
         let slow = try PluginRig("quick-notes", setup: "__ntNotesAsync = function () {};")
         #expect(slow.page.contains("Loading notes") && !slow.page.contains("No notes yet"))
     }
@@ -175,7 +175,7 @@ struct PluginFixesTests {
         for key in ["delete", "space", "enter"] { #expect(!rig.plugin.dispatchKey(key)) }
         #expect(rig.js("ctx.state.items.length") == "9")
         rig.plugin.dispatchKey("arrowLeft")
-        #expect(rig.js("ctx.state.selectedId") == #""i5""#)
+        #expect(rig.js("ctx.state.selectedId") == #""i8""#)
         rig.plugin.dispatchKey("arrowRight")
         #expect(rig.js("ctx.state.selectedId") == #""i0""#)
         #expect(rig.page.contains(#""selected":true"#))

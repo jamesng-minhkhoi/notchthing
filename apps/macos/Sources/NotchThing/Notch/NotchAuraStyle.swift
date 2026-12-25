@@ -21,6 +21,16 @@ enum NotchAuraStyle {
         }
     }
 
+    /// Whether `text` is already written somewhere in `node`.
+    static func shows(_ text: String, in node: NotchNode?) -> Bool {
+        switch node {
+        case .hstack(_, _, _, let children, _), .vstack(_, _, _, let children, _),
+             .grid(_, _, let children), .scroll(_, _, let children):
+            children.contains { shows(text, in: $0) }
+        default: textValue(of: node) == text
+        }
+    }
+
     static func textValue(of node: NotchNode?) -> String? {
         guard let node else { return nil }
         switch node {

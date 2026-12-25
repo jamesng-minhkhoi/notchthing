@@ -268,7 +268,6 @@ definePlugin({
     var g = buildGrid(h, 14, false);
     return ui.vstack({ align: "leading", spacing: 8 }, [
       ui.hstack({ align: "center", spacing: 6 }, [
-        ui.icon(h.icon || "checkmark.circle.fill", { color: h.color || "green", size: 22, tiled: true }),
         ui.vstack({ align: "leading", spacing: 1 }, [
           ui.text(h.name, { size: "xs", weight: "semibold", color: "primary", lines: 1 }),
           ui.text(calcStreak(h) + " days", { size: "xs", mono: true, color: "muted", lines: 1 })

@@ -3,7 +3,7 @@
   "name": "Habit Tracker",
   "shortName": "Habits",
   "icon": "checkmark.circle",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minHostVersion": "2.3.0",
   "author": "notchthing",
   "repository": "https://github.com/jamesng-minhkhoi/notchthing",

@@ -31,6 +31,9 @@ enum BookmarkStore {
         return healthCache.get(track.id) ?? .ok
     }
 
+    /// For a file the person has just picked, so its row is right at once.
+    nonisolated static func markFound(_ id: UUID) { healthCache.update([id: .ok]) }
+
     static func refreshHealth(for tracks: [TrackRecord]) async {
         let localTracks = tracks.filter { $0.source == .local }
         guard !localTracks.isEmpty else { return }

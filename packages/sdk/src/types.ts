@@ -380,6 +380,10 @@ export interface CollapsedRender {
   right?: NotchNode;
   priority?: number;
   accentColor?: NotchColor;
+  /** True while something is going on, such as a running timer. It then shows in place of the music bars and keeps a dimmed or hidden notch visible. */
+  live?: boolean;
+  /** One short line for the small Overview grid, such as the latest note. Without it the grid shows the text of `right`. */
+  summary?: string;
 }
 
 export interface DropPayload {

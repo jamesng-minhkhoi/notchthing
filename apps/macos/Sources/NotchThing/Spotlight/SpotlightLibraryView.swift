@@ -5,6 +5,7 @@ struct SpotlightLibraryView: View {
     let library: LibraryStore
     let playback: PlaybackEngine
     let onImportFiles: () -> Void
+    var onLocateTrack: (TrackRecord) -> Void = { _ in }
     let onOpenSettings: () -> Void
     let onClose: () -> Void
     var onImportBackup: (() -> Void)? = nil
@@ -25,8 +26,10 @@ struct SpotlightLibraryView: View {
         ["All", LibraryStore.defaultFolder] + library.folders.map(\.name) + ["Up Next", "Favorites"]
     }
 
+    private var isUpNext: Bool { selectedTab == "Up Next" }
+
     private var displayedTracks: [TrackRecord] {
-        if selectedTab == "Up Next" { return library.upNextQueue }
+        if isUpNext { return library.filteredTracks(query: query, folder: nil, tag: nil, in: library.upNextQueue) }
         if selectedTab == "Favorites" {
             return library.filteredTracks(query: query, folder: nil, tag: nil, favoritesOnly: true)
         }
@@ -44,6 +47,7 @@ struct SpotlightLibraryView: View {
             } else {
                 trackList
             }
+            if let notice = library.damageNotice { damageBanner(notice) }
             if let deletedTrackTitle {
                 undoBanner(title: deletedTrackTitle)
             }
@@ -75,6 +79,10 @@ struct SpotlightLibraryView: View {
         .onChange(of: query) { _, _ in
             selectedTrackID = displayedTracks.first?.id
         }
+        // Another tab, or a queued song that started playing, can take the chosen row away.
+        .onChange(of: displayedTracks.map(\.id)) { _, ids in
+            if selectedTrackID.map(ids.contains) != true { selectedTrackID = ids.first }
+        }
         .onChange(of: library.folders) { _, _ in
             if !tabs.contains(selectedTab) { selectedTab = "All" }
         }
@@ -84,7 +92,7 @@ struct SpotlightLibraryView: View {
         .onKeyPress(.downArrow) { moveSelection(delta: 1); return .handled }
         .onKeyPress(.upArrow) { moveSelection(delta: -1); return .handled }
         .onKeyPress(keys: [.return]) { press in handleReturn(modifiers: press.modifiers) }
-        .onKeyPress(.delete) { handleDelete() }
+        .background { removeShortcut }
         .onExitCommand(perform: onClose)
     }
 
@@ -92,7 +100,7 @@ struct SpotlightLibraryView: View {
         HStack(spacing: MagnetiteSpace.s3) {
             AnimatedSearchField(
                 text: $query,
-                placeholder: "Search tracks, folders, or #tags…",
+                placeholder: "Search songs, artists or folders",
                 isFocused: $isSearchFocused
             )
             KeycapBadge(text: "⌘K")
@@ -132,7 +140,7 @@ struct SpotlightLibraryView: View {
                         withAnimation(MagnetiteMotion.subviewSlide) { selectedTab = tab }
                     } label: {
                         VStack(spacing: 6) {
-                            Text(tab)
+                            Text(tabTitle(tab))
                                 .font(MagnetiteFont.tab.weight(selectedTab == tab ? .semibold : .medium))
                                 .foregroundStyle(selectedTab == tab ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
                             if selectedTab == tab {
@@ -194,7 +202,7 @@ struct SpotlightLibraryView: View {
                 library.reorderTrack(
                     movingID: movingID,
                     toTargetID: targetID,
-                    inUpNext: selectedTab == "Up Next"
+                    inUpNext: isUpNext
                 )
             }
         ) { track, isDragging, isSettling in
@@ -204,6 +212,7 @@ struct SpotlightLibraryView: View {
                 isPlaying: playback.isPlaying,
                 isAdPlaying: playback.isAdPlaying,
                 isSelected: selectedTrackID == track.id,
+                isInUpNext: isUpNext,
                 canReorder: canReorderTracks,
                 isDragging: isDragging,
                 isSettling: isSettling,
@@ -212,8 +221,8 @@ struct SpotlightLibraryView: View {
                 onEnqueueNext: { library.enqueueNext(track) },
                 onToggleFavorite: { library.toggleFavorite(track) },
                 onMoveToFolder: { folder in library.moveTrack(track, toFolder: folder) },
-                onRemove: { removeAndSync(track) },
-                onLocate: onImportFiles
+                onRemove: { remove(track) },
+                onLocate: { onLocateTrack(track) }
             )
         }
     }
@@ -224,7 +233,7 @@ struct SpotlightLibraryView: View {
             Image(systemName: "tray.and.arrow.down")
                 .font(.system(size: 28, weight: .light))
                 .foregroundStyle(MagnetiteColor.textSecondary)
-            Text("Drop tracks onto the notch")
+            Text("Drop songs onto the notch")
                 .font(MagnetiteFont.trackTitle)
                 .foregroundStyle(MagnetiteColor.textPrimary)
             Text("YouTube, Spotify, SoundCloud links, or audio files. Or press ⌘⇧V to paste.")
@@ -244,14 +253,13 @@ private extension SpotlightLibraryView {
         HStack {
             HStack(spacing: 10) {
                 KeycapHint(key: "↵", label: "Play")
-                KeycapHint(key: "⌘↵", label: "Next")
-                KeycapHint(key: "⌫", label: "Del")
-                if canReorderTracks {
-                    KeycapHint(key: "≡", label: "Reorder")
+                KeycapHint(key: "⌘↵", label: "Play next")
+                if canRemoveByKey {
+                    KeycapHint(key: "⌘⌫", label: isUpNext ? "Take off Up Next" : "Remove")
                 }
             }
             Spacer()
-            Text("\(library.tracks.count) tracks")
+            Text("\(displayedTracks.count) track\(displayedTracks.count == 1 ? "" : "s")")
                 .font(MagnetiteFont.timestamp)
                 .foregroundStyle(MagnetiteColor.textSecondary)
         }
@@ -288,7 +296,7 @@ private extension SpotlightLibraryView {
     }
 
     func toggleOrPlay(_ track: TrackRecord) {
-        if playback.currentTrack?.id == track.id && playback.status != .stopped {
+        if playback.currentTrack?.id == track.id, playback.status == .playing || playback.status == .paused {
             playback.togglePlayPause()
         } else {
             playback.play(track)
@@ -318,29 +326,59 @@ private extension SpotlightLibraryView {
         return .handled
     }
 
-    func handleDelete() -> KeyPress.Result {
-        guard query.isEmpty, let target = displayedTracks.first(where: { $0.id == selectedTrackID }) else {
-            return .ignored
-        }
-        removeAndSync(target)
-        selectedTrackID = displayedTracks.first?.id
-        return .handled
+    func tabTitle(_ tab: String) -> String {
+        let queued = library.upNextQueue.count
+        return tab == "Up Next" && queued > 0 ? "Up Next \(queued)" : tab
     }
 
-    func removeAndSync(_ track: TrackRecord) {
-        let wasCurrent = playback.currentTrack?.id == track.id
-        library.removeTrack(track)
-        if wasCurrent {
-            playback.clearCurrentTrack()
+    /// While something is typed, ⌘⌫ clears the search box instead.
+    var canRemoveByKey: Bool { query.isEmpty && !displayedTracks.isEmpty }
+
+    /// A key equivalent, because the search box keeps the focus and takes plain key presses.
+    var removeShortcut: some View {
+        // The ⌫ key sends U+007F, which SwiftUI's own `.delete` (U+0008) doesn't match outside a menu.
+        ForEach([KeyEquivalent("\u{7F}"), .delete], id: \.character) { key in
+            Button("Remove") {
+                if let target = displayedTracks.first(where: { $0.id == selectedTrackID }) { remove(target) }
+            }
+            .keyboardShortcut(key, modifiers: .command)
         }
-        showUndoBanner(for: track.title)
+        .disabled(!canRemoveByKey)
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+
+    /// In Up Next this only takes the song off the list; everywhere else it leaves the library.
+    func remove(_ track: TrackRecord) {
+        let index = displayedTracks.firstIndex { $0.id == track.id }
+        if isUpNext {
+            library.removeFromQueue(track)
+        } else {
+            let wasCurrent = playback.currentTrack?.id == track.id
+            library.removeTrack(track)
+            if wasCurrent { playback.clearCurrentTrack() }
+            showUndoBanner(for: track.title)
+        }
+        guard let index, selectedTrackID == track.id else { return }
+        let left = displayedTracks
+        selectedTrackID = left.isEmpty ? nil : left[min(index, left.count - 1)].id
+    }
+
+    func damageBanner(_ notice: String) -> some View {
+        Label("Your library couldn't be read. \(notice)", systemImage: "exclamationmark.triangle.fill")
+            .font(MagnetiteFont.rowSub)
+            .foregroundStyle(MagnetiteColor.warning)
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MagnetiteSpace.s4)
+            .padding(.vertical, 7)
     }
 
     func showUndoBanner(for title: String) {
         undoBannerTask?.cancel()
         withAnimation(MagnetiteMotion.snap) { deletedTrackTitle = title }
         undoBannerTask = Task {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(6))
             guard !Task.isCancelled else { return }
             withAnimation(MagnetiteMotion.snap) { deletedTrackTitle = nil }
         }
@@ -348,7 +386,7 @@ private extension SpotlightLibraryView {
 
     func undoBanner(title: String) -> some View {
         HStack(spacing: 8) {
-            Text("Removed \"\(title)\"")
+            Text("Removed \"\(title)\" from your library")
                 .font(MagnetiteFont.rowSub)
                 .foregroundStyle(MagnetiteColor.textPrimary)
                 .lineLimit(1)
@@ -356,7 +394,7 @@ private extension SpotlightLibraryView {
             Button("Undo") {
                 undoBannerTask?.cancel()
                 withAnimation(MagnetiteMotion.snap) { deletedTrackTitle = nil }
-                library.undoLastDelete()
+                if let restored = library.undoLastDelete() { selectedTrackID = restored.id }
             }
             .buttonStyle(.plain)
             .font(.system(size: 11.5, weight: .semibold))

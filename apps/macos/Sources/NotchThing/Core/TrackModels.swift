@@ -30,6 +30,14 @@ enum PlaybackStatus: Equatable, Sendable {
     case error(String)
 }
 
+/// What happens when the current song ends.
+enum AfterTrack: String, CaseIterable, Sendable {
+    case next = "Next"
+    case shuffle = "Shuffle"
+    case repeatOne = "Repeat"
+    case stop = "Stop"
+}
+
 enum HUDSubView: Equatable, Sendable {
     case player
     case video

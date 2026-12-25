@@ -141,6 +141,7 @@ export default definePlugin({
       left: ui.icon("timer", { color: "amber" }),
       right: ui.text(formatMMSS(state.remainingSec), { mono: true, color: "amber" }),
       priority: 70,
+      live: true, // takes the place of the music bars while it runs
     };
   },
 

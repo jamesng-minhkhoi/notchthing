@@ -118,6 +118,7 @@ definePlugin({
       left: ui.icon(paused ? "pause.fill" : "timer", { color: color, size: paused ? 11 : 13 }),
       right: ui.text(formatMMSS(state.remainingSec), { size: "xs", mono: true, color: color }),
       priority: paused ? 60 : 70,
+      live: true,
       accentColor: "amber",
     };
   },

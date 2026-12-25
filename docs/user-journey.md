@@ -45,7 +45,7 @@ End-to-end flows connecting triggers, surfaces, motion transitions, edge branche
 
 ## Journey 4: Library Organization (`⌘K` Spotlight)
 1. **Open (`⌘K` or `list.bullet`):** Centered `560×440pt` Spotlight (`motion.overlay`) focuses search input (`number-pop-in` `260ms` typing, `< 50ms` filter across 500+ tracks, `input-clear-with-dissolve` on `×`).
-2. **Browse & Act:** `tabs-sliding` underline tabs (`All`, `Inbox`, folders, `Favorites`, `#tag`), Clean 2-line rows (`44pt`), `↑/↓` + `↵` Play, `⌘↵` Play Next, `⌘T` Tag, `⌘M` Move, `⌫` Remove (`delete-with-smoky-dissolve` + `3s` `⌘Z` Undo toast).
+2. **Browse & Act:** `tabs-sliding` underline tabs (`All`, `Inbox`, folders, `Favorites`, `#tag`), Clean 2-line rows (`44pt`), `↑/↓` + `↵` Play, `⌘↵` Play Next, `⌘T` Tag, `⌘M` Move, `⌘⌫` Remove (`delete-with-smoky-dissolve` + `3s` `⌘Z` Undo toast).
 3. **Up Next Queue:** Drag-reorder tracks (`to-do-reorder`).
 4. **Recovery & Backup:** Missing local file -> `"File moved · Local"` + `[Locate…]` (`NSOpenPanel` preserving folder/tags/queue); Offline -> `48%` opacity + `wifi.slash`; Pro JSON/M3U export/import in Settings.
 

@@ -15,7 +15,7 @@ extension AppCoordinator {
         self.libraryMenuItem = libraryItem
         menu.addItem(libraryItem)
         let pasteItem = NSMenuItem(
-            title: pluginRuntime.musicEnabled ? "Paste URL from Clipboard" : "Paste into Notch",
+            title: "Paste into Notch",
             action: #selector(menuPasteURL),
             keyEquivalent: "V"
         )
@@ -41,7 +41,6 @@ extension AppCoordinator {
     func menuNeedsUpdate(_ menu: NSMenu) {
         libraryMenuItem?.isHidden = !pluginRuntime.musicEnabled
         pasteMenuItem?.isHidden = !pluginRuntime.hasDropTarget
-        pasteMenuItem?.title = pluginRuntime.musicEnabled ? "Paste URL from Clipboard" : "Paste into Notch"
         hoverMenuItem?.state = (UserDefaults.standard.object(forKey: "nmp.hoverToExpand") as? Bool ?? true) ? .on : .off
     }
 
@@ -68,8 +67,8 @@ extension AppCoordinator {
             if mods == .command, key == "k" { self?.toggleSpotlight(); return nil }
             if mods == .command, key == "z",
                NSApp.keyWindow is SpotlightPanel,
-               !(NSApp.keyWindow?.firstResponder is NSTextView) {
-                self?.library.undoLastDelete()
+               (NSApp.keyWindow?.firstResponder as? NSTextView)?.string.isEmpty ?? true,
+               self?.library.undoLastDelete() != nil {
                 return nil
             }
             if mods.contains(.option), event.keyCode == 49 { self?.toggleSpotlight(); return nil }
@@ -108,30 +107,33 @@ extension AppCoordinator {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
                 guard !Task.isCancelled, let self else { break }
-                guard !self.isSystemSleeping else { continue }
-                guard self.pluginRuntime.musicEnabled else {
-                    if self.playback.status == .mirroringExternal || self.playback.externalMirrorTitle != nil {
-                        self.playback.updateExternalMirror(title: nil, artist: nil, isExternalPlaying: false)
-                    }
-                    continue
-                }
-                let enabled = UserDefaults.standard.object(forKey: "nmp.mirrorExternal") as? Bool ?? true
-                guard self.playback.status == .stopped || self.playback.status == .mirroringExternal else { continue }
-                let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-                let checkMusic = enabled && running.contains("com.apple.Music")
-                let checkSpotify = enabled && running.contains("com.spotify.client")
-                guard checkMusic || checkSpotify else {
-                    if self.playback.status == .mirroringExternal {
-                        self.playback.updateExternalMirror(title: nil, artist: nil, isExternalPlaying: false)
-                    }
-                    continue
-                }
-                let match = await Task.detached(priority: .utility) {
-                    ExternalMediaBridge.poll(checkMusic: checkMusic, checkSpotify: checkSpotify)
-                }.value
-                guard !Task.isCancelled else { break }
-                self.playback.updateExternalMirror(title: match?.title, artist: match?.artist, isExternalPlaying: match != nil)
+                if !self.isSystemSleeping { await self.refreshExternalMirror() }
             }
+        }
+    }
+
+    /// Shows what Music or Spotify is playing while nothing of ours is.
+    private func refreshExternalMirror() async {
+        guard playback.status == .stopped || playback.isMirroring else { return }
+        let isOn = pluginRuntime.musicEnabled && UserDefaults.standard.object(forKey: "nmp.mirrorExternal") as? Bool ?? true
+        let players = isOn ? ExternalPlayer.allCases.filter(\.isRunning) : []
+        guard !players.isEmpty else { playback.clearExternalMirror(); return }
+        let kept = playback.isExternalPaused ? playback.externalPlayer : nil
+        let asked = playback.externalCommandCount
+        let found = await Task.detached(priority: .utility) { ExternalMediaBridge.poll(players, keepingPaused: kept) }.value
+        // A button pressed while asking makes the answer out of date.
+        guard !Task.isCancelled, asked == playback.externalCommandCount, pluginRuntime.musicEnabled else { return }
+        playback.updateExternalMirror(
+            title: found?.title, artist: found?.artist, isExternalPlaying: found != nil,
+            player: found?.player ?? .music, isPaused: found?.isPaused ?? false
+        )
+    }
+
+    func sendToExternalPlayer(_ command: ExternalPlayer.Command, _ player: ExternalPlayer) {
+        Task { [weak self] in
+            await Task.detached(priority: .userInitiated) { ExternalMediaBridge.send(command, to: player) }.value
+            try? await Task.sleep(for: .milliseconds(400))
+            await self?.refreshExternalMirror()
         }
     }
 }

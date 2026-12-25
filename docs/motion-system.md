@@ -49,7 +49,7 @@ Built only from the tokens above; Reduce Motion falls back as they do.
 | 3 | `avatar-group-hover` | Folder Hold Pills (`Inbox`, `Chill`, `Work`), Tag Chips row | Distance-falloff lift (`-3pt` Y on hovered pill, `-1.5pt` neighbors) + spring return |
 | 4 | `input-clear-with-dissolve` | Spotlight (`⌘K`) Search Input `×` Clear | `340ms` downward fly-out + `blur(2px)` + Mist screen glow; placeholder drops in from above |
 | 5 | `like-button` | Favorite / Star Track button on HUD & Spotlight rows | Scale pop (`0.75 -> 1.18 -> 1.0`) + monochrome Silver Mist particle burst |
-| 6 | `delete-with-smoky-dissolve` | Remove Track (`⌫`) / Delete Folder in Spotlight | Row dissolves with upward smoky blur particles (`320ms`) then collapses row height cleanly |
+| 6 | `delete-with-smoky-dissolve` | Remove Track (`⌘⌫`) / Delete Folder in Spotlight | Row dissolves with upward smoky blur particles (`320ms`) then collapses row height cleanly |
 | 7 | `get-pro-button` | Not used: Styles is unlocked from a plain Primary Pill in Settings, no sheen | — |
 | 8 | `thinking-states` | Metadata & Playlist Discovery (`"Fetching metadata…"`, `"Expanding 42 tracks…"`) | Shimmer hold while fetching, then cross-blur swap into resolved title |
 | 9 | `matrix-dot-loader` | Pending Drop / Buffering Stream Loader in collapsed notch wing or row | `4×4` monochrome `#EDEDEF` dot matrix in scan/pulse mode (`< 1%` CPU) |

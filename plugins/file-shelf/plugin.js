@@ -24,7 +24,6 @@ function classifyFile(path, name) {
   return { kind: "file", title: n, path: path };
 }
 
-var MOSAIC_MAX = 6; // tiles the open page draws
 var COPIED_MS = 1400;
 var UNDO_MS = 8000;
 var PAUSE_MS = 30 * 60000;
@@ -83,21 +82,15 @@ function layoutOf(s, ctx) {
   return (ctx && ctx.preferences && ctx.preferences.layout) || s.layout || "mosaic";
 }
 
-/// What the arrow keys can reach: only items that are on screen.
-function reachable(s, ctx) {
-  var items = filteredItems(s);
-  return layoutOf(s, ctx) === "deck" ? items : items.slice(0, MOSAIC_MAX);
-}
-
 /// The item the keyboard acts on, or -1. In the deck that is the front card.
 function selectedIndex(s, ctx) {
-  var items = reachable(s, ctx);
+  var items = filteredItems(s);
   if (layoutOf(s, ctx) === "deck") return Math.min(items.length - 1, s.deckIndex || 0);
   return items.findIndex(function (x) { return x.id === s.selectedId; });
 }
 
 function select(ctx, index) {
-  var item = reachable(ctx.state, ctx)[index];
+  var item = filteredItems(ctx.state)[index];
   ctx.setState({ selectedId: item ? item.id : "", deckIndex: Math.max(0, index) });
 }
 
@@ -294,7 +287,7 @@ definePlugin({
       }));
     } else {
       rows.push(ui.mosaic(visible, {
-        columns: 2,
+        columns: 3,
         compact: false,
         actionId: "activate_item",
         pinActionId: "pin_item",
@@ -439,7 +432,7 @@ definePlugin({
   onKeyDown: function (key, ctx) {
     var s = ctx.state;
     var shown = s.previewId && s.items.find(function (x) { return x.id === s.previewId; });
-    var visible = reachable(s, ctx);
+    var visible = filteredItems(s);
     var idx = selectedIndex(s, ctx);
     if (!shown && visible.length && (key === "arrowLeft" || key === "arrowRight")) {
       if (idx < 0) select(ctx, key === "arrowRight" ? 0 : visible.length - 1);
@@ -461,7 +454,7 @@ definePlugin({
     }
     if (key === "delete") {
       removeItems(ctx, [target.id], "deleted");
-      if (!shown) select(ctx, Math.min(idx, reachable(ctx.state, ctx).length - 1));
+      if (!shown) select(ctx, Math.min(idx, filteredItems(ctx.state).length - 1));
       return true;
     }
     return false;

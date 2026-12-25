@@ -9,13 +9,25 @@ struct FittingPage<Content: View>: View {
 
     var body: some View {
         IdealHeightUpToProposal {
-            ScrollView(.vertical, showsIndicators: false) {
-                content.padding(.horizontal, Self.bleed)
+            ScrollViewReader { scroller in
+                ScrollView(.vertical, showsIndicators: false) {
+                    content.padding(.horizontal, Self.bleed)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                // The arrow keys can reach a tile that is scrolled away.
+                .onPreferenceChange(SelectedTileKey.self) { id in
+                    MainActor.assumeIsolated { if let id { scroller.scrollTo(id) } }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
             .padding(.horizontal, -Self.bleed)
         }
     }
+}
+
+/// The tile the keyboard is on, so its page can scroll to it.
+struct SelectedTileKey: PreferenceKey {
+    static let defaultValue: String? = nil
+    static func reduce(value: inout String?, nextValue: () -> String?) { value = value ?? nextValue() }
 }
 
 private struct IdealHeightUpToProposal: Layout {

@@ -279,8 +279,8 @@ public enum BuiltInPluginCatalog {
             description: "NotchOwl-style Pomodoro countdown beside the closed notch with quick +5m and pause controls.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/focus-timer",
-            latestVersion: "1.1.0",
-            minHostVersion: "2.0.0",
+            latestVersion: "1.2.0",
+            minHostVersion: "2.6.0",
             permissions: [.notifications, .mcp],
             dropTypes: []
         ),
@@ -294,8 +294,8 @@ public enum BuiltInPluginCatalog {
             description: "Auto-detects Antigravity, Claude Code, Codex, Cursor, OpenCode & Pi, with live status, plan, and Claude's 5-hour and weekly limits.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/agent-monitor",
-            latestVersion: "2.4.0",
-            minHostVersion: "2.1.0",
+            latestVersion: "2.5.0",
+            minHostVersion: "2.6.0",
             permissions: [.mcp, .notifications, .processes, .clipboard],
             dropTypes: []
         ),
@@ -309,7 +309,7 @@ public enum BuiltInPluginCatalog {
             description: "Unified drag-and-drop & clipboard pocket with 2x2 Visual Mosaic, Stacked Deck, Quick Look, and AirDrop.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/file-shelf",
-            latestVersion: "2.2.0",
+            latestVersion: "2.3.0",
             minHostVersion: "2.4.0",
             permissions: [.files, .clipboard],
             dropTypes: [.file, .image, .text, .url]
@@ -324,8 +324,8 @@ public enum BuiltInPluginCatalog {
             description: "Two-way macOS Apple Notes sync in your notch — capture directly to Notes.app and browse recent notes.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/quick-notes",
-            latestVersion: "2.1.0",
-            minHostVersion: "2.4.0",
+            latestVersion: "2.2.0",
+            minHostVersion: "2.6.0",
             permissions: [.notes, .clipboard],
             dropTypes: [.text]
         ),
@@ -339,8 +339,8 @@ public enum BuiltInPluginCatalog {
             description: "Glanceable time zones for remote teams — customize cities and 24-hour format in Settings.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/world-clock",
-            latestVersion: "1.1.0",
-            minHostVersion: "2.1.0",
+            latestVersion: "1.2.0",
+            minHostVersion: "2.6.0",
             permissions: [],
             dropTypes: []
         ),
@@ -354,7 +354,7 @@ public enum BuiltInPluginCatalog {
             description: "HabitKit-inspired daily habit check-ins, streaks, and 26-week heatmaps right in your notch.",
             repo: "jamesng-minhkhoi/notchthing",
             path: "plugins/habit-tracker",
-            latestVersion: "1.1.0",
+            latestVersion: "1.2.0",
             minHostVersion: "2.3.0",
             permissions: [.mcp],
             dropTypes: []

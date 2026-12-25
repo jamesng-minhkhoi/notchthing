@@ -9,9 +9,9 @@ struct NotchHUDView: View {
     let onOpenSpotlight: () -> Void
     let onOpenPluginStore: () -> Void
     let onDetachMiniPlayer: () -> Void
-    let onHandleDroppedURLs: @MainActor @Sendable ([URL], String) -> Void
-    let onDropStarted: @MainActor @Sendable (String) -> Void
+    let onDropped: @MainActor @Sendable (DroppedContent, DropDestination) -> Void
     let onDropFailed: @MainActor @Sendable (String) -> Void
+    var onLocateTrack: (TrackRecord) -> Void = { _ in }
     let onSwipeSkip: (Bool) -> Void
     let onHoverChanged: (Bool) -> Void
     let onCollapse: () -> Void
@@ -35,6 +35,9 @@ struct NotchHUDView: View {
     @State private var errorShakeOffset: CGFloat = 0
     @State private var isTabStripExpanded = false
     @State private var isHoverZoneActive = false
+    /// The notch and each pill in it that a drag is over right now.
+    @State var dragZones: Set<String> = []
+    @State var dragExitTask: Task<Void, Never>?
 
     private var outerHorizontalAlignment: HorizontalAlignment {
         guard !useNotchStyle else { return .center }
@@ -123,9 +126,9 @@ struct NotchHUDView: View {
         }
         .onDrop(of: NotchDropLoader.supportedUTTypes, isTargeted: Binding(
             get: { windowState.isDraggingOver },
-            set: { targeted in targeted ? onDragEntered() : onDragExited() }
+            set: { setDragZone("notch", $0) }
         )) { providers in
-            handleDrop(providers: providers, folder: LibraryStore.defaultFolder)
+            handleDrop(providers: providers, destination: .folder(LibraryStore.defaultFolder))
         }
     }
 
@@ -260,14 +263,17 @@ struct NotchHUDView: View {
                     .animation(MagnetiteMotion.subviewSlide, value: windowState.toastMessage != nil)
                 }
             }
-            .opacity(windowState.isDraggingOver ? 0.25 : 1.0)
+            .opacity(windowState.isDraggingOver ? 0 : 1.0)
+            // Room for the drop target over the shortest page.
+            .frame(minHeight: windowState.isDraggingOver ? 118 : nil)
             .overlay {
                 if windowState.isDraggingOver {
                     NotchDropOverlay(
                         folders: library.folders,
                         musicEnabled: pluginRuntime.musicEnabled,
-                        hasDropTarget: pluginRuntime.hasDropTarget
-                    ) { providers, folder in handleDrop(providers: providers, folder: folder) }
+                        plugins: pluginRuntime.dropPlugins,
+                        onTargeted: setDragZone
+                    ) { providers, destination in handleDrop(providers: providers, destination: destination) }
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
@@ -289,6 +295,7 @@ struct NotchHUDView: View {
             equalizerTint: cardStyle.isStandard ? equalizerTint : cardStyle.accent,
             twoFingerSwipe: twoFingerSwipe,
             morphNS: morphNS,
+            onLocateTrack: onLocateTrack,
             onSwipeSkip: onSwipeSkip,
             onDetachMiniPlayer: onDetachMiniPlayer,
             onOpenSpotlight: onOpenSpotlight
@@ -298,7 +305,7 @@ struct NotchHUDView: View {
     func resolvedTitle(fallback: String) -> String {
         guard pluginRuntime.musicEnabled else { return fallback }
         if playback.status == .mirroringExternal, let ext = playback.externalMirrorTitle, !ext.isEmpty { return ext }
-        return liveTrack?.title ?? playback.externalMirrorTitle ?? fallback
+        return liveTrack?.title ?? fallback
     }
 }
 
@@ -361,7 +368,9 @@ private extension NotchHUDView {
     }
 
     private var collapsedIdleOpacity: Double {
-        guard !(pluginRuntime.musicEnabled && playback.isPlaying), !windowState.isDraggingOver else { return 1.0 }
+        _ = pluginRuntime.host.renderRevision
+        guard !(pluginRuntime.musicEnabled && playback.showsPause), !windowState.isDraggingOver,
+              pluginRuntime.host.liveRender() == nil else { return 1.0 }
         return idleMode == "dim" ? 0.55 : (idleMode == "hide" ? 0.02 : 1.0)
     }
 
@@ -390,7 +399,9 @@ private extension NotchHUDView {
                     onEnqueueNext: { track in windowState.toastMessage = nil; windowState.toastTrack = nil; library.enqueueNext(track) }
                 ).transition(subviewTransition)
             } else if !pluginRuntime.musicEnabled || effectiveTabId != PluginRuntimeCoordinator.musicPluginId {
-                NotchActivePluginStage(pluginRuntime: pluginRuntime, pluginId: effectiveTabId)
+                NotchActivePluginStage(
+                    pluginRuntime: pluginRuntime, pluginId: effectiveTabId, musicTitle: playback.externalMirrorTitle ?? liveTrack?.title
+                )
                     .transition(subviewTransition)
             } else if playback.activeSubView == .video, liveTrack?.source == .youtube {
                 NotchVideoSubView(playback: playback) {
@@ -407,23 +418,15 @@ private extension NotchHUDView {
     }
 
     var subtitleText: String {
-        if case .error(let msg) = playback.status { return "Error · \(msg)" }
+        if let message = playback.errorMessage { return message }
         if playback.isAdPlaying { return "Ad playing · resumes track next" }
-        if playback.status == .mirroringExternal, let ext = playback.externalMirrorArtist { return "\(ext) · System Now Playing" }
+        if let external = playback.externalSubtitle { return external }
         if let track = liveTrack {
             if playback.isPlaying && playback.durationSeconds == 0 && track.source == .youtube {
                 return "Buffering stream · \(track.artist)"
             }
             return "\(track.artist) · \(track.source.rawValue)"
         }
-        if let ext = playback.externalMirrorArtist { return "\(ext) · System Now Playing" }
         return "YouTube, Spotify, SoundCloud or Local"
-    }
-
-    func handleDrop(providers: [NSItemProvider], folder: String) -> Bool {
-        onDragExited()
-        onDropStarted(folder)
-        NotchDropLoader.loadURLs(from: providers, folder: folder, onLoaded: onHandleDroppedURLs, onFailed: onDropFailed)
-        return true
     }
 }

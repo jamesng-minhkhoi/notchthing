@@ -486,6 +486,7 @@ definePlugin({
         left: ui.badge(needs.agent, { color: "amber", pulse: true }),
         right: ui.icon("status:sonar", { size: 13 }),
         priority: 95,
+        live: true,
         accentColor: "amber",
       };
     }
@@ -497,6 +498,7 @@ definePlugin({
         left: ui.badge(activeMcp.agent, { color: col, pulse: !activeMcp.done }),
         right: ui.icon(activeMcp.done ? "status:check" : "status:orbit", { size: 13 }),
         priority: 90,
+        live: !activeMcp.done,
         accentColor: col,
       };
     }
@@ -507,6 +509,7 @@ definePlugin({
       left: ui.badge(leftLabel, { color: workingCount > 0 ? "blue" : "green", pulse: workingCount > 0 }),
       right: ui.icon(workingCount > 0 ? "status:orbit" : "status:check", { size: 13 }),
       priority: 80,
+      live: workingCount > 0,
       accentColor: workingCount > 0 ? "blue" : "green",
     };
   },

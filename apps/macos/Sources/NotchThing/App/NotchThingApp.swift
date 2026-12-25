@@ -62,41 +62,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-enum ExternalMediaBridge {
-    nonisolated static func poll(checkMusic: Bool, checkSpotify: Bool) -> (title: String, artist: String)? {
-        for (enabled, app) in [(checkMusic, "Music"), (checkSpotify, "Spotify")] where enabled {
-            let script = """
-            tell application "\(app)"
-                if player state is playing then return (name of current track) & "|||" & (artist of current track)
-            end tell
-            """
-            if let raw = runOsascript(script), !raw.isEmpty {
-                let parts = raw.components(separatedBy: "|||")
-                let title = parts.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if !title.isEmpty {
-                    let artist = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespacesAndNewlines) : app
-                    return (title, artist.isEmpty ? app : artist)
-                }
-            }
-        }
-        return nil
-    }
-
-    nonisolated private static func runOsascript(_ script: String) -> String? {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        proc.arguments = ["-e", script]
-        let out = Pipe()
-        proc.standardOutput = out
-        proc.standardError = Pipe()
-        guard (try? proc.run()) != nil else { return nil }
-        proc.waitUntilExit()
-        guard proc.terminationStatus == 0 else { return nil }
-        return String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-}
-
 @main
 struct NotchThingApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate

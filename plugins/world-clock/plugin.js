@@ -116,22 +116,23 @@ definePlugin({
 
   renderCollapsed(state) {
     if (!state.zones.length) return null;
+    const first = readCity(state.zones[0], state, 0);
     return {
       left: ui.icon("globe", { color: "blue", size: 11 }),
-      right: ui.text(readCity(state.zones[0], state, 0).time, { size: "xs", mono: true, color: "secondary" }),
+      right: ui.text(first.time, { size: "xs", mono: true, color: "secondary" }),
       priority: 25,
+      summary: first.label + " " + first.time,
     };
   },
 
   renderCard(state) {
-    return ui.vstack({ align: "leading", spacing: 10 }, state.zones.slice(0, 2).map(function (tz) {
+    return ui.vstack({ align: "leading", spacing: 9 }, state.zones.slice(0, 4).map(function (tz) {
       const c = readCity(tz, state, 0);
-      return ui.vstack({ align: "leading", spacing: 1 }, [
-        ui.hstack({ align: "center", spacing: 4 }, [
-          ui.icon(c.isDay ? "sun.max.fill" : "moon.stars.fill", { color: c.isDay ? "amber" : "blue", size: 10 }),
-          ui.text(c.label + (c.day ? " · " + c.day : ""), { size: "xs", color: "muted", lines: 1 }),
-        ]),
-        ui.text(c.time, { size: "lg", weight: "semibold", mono: true, lines: 1 }),
+      return ui.hstack({ align: "center", spacing: 4 }, [
+        ui.icon(c.isDay ? "sun.max.fill" : "moon.stars.fill", { color: c.isDay ? "amber" : "blue", size: 10 }),
+        ui.text(c.label, { size: "xs", color: "secondary", lines: 1 }),
+        ui.spacer(),
+        ui.text(c.time, { size: "xs", weight: "semibold", mono: true, lines: 1 }),
       ]);
     }));
   },

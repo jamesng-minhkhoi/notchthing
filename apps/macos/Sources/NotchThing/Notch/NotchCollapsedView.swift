@@ -18,6 +18,9 @@ struct NotchCollapsedView: View {
         return pluginRuntime.host.resolveCollapsedSlots()
     }
 
+    /// Something is audible, here or in the app being mirrored.
+    private var isSounding: Bool { pluginRuntime.musicEnabled && playback.showsPause }
+
     private var isAroundCamera: Bool { !isPill && windowState.hasHardwareNotch }
 
     var body: some View {
@@ -52,10 +55,10 @@ struct NotchCollapsedView: View {
 
     @ViewBuilder private func leading(_ slot: CollapsedRender?) -> some View {
         let musicActive = pluginRuntime.musicEnabled
-        if let node = slot?.left, !(musicActive && playback.isPlaying) {
+        if let node = slot?.left, !isSounding {
             NotchNodeRenderer(node: node) { _, _ in }.lineLimit(1).layoutPriority(1)
-        } else if musicActive && (isPill || playback.isPlaying || liveTrack != nil) {
-            NotchArtworkTile(size: 18, radius: MagnetiteRadius.xs, artworkURLString: liveTrack?.artworkURLString)
+        } else if musicActive && (isPill || isSounding || liveTrack != nil) {
+            NowPlayingArtwork(playback: playback, track: liveTrack, size: 18, radius: MagnetiteRadius.xs)
                 .matchedGeometryEffect(id: "art", in: morphNS)
         } else {
             Circle().fill(MagnetiteColor.equalizerGreen).frame(width: 6, height: 6)
@@ -64,12 +67,12 @@ struct NotchCollapsedView: View {
 
     @ViewBuilder private func trailing(_ slot: CollapsedRender?) -> some View {
         let musicActive = pluginRuntime.musicEnabled
-        if let node = slot?.right, !(musicActive && playback.isPlaying) {
+        // While music plays only something live, such as a running timer, takes the place of the bars.
+        if let node = isSounding ? pluginRuntime.host.liveRender()?.right : slot?.right {
             NotchNodeRenderer(node: node) { _, _ in }.lineLimit(1).layoutPriority(1)
         } else if musicActive && eqStyle != "off" {
             FourBarEqualizer(
-                isPlaying: playback.isPlaying,
-                isDimmed: !isPill && playback.status == .mirroringExternal,
+                isPlaying: isSounding,
                 tint: playback.isAdPlaying ? MagnetiteColor.warning : equalizerTint
             )
             .matchedGeometryEffect(id: "eq", in: morphNS)

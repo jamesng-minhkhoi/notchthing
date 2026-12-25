@@ -702,7 +702,7 @@ struct PluginRuntimeTests {
         #expect(merged.contains(where: { $0.id == "com.notchthing.habit-tracker" }))
         #expect(merged.contains(where: { $0.id == "com.community.weather" }))
         let quickNotes = merged.first(where: { $0.id == "com.notchthing.quick-notes" })
-        #expect(quickNotes?.latestVersion == "2.1.0")
+        #expect(quickNotes?.latestVersion == "2.2.0")
         #expect(quickNotes?.permissions.contains(.notes) == true)
     }
 

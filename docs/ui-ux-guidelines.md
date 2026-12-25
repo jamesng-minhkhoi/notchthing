@@ -26,6 +26,8 @@ Binding UI/UX engineering rules learned from real macOS 14.2+ / hardware-notch r
 - **Vertical overflow inside cards:** Wrap dynamic plugin nodes in `ViewThatFits(in: .vertical)` → `ScrollView(.vertical, showsIndicators: false)`.
 - **NEVER use `LazyVGrid`** inside a borderless auto-sizing `NSHostingView` (`NSPanel`) — triggers AppKit `__NSWindowGetDisplayCycleObserverForLayout` `SIGABRT`. Use non-lazy `HStack`/`VStack` rows with horizontal swipe pagination (`cardsPerPage = 4`): two-finger trackpad swipe + click-drag via `.trackpadSwipe`, current ± 1 page rendered side by side, clickable page dots (no ‹ › arrow buttons).
 
+- **Say it once:** a card's header leaves out its closed-notch text when the card already shows it (`NotchAuraStyle.shows`). The small grid shows every plugin and scrolls; plugins give it one useful line with `summary`.
+
 ## 5. Unified Single-Container Morph & Calm Hardware Physics
 - **Single continuous silhouette:** Never branch `if isExpanded ... else if useNotchStyle ... else ...` into separate `.background`/`.clipShape` trees. Drive one `NotchMorphShape` (`topEarRadius`, `topCornerRadius`, `bottomRadius`) via `NotchMorphMetrics.resolve(...)`.
 - **Refined Magnetic spring contract:**

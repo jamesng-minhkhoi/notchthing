@@ -7,19 +7,26 @@ import WebKit
 @Observable
 final class PlaybackEngine: NSObject {
     private(set) var currentTrack: TrackRecord?
-    private(set) var status: PlaybackStatus = .stopped
+    var status: PlaybackStatus = .stopped
     private(set) var elapsedSeconds: Double = 0
     private(set) var durationSeconds: Double = 0
     private(set) var isAdPlaying: Bool = false
     private(set) var canSkipAd: Bool = false
     private(set) var playbackSpeed: Double = 1.0
     private(set) var sleepTimerRemaining: TimeInterval?
-    private(set) var stopAfterCurrentTrack: Bool = false
-    private(set) var loopEnabled: Bool = false
-    private(set) var shuffleEnabled: Bool = false
+    /// What was asked for, so the picker keeps showing it while the time runs down.
+    private(set) var sleepTimerMinutes: Int?
+    var afterTrack: AfterTrack = .next
     private(set) var activeSubView: HUDSubView = .player
-    private(set) var externalMirrorTitle: String?
-    private(set) var externalMirrorArtist: String?
+    var externalMirrorTitle: String?
+    var externalMirrorArtist: String?
+    var externalPlayer: ExternalPlayer?
+    var isExternalPaused = false
+    @ObservationIgnored var externalCommandCount = 0
+    /// Songs that failed since one last really played, so skipping past them ends.
+    @ObservationIgnored var failedTrackIDs: Set<UUID> = []
+    static let fileMovedMessage = "File moved"
+    var onExternalCommand: ((ExternalPlayer.Command, ExternalPlayer) -> Void)?
 
     @ObservationIgnored nonisolated(unsafe) var avPlayer: AVPlayer?
     @ObservationIgnored nonisolated(unsafe) var activeSecurityScopedURL: URL?
@@ -99,8 +106,7 @@ final class PlaybackEngine: NSObject {
         playbackGeneration += 1
         didNotifyTrackEnd = false
         currentTrack = track
-        externalMirrorTitle = nil
-        externalMirrorArtist = nil
+        clearExternalMirror()
         elapsedSeconds = 0
         durationSeconds = track.durationSeconds ?? 0
         isAdPlaying = false
@@ -141,19 +147,25 @@ extension PlaybackEngine {
         switch status {
         case .playing: pause()
         case .paused: resume()
-        case .stopped:
+        case .stopped, .error:
             if let track = currentTrack { play(track) }
-        default: break
+        case .mirroringExternal: controlExternalPlayer(.playPause)
+        case .loading: break
         }
     }
 
     func pause() {
+        if isMirroring {
+            if !isExternalPaused { controlExternalPlayer(.playPause) }
+            return
+        }
         errorAdvanceTask?.cancel()
         errorAdvanceTask = nil
+        guard status == .playing || status == .loading else { return }
         avPlayer?.pause()
         webTimerTask?.cancel()
         webTimerTask = nil
-        webView?.evaluateJavaScript("document.querySelector('video,audio')?.pause();")
+        webView?.evaluateJavaScript("\(Self.mediaJS)?.pause();")
         if isSpotifyDesktopActive { pauseSpotifyDesktop() }
         status = .paused
         updateNowPlayingInfo()
@@ -183,7 +195,7 @@ extension PlaybackEngine {
         avPlayer?.rate = Float(playbackSpeed)
         if let webView {
             let rate = supportsSpeedControl ? playbackSpeed : 1.0
-            webView.evaluateJavaScript("var v=document.querySelector('video,audio');if(v){v.playbackRate=\(rate);v.play();}")
+            webView.evaluateJavaScript("var v=\(Self.mediaJS);if(v){v.playbackRate=\(rate);v.play();}")
         }
         status = .playing
         if avPlayer == nil, webView != nil { startWebProgressPolling() }
@@ -196,7 +208,7 @@ extension PlaybackEngine {
         errorAdvanceTask?.cancel()
         errorAdvanceTask = nil
         webViewWasReclaimedWhilePaused = false
-        stopAfterCurrentTrack = false
+        if afterTrack == .stop { afterTrack = .next }
         stopCurrentAdapters()
         teardownWebView()
         playbackGeneration += 1
@@ -213,7 +225,7 @@ extension PlaybackEngine {
         let clamped = max(0, min(seconds, max(durationSeconds, 1)))
         elapsedSeconds = clamped
         avPlayer?.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
-        webView?.evaluateJavaScript("var v=document.querySelector('video,audio');if(v)v.currentTime=\(clamped);")
+        webView?.evaluateJavaScript("var v=\(Self.mediaJS);if(v)v.currentTime=\(clamped);")
         updateNowPlayingInfo()
     }
 
@@ -221,11 +233,7 @@ extension PlaybackEngine {
         guard supportsSpeedControl else { return }
         playbackSpeed = speed
         if status == .playing { avPlayer?.rate = Float(speed) }
-        webView?.evaluateJavaScript("var v=document.querySelector('video,audio');if(v)v.playbackRate=\(speed);")
-    }
-
-    func setStopAfterCurrentTrack(_ enabled: Bool) {
-        stopAfterCurrentTrack = enabled
+        webView?.evaluateJavaScript("var v=\(Self.mediaJS);if(v)v.playbackRate=\(speed);")
     }
 
     func setSubView(_ view: HUDSubView) {
@@ -239,6 +247,7 @@ extension PlaybackEngine {
 
     func setSleepTimer(minutes: Int?) {
         sleepTimerTask?.cancel()
+        sleepTimerMinutes = minutes
         guard let minutes else {
             sleepTimerRemaining = nil
             return
@@ -252,23 +261,10 @@ extension PlaybackEngine {
                 if self.sleepTimerRemaining == 0 {
                     self.pause()
                     self.sleepTimerRemaining = nil
+                    self.sleepTimerMinutes = nil
                     break
                 }
             }
-        }
-    }
-
-    func updateExternalMirror(title: String?, artist: String?, isExternalPlaying: Bool) {
-        // Preemption rule: never hijack if stash is playing or paused; only when stopped
-        guard status == .stopped || status == .mirroringExternal else { return }
-        if isExternalPlaying, let title, !title.isEmpty {
-            externalMirrorTitle = title
-            externalMirrorArtist = artist ?? "External App"
-            status = .mirroringExternal
-        } else if status == .mirroringExternal {
-            externalMirrorTitle = nil
-            externalMirrorArtist = nil
-            status = .stopped
         }
     }
 
@@ -332,13 +328,18 @@ extension PlaybackEngine {
         webTimerTask = nil
         errorAdvanceTask?.cancel()
         status = .error(message)
+        if let id = currentTrack?.id { failedTrackIDs.insert(id) }
+        // A moved file can be fixed from here, so leave time to reach for the button.
+        let wait: Double = message == Self.fileMovedMessage ? 8 : 3
         let expectedGen = playbackGeneration
         errorAdvanceTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(wait))
             guard let self, !Task.isCancelled, self.playbackGeneration == expectedGen else { return }
             if case .error = self.status { self.onPlaybackError?() }
         }
     }
+
+    func cancelErrorAdvance() { errorAdvanceTask?.cancel() }
 
     nonisolated private func cleanupUIOnDeinit(webView: WKWebView?, panel: NSPanel?) {
         guard webView != nil || panel != nil else { return }
@@ -360,27 +361,11 @@ extension PlaybackEngine {
         }
     }
 
-    private func recreateReclaimedAdapter(for track: TrackRecord, resumeAt: Double) {
-        switch track.source {
-        case .youtube:
-            playYouTubeEmbed(track, startAt: resumeAt)
-        case .soundcloud:
-            playSoundCloudEmbed(track)
-        case .spotify:
-            playSpotifyBridge(track)
-        case .local:
-            break
-        }
-    }
-    func toggleLoop() { loopEnabled.toggle() }
-    func toggleShuffle() { shuffleEnabled.toggle() }
-
     func clearCurrentTrack() {
         stop()
         currentTrack = nil
         durationSeconds = 0
-        externalMirrorTitle = nil
-        externalMirrorArtist = nil
+        clearExternalMirror()
     }
 
     func syncCurrentTrack(_ updated: TrackRecord) {
@@ -391,6 +376,7 @@ extension PlaybackEngine {
 
     func updateWebProgress(elapsed: Double, duration: Double) {
         if elapsed.isFinite, elapsed >= 0 { elapsedSeconds = elapsed }
+        if elapsed > 0.5 { failedTrackIDs.removeAll() }
         if duration.isFinite, duration > 0, abs(durationSeconds - duration) > 0.5 {
             durationSeconds = duration
             if !isAdPlaying, let trackID = currentTrack?.id {
@@ -399,7 +385,7 @@ extension PlaybackEngine {
         }
         if !isAdPlaying, duration.isFinite, duration > 2, elapsed >= duration - 0.8, !didNotifyTrackEnd {
             didNotifyTrackEnd = true
-            webView?.evaluateJavaScript("document.querySelector('video,audio')?.pause();")
+            webView?.evaluateJavaScript("\(Self.mediaJS)?.pause();")
             onTrackEnded?()
         }
     }

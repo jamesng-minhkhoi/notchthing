@@ -61,8 +61,7 @@ struct HUDFixture {
     var hud: NotchHUDView {
         NotchHUDView(
             windowState: state, playback: playback, library: library, pluginRuntime: runtime,
-            onOpenSpotlight: {}, onOpenPluginStore: {}, onDetachMiniPlayer: {}, onHandleDroppedURLs: { _, _ in },
-            onDropStarted: { _ in }, onDropFailed: { _ in }, onSwipeSkip: { _ in }, onHoverChanged: { _ in },
+            onOpenSpotlight: {}, onOpenPluginStore: {}, onDetachMiniPlayer: {}, onDropped: { _, _ in }, onDropFailed: { _ in }, onSwipeSkip: { _ in }, onHoverChanged: { _ in },
             onCollapse: {}, onDragEntered: {}, onDragExited: {}
         )
     }

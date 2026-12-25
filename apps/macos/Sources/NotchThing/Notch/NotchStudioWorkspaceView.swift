@@ -176,7 +176,7 @@ struct NotchStudioWorkspaceView: View {
                         .foregroundStyle(look.ink)
                     Spacer()
                     if eqStyle != "off" {
-                        FourBarEqualizer(isPlaying: playback.isPlaying, tint: eqTint)
+                        FourBarEqualizer(isPlaying: playback.showsPause, tint: eqTint)
                     }
                 }
                 .contentShape(Rectangle())
@@ -185,20 +185,20 @@ struct NotchStudioWorkspaceView: View {
             .focusEffectDisabled()
 
             HStack(spacing: 9) {
-                NotchArtworkTile(size: 40, radius: 9, artworkURLString: liveTrack?.artworkURLString)
+                NowPlayingArtwork(playback: playback, track: liveTrack, size: 40, radius: 9)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(liveTrack?.title ?? playback.externalMirrorTitle ?? "Drop a track")
+                    Text(playback.externalMirrorTitle ?? liveTrack?.title ?? "Drop a song")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(look.ink)
                         .lineLimit(1)
-                    Text(liveTrack?.artist ?? playback.externalMirrorArtist ?? "YouTube · Spotify · Local")
+                    Text(playback.errorMessage ?? playback.externalSubtitle ?? liveTrack?.artist ?? "YouTube · Spotify · Local")
                         .font(.system(size: 10.5))
                         .foregroundStyle(look.sub)
                         .lineLimit(1)
                 }
             }
 
-            StudioMusicProgressBar(playback: playback, look: look)
+            if !playback.isMirroring { StudioMusicProgressBar(playback: playback, look: look) }
 
             Spacer(minLength: 2)
 
@@ -208,14 +208,14 @@ struct NotchStudioWorkspaceView: View {
                 Button {
                     playback.togglePlayPause()
                 } label: {
-                    Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
+                    Image(systemName: playback.showsPause ? "pause.fill" : "play.fill")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(look.onInk)
                         .frame(width: 28, height: 28)
                         .background(look.isStandard ? Color.white : look.ink, in: Circle())
                 }
                 .buttonStyle(MagnetiteTabButtonStyle(pressedScale: 0.92))
-                .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
+                .accessibilityLabel(playback.showsPause ? "Pause" : "Play")
                 .focusEffectDisabled()
                 IconHaloButton(systemName: "forward.fill", label: "Next", size: 12) { onSwipeSkip(true) }
                 Spacer()
@@ -232,7 +232,10 @@ struct NotchStudioWorkspaceView: View {
                 pluginRuntime.host.dispatchAction(pluginId: manifest.id, actionId: actionId, payloadJSON: payloadJSON)
             }
         }
-        let statusTag = NotchAuraStyle.textValue(of: collapsed?.right)
+        let card = pluginRuntime.host.renderCard(pluginId: manifest.id)
+        let closedText = NotchAuraStyle.textValue(of: collapsed?.right)
+        // The header doesn't repeat what the card below already says.
+        let statusTag = closedText.flatMap { NotchAuraStyle.shows($0, in: card) ? nil : $0 }
 
         return VStack(alignment: .leading, spacing: 8) {
             Button {
@@ -260,7 +263,7 @@ struct NotchStudioWorkspaceView: View {
             .buttonStyle(.plain)
             .focusEffectDisabled()
 
-            if let node = pluginRuntime.host.renderCard(pluginId: manifest.id) {
+            if let node = card {
                 ViewThatFits(in: .vertical) {
                     NotchNodeRenderer(node: node, onAction: dispatch).frame(maxWidth: .infinity, alignment: rootAlignment(node))
                     ScrollView(.vertical, showsIndicators: false) {

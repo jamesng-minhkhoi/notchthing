@@ -31,6 +31,7 @@ definePlugin({
       }),
       priority: 70,
       accentColor: "amber",
+      live: true, // shows instead of the music bars while it runs
     };
   },
 

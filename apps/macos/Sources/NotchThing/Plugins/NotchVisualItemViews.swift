@@ -139,7 +139,7 @@ struct NotchVisualMosaicView: View {
         } else {
             let cols = max(1, columns)
             let gap: CGFloat = compact ? 6 : 9
-            let visible = Array(items.prefix(compact ? 4 : 6))
+            let visible = compact ? Array(items.prefix(4)) : items
             let rows: [[(Int, VisualItem)]] = stride(from: 0, to: visible.count, by: cols).map { start in
                 (start..<min(start + cols, visible.count)).map { ($0, visible[$0]) }
             }
@@ -148,6 +148,8 @@ struct NotchVisualMosaicView: View {
                     HStack(spacing: gap) {
                         ForEach(row, id: \.1.id) { idx, item in
                             tileCard(item: item, index: idx)
+                                .preference(key: SelectedTileKey.self, value: !compact && item.selected == true ? item.id : nil)
+                                .id(item.id)
                         }
                         if row.count < cols {
                             ForEach(0..<(cols - row.count), id: \.self) { _ in
@@ -167,7 +169,7 @@ struct NotchVisualMosaicView: View {
         return ZStack(alignment: .topTrailing) {
             VisualItemTileBody(item: item, compact: compact)
                 .frame(minWidth: 0, maxWidth: .infinity)
-                .frame(height: compact ? 54 : 78)
+                .frame(height: compact ? 54 : (columns > 2 ? 62 : 78))
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)

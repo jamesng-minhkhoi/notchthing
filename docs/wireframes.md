@@ -138,13 +138,13 @@ Every surface from [ui-ontology.md](ui-ontology.md) with exact `comp.*`, `motion
 |             File moved · Local                                        |
 |    [30x30]  Let It Happen (48% opacity)                   [wifi.slash]|  <- offline
 +-----------------------------------------------------------------------+
-|  ↵ Play · ⌘↵ Next · ⌘T Tag · ⌘M Move · ⌫ Del                          |
+|  ↵ Play · ⌘↵ Play next · ⌘⌫ Remove                                     |
 +-----------------------------------------------------------------------+
 ```
 - **Empty State:** `comp.emptyState` (`empty-notch-drop.svg` + `texts-reveal` + `[Import Local Files…]`).
 - **Missing File / TCC Denial:** `missingFile` shows `"File moved · Local"` + `[Locate…]`; `tccDenied` shows `"Folder access needed"` + `[Grant Access…]`.
 - **Up Next Tab:** Uses `comp.queueRow` (`to-do-reorder` drag-reorder).
-- **Delete (`⌫`):** Runs `delete-with-smoky-dissolve` (`320ms`) + `surface.dropToast` (`⌘Z` Undo `3s`).
+- **Remove (`⌘⌫`):** Runs `delete-with-smoky-dissolve` (`320ms`) + `surface.dropToast` (`⌘Z` Undo `6s`).
 - **Delete Folder:** `comp.confirmationDialog` (`"Move N tracks to Inbox and delete folder?"`).
 
 ---
@@ -160,7 +160,7 @@ Every surface from [ui-ontology.md](ui-ontology.md) with exact `comp.*`, `motion
 ---
 
 ## 6. `surface.menuBarItem`, `surface.onboarding`, `surface.settings`, `surface.sparkleUpdate`
-- **`surface.menuBarItem`:** `menubar-icon.svg` (`18×18pt`) drop target -> `Inbox`; click opens `NSMenu` (`Open Library ⌘K`, `Paste URL ⌘⇧V`, `Check for Updates…`, `Settings… ⌘,`, `Quit`).
+- **`surface.menuBarItem`:** `menubar-icon.svg` (`18×18pt`) drop target -> `Inbox`; click opens `NSMenu` (`Open Library ⌘K`, `Paste into Notch ⌘⇧V`, `Check for Updates…`, `Settings… ⌘,`, `Quit`).
 - **`surface.onboarding` (`380pt`, First Launch):** App icon + welcome + `comp.toggle` (`"Share anonymous error & source telemetry (no track names or URLs)"`, off by default) + `comp.buttonPrimary` (`Get Started`).
 - **`surface.settings` (`520×400pt`, macOS `Settings`):** Tabs: `General` (Launch at Login `comp.toggle`, Show over Fullscreen, Dock Icon, Mirror System Now Playing, Active Display Picker), `Shortcuts` (`Toggle Notch`, `⌘⇧V`, `⌘K`, `Two-finger swipe`), `Backup` (Export/Import JSON & M3U), `Pro License` (Key `comp.textInput` + `Activate` / `Deactivate`).
 - **`surface.sparkleUpdate`:** Sparkle 2 EdDSA prompt; defers `"Install & Relaunch"` while playback is active.

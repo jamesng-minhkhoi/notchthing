@@ -8,6 +8,8 @@ import Testing
 struct HUDFitTests {
     private func scrollRoom(_ page: String, hardwareNotch: Bool) async throws -> CGFloat? {
         let fixture = try HUDFixture(music: false)
+        // Enough rows to need scrolling: Pocket draws every item.
+        if page == "file-shelf" { for i in 0..<12 { _ = fixture.runtime.routeTextDropPluginName("item \(i)", to: fixture.id(page)) } }
         fixture.state.isExpanded = true
         fixture.state.hasHardwareNotch = hardwareNotch
         if hardwareNotch { fixture.state.hardwareNotchHeight = 38 }

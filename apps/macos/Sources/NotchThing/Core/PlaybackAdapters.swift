@@ -51,7 +51,7 @@ final class WebPlaybackDelegate: NSObject, WKNavigationDelegate {
               try{ mp.setPlaybackQualityRange('\(targetQuality)','\(targetQuality)'); }catch(e){}
             }
           }
-          var v=document.querySelector('video,audio');
+          var v=\(PlaybackEngine.mediaJS);
           var errEl=document.querySelector('.ytp-error-content-wrap-reason,.ytp-error-content-wrap');
           var err=errEl?errEl.innerText.trim():'';
           if(v){
@@ -94,7 +94,7 @@ extension PlaybackEngine {
         let fallback = URL(string: track.urlString)?.path ?? track.urlString
         let resolved = BookmarkStore.resolve(bookmarkData: track.bookmarkData, fallbackPath: fallback)
         guard let fileURL = resolved.url else {
-            markError(resolved.health == .tccDenied ? "Folder access needed" : "File moved")
+            markError(resolved.health == .tccDenied ? "Folder access needed" : Self.fileMovedMessage)
             return
         }
         if fileURL.startAccessingSecurityScopedResource() {
@@ -203,23 +203,6 @@ extension PlaybackEngine {
                 controller.add(list)
             }
         }
-    }
-
-    func playSoundCloudEmbed(_ track: TrackRecord) {
-        guard let encoded = track.urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
-            markError("Invalid SoundCloud URL")
-            return
-        }
-        let embedView = ensureWebView()
-        let html = """
-        <!doctype html><html><body style="margin:0;background:#000;">
-        <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay"
-          src="https://w.soundcloud.com/player/?url=\(encoded)&auto_play=true"></iframe>
-        </body></html>
-        """
-        TraceLog.write("SoundCloud", "loading url=\(track.urlString)")
-        embedView.loadHTMLString(html, baseURL: URL(string: "https://soundcloud.com"))
-        markPlaying()
     }
 
     func playSpotifyBridge(_ track: TrackRecord) {
@@ -341,7 +324,7 @@ extension PlaybackEngine {
         let expectedGen = playbackGeneration
         let js = """
         (function(){
-          var v=document.querySelector('video,audio');
+          var v=\(Self.mediaJS);
           if(!v) return null;
           if(v.muted){ v.muted=false; v.volume=1.0; }
           var muteBtn=document.querySelector('.ytp-mute-button');
@@ -353,7 +336,7 @@ extension PlaybackEngine {
           var skipBtn=document.querySelector(skipSel);
           var skipTxt=skipBtn?(skipBtn.innerText||'').trim():'';
           var canSkip=!!(isAd && skipBtn && skipBtn.offsetParent!==null && !skipBtn.disabled && !/^\\d+$/.test(skipTxt));
-          return {t:v.currentTime||0, d:v.duration||0, p:v.paused, m:v.muted, vol:v.volume, rs:v.readyState, ad:isAd, skip:canSkip};
+          return {t:v.currentTime||0, d:v.duration||0, p:v.paused, m:v.muted, vol:v.volume, rs:v.readyState, e:v.ntError||'', ad:isAd, skip:canSkip};
         })();
         """
         webView.evaluateJavaScript(js) { [weak self] res, _ in
@@ -372,6 +355,7 @@ extension PlaybackEngine {
             }
             MainActor.assumeIsolated {
                 guard let self, self.playbackGeneration == expectedGen, self.status == .playing else { return }
+                if let err = dict["e"] as? String, !err.isEmpty { self.markError(err); return }
                 self.updateAdState(isAd: isAd, canSkip: canSkip)
                 self.updateWebProgress(elapsed: elapsed, duration: dur)
             }

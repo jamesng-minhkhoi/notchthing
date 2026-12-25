@@ -164,9 +164,9 @@ definePlugin({
     if (!hs.length) return null;
     return {
       left: ui.icon("note.text", { color: "amber", size: 11 }),
-      right: ui.text("Notes", { size: "xs", mono: true, color: "secondary" }),
       priority: 35,
-      accentColor: "amber"
+      accentColor: "amber",
+      summary: hs[0].title || "Untitled"
     };
   },
 

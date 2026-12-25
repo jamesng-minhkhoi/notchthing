@@ -161,12 +161,21 @@ public struct CollapsedRender: Codable, Equatable, Sendable {
     public let right: NotchNode?
     public let priority: Int?
     public let accentColor: NotchColorToken?
+    /// True while something is going on that shouldn't be covered by the music bars.
+    public let live: Bool?
+    /// One short line for the small Overview grid, such as the latest note.
+    public let summary: String?
 
-    public init(left: NotchNode?, right: NotchNode?, priority: Int?, accentColor: NotchColorToken? = nil) {
+    public init(
+        left: NotchNode?, right: NotchNode?, priority: Int?, accentColor: NotchColorToken? = nil,
+        live: Bool? = nil, summary: String? = nil
+    ) {
         self.left = left
         self.right = right
         self.priority = priority
         self.accentColor = accentColor
+        self.live = live
+        self.summary = summary
     }
 }
 

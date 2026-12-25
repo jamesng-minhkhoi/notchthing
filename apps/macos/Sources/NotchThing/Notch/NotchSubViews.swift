@@ -76,20 +76,21 @@ struct DetachedMiniPlayerView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            NotchArtworkTile(size: 44, radius: MagnetiteRadius.md, artworkURLString: playback.currentTrack?.artworkURLString)
+            NowPlayingArtwork(playback: playback, track: playback.currentTrack, size: 44, radius: MagnetiteRadius.md)
             VStack(alignment: .leading, spacing: 2) {
-                Text(playback.currentTrack?.title ?? "Idle")
+                Text(playback.externalMirrorTitle ?? playback.currentTrack?.title ?? "Idle")
                     .font(MagnetiteFont.rowTitle)
                     .foregroundStyle(MagnetiteColor.textPrimary)
                     .lineLimit(1)
                 let el = PrecisionPillScrub.formatTime(playback.elapsedSeconds)
                 let dur = PrecisionPillScrub.formatTime(playback.durationSeconds)
-                Text("\(el) / \(dur)")
+                Text(playback.externalSubtitle ?? "\(el) / \(dur)")
+                    .lineLimit(1)
                     .font(MagnetiteFont.timestamp)
                     .foregroundStyle(MagnetiteColor.textSecondary)
             }
             Spacer(minLength: 4)
-            IconHaloButton(systemName: playback.isPlaying ? "pause.fill" : "play.fill", label: "Play or Pause", size: 13) {
+            IconHaloButton(systemName: playback.showsPause ? "pause.fill" : "play.fill", label: "Play or Pause", size: 13) {
                 playback.togglePlayPause()
             }
             IconHaloButton(systemName: "forward.fill", label: "Next", size: 12) { onNext() }
@@ -108,6 +109,22 @@ struct DetachedMiniPlayerView: View {
     }
 }
 
+/// The song's cover, or the icon of the other app that is playing.
+struct NowPlayingArtwork: View {
+    let playback: PlaybackEngine
+    let track: TrackRecord?
+    let size: CGFloat
+    let radius: CGFloat
+
+    var body: some View {
+        if playback.isMirroring, let icon = playback.externalPlayer?.icon {
+            Image(nsImage: icon).resizable().frame(width: size, height: size).accessibilityHidden(true)
+        } else {
+            NotchArtworkTile(size: size, radius: radius, artworkURLString: playback.isMirroring ? nil : track?.artworkURLString)
+        }
+    }
+}
+
 struct NotchPlayerStageView: View {
     @Environment(\.notchStyle) private var look
     let playback: PlaybackEngine
@@ -119,6 +136,7 @@ struct NotchPlayerStageView: View {
     let equalizerTint: Color
     let twoFingerSwipe: Bool
     let morphNS: Namespace.ID
+    var onLocateTrack: (TrackRecord) -> Void = { _ in }
     let onSwipeSkip: (Bool) -> Void
     let onDetachMiniPlayer: () -> Void
     let onOpenSpotlight: () -> Void
@@ -126,7 +144,7 @@ struct NotchPlayerStageView: View {
     var body: some View {
         VStack(spacing: MagnetiteSpace.s3) {
             HStack(spacing: 14) {
-                NotchArtworkTile(size: 64, radius: MagnetiteRadius.art, artworkURLString: liveTrack?.artworkURLString)
+                NowPlayingArtwork(playback: playback, track: liveTrack, size: 64, radius: MagnetiteRadius.art)
                     .matchedGeometryEffect(id: "art", in: morphNS)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -139,44 +157,55 @@ struct NotchPlayerStageView: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                if playback.isAdPlaying && playback.canSkipAd {
+                if playback.isFileMissing, let track = liveTrack {
+                    PrimaryPillButton(title: "Locate…") { onLocateTrack(track) }.fixedSize()
+                } else if playback.errorMessage != nil {
+                    PrimaryPillButton(title: "Try again") { playback.togglePlayPause() }.fixedSize()
+                } else if playback.isAdPlaying && playback.canSkipAd {
                     PrimaryPillButton(title: "Skip Ad ⏭") { playback.skipYouTubeAd() }
                 } else {
                     if playback.isPlaying && playback.durationSeconds == 0 && liveTrack?.source == .youtube {
                         ProgressView().controlSize(.mini).tint(look.sub)
                     }
                     if eqStyle != "off" {
-                        FourBarEqualizer(isPlaying: playback.isPlaying, tint: equalizerTint)
+                        FourBarEqualizer(isPlaying: playback.showsPause, tint: equalizerTint)
                             .matchedGeometryEffect(id: "eq", in: morphNS)
                     }
                 }
             }
 
-            PrecisionPillScrub(
-                elapsed: playback.elapsedSeconds,
-                duration: playback.durationSeconds,
-                isAd: playback.isAdPlaying,
-                onSeek: { if !playback.isAdPlaying { playback.seek(to: $0) } }
-            )
+            if !playback.isMirroring {
+                PrecisionPillScrub(
+                    elapsed: playback.elapsedSeconds,
+                    duration: playback.durationSeconds,
+                    isAd: playback.isAdPlaying,
+                    onSeek: { if !playback.isAdPlaying { playback.seek(to: $0) } }
+                )
+            }
 
             HStack {
                 HStack(spacing: MagnetiteSpace.s2) {
                     IconHaloButton(systemName: "backward.fill", label: "Previous Track") { onSwipeSkip(false) }
                     IconHaloButton(
-                        systemName: playback.isPlaying ? "pause.fill" : "play.fill",
-                        label: playback.isPlaying ? "Pause" : "Play",
+                        systemName: playback.showsPause ? "pause.fill" : "play.fill",
+                        label: playback.showsPause ? "Pause" : "Play",
                         size: 18
                     ) { playback.togglePlayPause() }
                     IconHaloButton(systemName: "forward.fill", label: "Next Track") { onSwipeSkip(true) }
                 }
                 Spacer()
-                NotchPlayerAuxControls(
-                    playback: playback,
-                    library: library,
-                    liveTrack: liveTrack,
-                    onDetachMiniPlayer: onDetachMiniPlayer,
-                    onOpenSpotlight: onOpenSpotlight
-                )
+                if playback.isMirroring, let player = playback.externalPlayer {
+                    SoftPillButton(title: "Open \(player.rawValue)") { player.open() }.fixedSize()
+                    IconHaloButton(systemName: "list.bullet", label: "Library", tint: look.sub) { onOpenSpotlight() }
+                } else {
+                    NotchPlayerAuxControls(
+                        playback: playback,
+                        library: library,
+                        liveTrack: liveTrack,
+                        onDetachMiniPlayer: onDetachMiniPlayer,
+                        onOpenSpotlight: onOpenSpotlight
+                    )
+                }
             }
             // The 30pt hit areas are wider than their icons; pull the row out so the icons meet the time bar's edges.
             .padding(.leading, -3)

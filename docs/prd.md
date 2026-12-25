@@ -80,7 +80,7 @@ so the notch is my single playback hub.
 - **Dual-mode Now Playing & preemption:** Primary mode is the user's stashed queue. External Now Playing mirroring activates *only* when stash state is `stopped/idle` (pausing a stashed track does not auto-hijack the HUD) and ignores events from the app's own `WKWebView` or active Spotify-stash handoff (`declared` -> `failure-tested`). Starting a stashed track yields/pauses active mirrored external playback where supported (`declared` -> `device`).
 - **macOS media keys & end-of-track advance:** Publishes active stashed track to `MPNowPlayingInfoCenter`, responds to `MPRemoteCommandCenter` media keys, and auto-advances through the active queue/folder (respecting Loop/Shuffle) (`declared` -> `device`).
 - **Audio output device switcher:** Lists active CoreAudio output devices (`MacBook Speakers`, AirPods, external DACs) and sets the **macOS system default output device** (`AudioObjectSetPropertyData`) so local, `WKWebView`, and Spotify audio route consistently (`declared` -> `device`).
-- **Playback speed & sleep timer:** Adjusts `0.5x`–`2.0x` on Local and YouTube; disables cleanly with `"1.0x (Unavailable for Spotify/SoundCloud)"` on adapters without speed APIs. Sleep timer supports `15m / 30m / 60m` and `"Stop after current track"` (`declared` -> `interactive`).
+- **Playback speed & sleep timer:** Adjusts `0.5x`–`2.0x` on Local and YouTube; disables cleanly with `"1.0x (Unavailable for Spotify/SoundCloud)"` on adapters without speed APIs. Sleep timer supports `15m / 30m / custom` and shows the time left. "When it ends" picks `Next / Shuffle / Repeat / Stop` (`declared` -> `interactive`).
 
 ### 5. Full Library: Spotlight (`⌘K`), Folders, Tags, Favorites & Backup
 **Job story:**
@@ -89,7 +89,7 @@ I want folders, tags, favorites, instant search, queue management, and library b
 so my curated music stash stays organized and portable.
 
 **Acceptance criteria:**
-- **Spotlight instant search & keyboard nav:** Opening Spotlight (`⌘K` or Library button) focuses the search input; typing filters by title, artist/channel, folder, `#tag`, and source type in `< 50ms` across 500+ tracks. Supports `↑/↓`, `↵` Play, `⌘↵` Play Next, `⌘T` Tag, `⌘M` Move, and `⌫` Remove (`declared` -> `device`).
+- **Spotlight instant search & keyboard nav:** Opening Spotlight (`⌘K` or Library button) focuses the search input; typing filters by title, artist/channel, folder, `#tag`, and source type in `< 50ms` across 500+ tracks. Supports `↑/↓`, `↵` Play, `⌘↵` Play Next, `⌘T` Tag, `⌘M` Move, and `⌘⌫` Remove (in Up Next it only takes the song off the queue) (`declared` -> `device`).
 - **Folders & non-destructive delete:** Create, rename, reorder, and delete folders; deleting a folder prompts `"Move N tracks to Inbox and delete folder?"` (`declared` -> `interactive`).
 - **Tags & Favorites:** Add/remove normalized tags (trimmed, lowercase, stripped `#`, max 32 chars) and filter by one or more tags. Users can favorite/star tracks (`like-button`) and filter by Favorites (`declared` -> `interactive`).
 - **Up Next Queue:** Spotlight includes an `Up Next` queue view/tab supporting `"Play Next"`, `"Play Folder/Filter"`, and drag-reordering (`to-do-reorder`) (`declared` -> `interactive`).
@@ -120,7 +120,7 @@ so my curated music stash stays organized and portable.
 - **Offline:** Local files play normally; streaming rows dim to `48%` opacity with `wifi.slash` indicator.
 - **Permission-Denied:** TCC folder denial offers `[Grant Access…]`.
 - **Partial / Degraded:** Mixed batch drops ingest valid audio and summarize skipped items; Spotify without Desktop app shows `"30s Preview"`.
-- **Deleting + Undo:** Removing a track (`⌫`) runs smoky dissolve (`320ms`) with a `3s` `⌘Z` Undo toast; deleting a folder confirms moving tracks to `Inbox`.
+- **Deleting + Undo:** Removing a track (`⌘⌫`) shows a `6s` Undo bar (`⌘Z` too) that puts it back where it was; deleting a folder confirms moving tracks to `Inbox`.
 - **Update Available (Sparkle):** Update prompt elevates cleanly above active windows even in `LSUIElement` mode.
 
 ---

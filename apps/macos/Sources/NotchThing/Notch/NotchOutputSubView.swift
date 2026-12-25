@@ -13,13 +13,14 @@ struct NotchOutputSubView: View {
     @State private var numberPopBlur: CGFloat = 0
     @Namespace private var speedNS
     @Namespace private var sleepNS
+    @Namespace private var afterNS
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             outputRow
             speedRow
             sleepRow
-            stopAfterTrackRow
+            afterTrackRow
         }
         .focusEffectDisabled()
         .onAppear { devices = AudioOutputSwitcher.availableOutputDevices() }
@@ -92,24 +93,28 @@ struct NotchOutputSubView: View {
     private var sleepRow: some View {
         HStack {
             Text("Sleep").font(MagnetiteFont.rowSub).foregroundStyle(look.sub)
+            if !isEditingCustom, let left = playback.sleepTimerRemaining {
+                Text("\(Int(ceil(left / 60))) min left")
+                    .font(MagnetiteFont.rowSub.monospacedDigit())
+                    .foregroundStyle(look.ink)
+            }
             Spacer()
             if isEditingCustom {
                 customSleepTrack
             } else {
                 HStack(spacing: 2) {
-                    let activeMins = playback.sleepTimerRemaining.map { Int(ceil($0 / 60)) }
-                    let isOff = playback.sleepTimerRemaining == nil
-                    let isCustom = activeMins != nil && activeMins != 15 && activeMins != 30
-                    sleepSegment(label: "Off", selected: isOff) {
+                    let chosen = playback.sleepTimerMinutes
+                    let isCustom = chosen != nil && chosen != 15 && chosen != 30
+                    segment("Off", selected: chosen == nil, in: sleepNS) {
                         playback.setSleepTimer(minutes: nil)
                     }
-                    sleepSegment(label: "15m", selected: activeMins == 15) {
+                    segment("15m", selected: chosen == 15, in: sleepNS) {
                         playback.setSleepTimer(minutes: 15)
                     }
-                    sleepSegment(label: "30m", selected: activeMins == 30) {
+                    segment("30m", selected: chosen == 30, in: sleepNS) {
                         playback.setSleepTimer(minutes: 30)
                     }
-                    sleepSegment(label: isCustom ? "\(activeMins ?? 0)m" : "Custom", selected: isCustom) {
+                    segment(isCustom ? "\(chosen ?? 0)m" : "Custom", selected: isCustom, in: sleepNS) {
                         withAnimation(MagnetiteMotion.primitive) { isEditingCustom = true }
                     }
                 }
@@ -120,21 +125,18 @@ struct NotchOutputSubView: View {
         }
     }
 
-    private var stopAfterTrackRow: some View {
+    private var afterTrackRow: some View {
         HStack {
-            Text("Stop after current track")
-                .font(MagnetiteFont.rowSub)
-                .foregroundStyle(look.sub)
+            Text("When it ends").font(MagnetiteFont.rowSub).foregroundStyle(look.sub)
             Spacer()
-            Toggle(
-                "Stop after current track",
-                isOn: Binding(
-                    get: { playback.stopAfterCurrentTrack },
-                    set: { playback.setStopAfterCurrentTrack($0) }
-                )
-            )
-            .labelsHidden()
-            .toggleStyle(.settingsSwitch)
+            HStack(spacing: 2) {
+                ForEach(AfterTrack.allCases, id: \.self) { choice in
+                    segment(choice.rawValue, selected: playback.afterTrack == choice, in: afterNS) { playback.afterTrack = choice }
+                }
+            }
+            .padding(2)
+            .background(Capsule(style: .continuous).fill(look.wash(0.05)))
+            .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.08), lineWidth: 0.5))
         }
     }
 
@@ -175,7 +177,7 @@ struct NotchOutputSubView: View {
         .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.14), lineWidth: 0.5))
     }
 
-    private func sleepSegment(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func segment(_ label: String, selected: Bool, in thumb: Namespace.ID, action: @escaping () -> Void) -> some View {
         Button {
             withAnimation(MagnetiteMotion.snap) { action() }
         } label: {
@@ -189,11 +191,12 @@ struct NotchOutputSubView: View {
                         Capsule(style: .continuous)
                             .fill(look.wash(0.16))
                             .overlay(Capsule(style: .continuous).strokeBorder(look.wash(0.14), lineWidth: 0.5))
-                            .matchedGeometryEffect(id: "sleepThumb", in: sleepNS)
+                            .matchedGeometryEffect(id: "thumb", in: thumb)
                     }
                 }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func trackMiniButton(

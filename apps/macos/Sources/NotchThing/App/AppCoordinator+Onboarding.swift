@@ -26,7 +26,7 @@ extension AppCoordinator {
         ))
         tour.onTrySample = { [weak self] in
             guard let url = URL(string: "https://www.youtube.com/watch?v=HjdwKU5z8zk") else { return }
-            Task { @MainActor [weak self] in await self?.ingest(urls: [url], folder: LibraryStore.defaultFolder) }
+            Task { @MainActor [weak self] in await self?.ingest(DroppedContent(urls: [url]), to: .folder(LibraryStore.defaultFolder)) }
         }
         tour.onOpenSettings = { [weak self] in
             self?.openSettings()

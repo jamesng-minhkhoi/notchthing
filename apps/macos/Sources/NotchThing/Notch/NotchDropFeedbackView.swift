@@ -303,44 +303,17 @@ struct NotchToastBanner: View {
         ChromaPalette.fixed(for: kind) ?? sampledPalette
     }
 
-    private var tagLabel: String {
-        switch kind {
-        case .resolving: "RESOLVING"
-        case .success: showPlayAction ? "STASHED" : "PLAYING NOW"
-        case .duplicate: "IN LIBRARY"
-        case .error:
-            title.localizedCaseInsensitiveContains("limit") ? "LIMIT REACHED" : "UNSUPPORTED"
-        case .batch: "BATCH STASHED"
-        }
-    }
-
     var body: some View {
         HStack(spacing: 12) {
             leadingTile
                 .scaleEffect(artScale)
             VStack(alignment: .leading, spacing: 2) {
-                if !kind.isPlain(track: track) {
-                    Text(tagLabel)
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(activePalette.primary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(activePalette.primary.opacity(0.15))
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .strokeBorder(activePalette.primary.opacity(0.30), lineWidth: 0.75)
-                                )
-                        )
-                }
                 if let track, kind == .success || kind == .duplicate {
                     Text(track.title)
                         .font(MagnetiteFont.rowTitle)
                         .foregroundStyle(MagnetiteColor.textPrimary)
                         .lineLimit(1)
-                    Text(kind == .duplicate ? "Already stashed · Tap Play" : "\(track.artist) · \(title)")
+                    Text(title)
                         .font(MagnetiteFont.rowSub)
                         .foregroundStyle(MagnetiteColor.textSecondary)
                         .lineLimit(1)
@@ -358,12 +331,10 @@ struct NotchToastBanner: View {
                 }
             }
             Spacer(minLength: 4)
-            if let track, kind == .success || kind == .duplicate {
-                if showPlayAction, let onPlay {
-                    PrimaryPillButton(title: "Play") { onPlay(track) }.fixedSize()
-                }
-                if let onEnqueueNext {
-                    SoftPillButton(title: "Next") { onEnqueueNext(track) }.fixedSize()
+            if let track, showPlayAction, kind == .success || kind == .duplicate {
+                if let onPlay { PrimaryPillButton(title: "Play") { onPlay(track) }.fixedSize() }
+                if kind == .success, let onEnqueueNext {
+                    SoftPillButton(title: "Play next") { onEnqueueNext(track) }.fixedSize()
                 }
             }
         }

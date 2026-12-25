@@ -6,6 +6,7 @@ struct SpotlightTrackRow: View {
     let isPlaying: Bool
     let isAdPlaying: Bool
     let isSelected: Bool
+    var isInUpNext: Bool = false
     var canReorder: Bool = false
     var isDragging: Bool = false
     var isSettling: Bool = false
@@ -38,28 +39,26 @@ struct SpotlightTrackRow: View {
                      ? "File moved · Local"
                      : "\(track.artist) · \(track.source.rawValue) · \(track.folderName)")
                     .font(MagnetiteFont.rowSub)
-                    .foregroundStyle(localStatus == .missingFile ? MagnetiteColor.textMuted : MagnetiteColor.textSecondary)
+                    .foregroundStyle(localStatus == .missingFile ? MagnetiteColor.warning : MagnetiteColor.textSecondary)
                     .lineLimit(1)
             }
             Spacer()
             if localStatus == .missingFile {
                 SoftPillButton(title: "Locate…", action: onLocate)
-            } else if isCurrent && isPlaying {
-                HStack(spacing: 8) {
-                    if isAdPlaying {
-                        Text("AD")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(MagnetiteColor.warning)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(Capsule(style: .continuous).fill(MagnetiteColor.warning.opacity(0.16)))
-                    }
+            } else if isInUpNext && (isSelected || isHovered) {
+                IconHaloButton(
+                    systemName: "minus.circle", label: "Take \(track.title) off Up Next",
+                    size: 13, tint: MagnetiteColor.textSecondary, action: onRemove
+                )
+                .frame(height: 24)
+            } else {
+                if isCurrent && isPlaying && isAdPlaying { NotchAdChip() }
+                if isCurrent {
                     FourBarEqualizer(
-                        isPlaying: true,
-                        tint: isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.equalizerGreen
+                        isPlaying: isPlaying,
+                        tint: isPlaying && isAdPlaying ? MagnetiteColor.warning : MagnetiteColor.equalizerGreen
                     )
                 }
-            } else {
                 Text(PrecisionPillScrub.formatTime(track.durationSeconds ?? 0))
                     .font(MagnetiteFont.timestamp)
                     .foregroundStyle(isCurrent ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
@@ -96,14 +95,18 @@ struct SpotlightTrackRow: View {
                 }
             }
             Divider()
-            Button("Remove", role: .destructive, action: onRemove)
+            if isInUpNext {
+                Button("Take off Up Next", action: onRemove)
+            } else {
+                Button("Remove from Library", role: .destructive, action: onRemove)
+            }
         }
     }
 
     private var rowBackgroundColor: Color {
         if isDragging { return Color(red: 32 / 255, green: 33 / 255, blue: 42 / 255).opacity(0.96) }
         if isSettling { return Color.white.opacity(0.12) }
-        if isSelected || isCurrent { return MagnetiteColor.rowActive }
+        if isSelected { return MagnetiteColor.rowActive }
         if isHovered { return Color.white.opacity(0.04) }
         return .clear
     }
@@ -178,17 +181,17 @@ struct SpotlightEmptyTabView: View {
     }
 
     private var titleText: String {
-        if !query.isEmpty { return "No matching tracks" }
+        if !query.isEmpty { return "No matching songs" }
         if selectedTab == "Favorites" { return "No favorites yet" }
         if selectedTab == "Up Next" { return "Up Next is empty" }
         return "\(selectedTab) is empty"
     }
 
     private var subtitleText: String {
-        if !query.isEmpty { return "Try a different title, artist, or #tag." }
-        if selectedTab == "Favorites" { return "Click ♥ in the HUD or right-click a track to favorite." }
-        if selectedTab == "Up Next" { return "Select a track and press ⌘↵ to queue it next." }
-        return "Drag a link or move tracks here from context menu."
+        if !query.isEmpty { return "Try a different title, artist or folder." }
+        if selectedTab == "Favorites" { return "Click ♥ in the HUD or right-click a song to favorite." }
+        if selectedTab == "Up Next" { return "Select a song and press ⌘↵ to queue it next." }
+        return "Drop a link here, or right-click a song to move it."
     }
 }
 
@@ -198,7 +201,7 @@ struct KeycapBadge: View {
     var body: some View {
         Text(text)
             .font(.system(size: 10, weight: .regular))
-            .foregroundStyle(MagnetiteColor.textMuted)
+            .foregroundStyle(MagnetiteColor.textSecondary)
             .padding(.horizontal, 5)
             .padding(.vertical, 1.5)
             .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.05)))
@@ -215,7 +218,7 @@ struct KeycapHint: View {
             KeycapBadge(text: key)
             Text(label)
                 .font(MagnetiteFont.caption)
-                .foregroundStyle(MagnetiteColor.textMuted.opacity(0.85))
+                .foregroundStyle(MagnetiteColor.textSecondary)
         }
     }
 }

@@ -77,36 +77,40 @@ struct NotchAdChip: View {
     }
 }
 
+/// Covers the page while something is dragged over the notch, and says where it will go.
 struct NotchDropOverlay: View {
     let folders: [FolderRecord]
     var musicEnabled: Bool = true
-    var hasDropTarget: Bool = true
-    let onDropProviders: ([NSItemProvider], String) -> Bool
+    var plugins: [PluginManifest] = []
+    /// A pill takes over targeting from the notch behind it, so both are reported.
+    let onTargeted: (String, Bool) -> Void
+    let onDropProviders: ([NSItemProvider], DropDestination) -> Bool
+
+    @State private var targeted: String?
 
     var body: some View {
-        VStack(spacing: MagnetiteSpace.s2) {
-            Image(systemName: hasDropTarget ? "arrow.down.circle.fill" : "slash.circle")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textMuted)
-            Text(overlayTitle)
+        VStack(spacing: 10) {
+            Text(canDrop ? "Drop to save" : "Nothing here takes drops")
                 .font(MagnetiteFont.rowTitle)
-                .foregroundStyle(hasDropTarget ? MagnetiteColor.textPrimary : MagnetiteColor.textSecondary)
-            if musicEnabled {
-                HStack(spacing: MagnetiteSpace.s2) {
-                    dropPill(LibraryStore.defaultFolder, isPrimary: true)
-                    ForEach(folders.prefix(3)) { folder in
-                        dropPill(folder.name, isPrimary: false)
+                .foregroundStyle(MagnetiteColor.textPrimary)
+            Text(explanation)
+                .font(MagnetiteFont.rowSub)
+                .foregroundStyle(MagnetiteColor.textSecondary)
+                .lineLimit(1)
+            HStack(spacing: MagnetiteSpace.s2) {
+                if musicEnabled {
+                    pill(LibraryStore.defaultFolder, .folder(LibraryStore.defaultFolder))
+                    ForEach(folders.prefix(3)) { pill($0.name, .folder($0.name)) }
+                    if !plugins.isEmpty {
+                        Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1, height: 16)
                     }
                 }
-            } else if !hasDropTarget {
-                Text("Enable Music Stash or Pocket in Settings")
-                    .font(MagnetiteFont.caption)
-                    .foregroundStyle(MagnetiteColor.textSecondary)
+                ForEach(plugins.prefix(2), id: \.id) { pill($0.shortName, .plugin($0.id)) }
             }
+            .padding(.top, 4)
         }
-        .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: MagnetiteRadius.md, style: .continuous)
                 .fill(Color.white.opacity(0.06))
@@ -117,16 +121,29 @@ struct NotchDropOverlay: View {
         )
     }
 
-    private var overlayTitle: String {
-        if musicEnabled { return "Drop to Stash" }
-        return hasDropTarget ? "Drop into Notch" : "No drop plugins enabled"
+    private var canDrop: Bool { musicEnabled || !plugins.isEmpty }
+
+    private var explanation: String {
+        let rest = plugins.first?.takesLinksOrFiles == false ? "text" : "everything else"
+        return switch (musicEnabled, plugins.first?.shortName) {
+        case (true, let name?): "Songs go to your library, \(rest) to \(name)."
+        case (true, nil): "Songs go to your library."
+        case (false, let name?): rest == "text" ? "Text goes to \(name)." : "Goes to \(name)."
+        case (false, nil): "Turn on a plugin that keeps files in Settings."
+        }
     }
 
-    private func dropPill(_ name: String, isPrimary: Bool) -> some View {
-        SoftPillButton(title: name, isSelected: isPrimary) {}
-            .onDrop(of: NotchDropLoader.supportedUTTypes, isTargeted: nil) { providers in
-                onDropProviders(providers, name)
-            }
+    private func pill(_ name: String, _ destination: DropDestination) -> some View {
+        let id = "\(destination)"
+        return SoftPillButton(title: name, isSelected: targeted == id) {}
+            .lineLimit(1)
+            .onDrop(of: NotchDropLoader.supportedUTTypes, isTargeted: Binding(
+                get: { targeted == id },
+                set: { isOver in
+                    if isOver { targeted = id } else if targeted == id { targeted = nil }
+                    onTargeted(id, isOver)
+                }
+            )) { onDropProviders($0, destination) }
     }
 }
 
@@ -193,178 +210,5 @@ struct NotchHUDBackground: View {
                 )
             }
         }
-    }
-}
-
-enum NotchDropLoader {
-    static let supportedUTTypes: [UTType] = [
-        .url, .fileURL, .plainText, .utf8PlainText, .text, .audio, .item
-    ]
-
-    @MainActor
-    static func loadURLs(
-        from providers: [NSItemProvider],
-        folder: String,
-        onLoaded: @escaping @MainActor @Sendable ([URL], String) -> Void,
-        onFailed: @escaping @MainActor @Sendable (String) -> Void
-    ) {
-        // Snapshot macOS drag pasteboard synchronously before it clears (fixes SwiftUI provider types=[])
-        let dragPasteboardURLs = extractURLs(from: NSPasteboard(name: .drag))
-        for provider in providers {
-            TraceLog.write("Drop", "provider types=\(provider.registeredTypeIdentifiers)")
-        }
-        TraceLog.write("Drop", "dragPasteboard count=\(dragPasteboardURLs.count)")
-
-        Task { @MainActor in
-            var collected: [URL] = []
-            for provider in providers {
-                collected.append(contentsOf: await extractURLs(from: provider))
-            }
-            if collected.isEmpty {
-                collected = dragPasteboardURLs
-            }
-            let deduped = deduplicate(collected)
-            let supportedExtensions = DropParser.supportedAudioExtensions
-            let expanded = await Task.detached(priority: .userInitiated) {
-                expandDirectories(in: deduped, supportedExtensions: supportedExtensions)
-            }.value
-            TraceLog.write("Drop", "resolved batch count=\(expanded.count)")
-            if expanded.isEmpty {
-                onFailed("Couldn't read the dropped link or file")
-            } else {
-                onLoaded(expanded, folder)
-            }
-        }
-    }
-
-    private static func extractURLs(from pasteboard: NSPasteboard) -> [URL] {
-        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL], !urls.isEmpty {
-            return deduplicate(urls)
-        }
-        let webURLsType = NSPasteboard.PasteboardType("WebURLsWithTitlesPboardType")
-        if let plist = pasteboard.propertyList(forType: webURLsType) as? [Any],
-           let urlStrings = plist.first as? [String] {
-            let parsed = urlStrings.compactMap(parseURLFromText)
-            if !parsed.isEmpty { return deduplicate(parsed) }
-        }
-        var found: [URL] = []
-        let candidateTypes: [NSPasteboard.PasteboardType] = [
-            .fileURL, .URL,
-            NSPasteboard.PasteboardType("public.url"),
-            NSPasteboard.PasteboardType("public.utf8-plain-text"),
-            .string
-        ]
-        for item in pasteboard.pasteboardItems ?? [] {
-            for type in candidateTypes {
-                if let str = item.string(forType: type) {
-                    let links = extractLinks(from: str)
-                    if !links.isEmpty {
-                        found.append(contentsOf: links)
-                        break
-                    }
-                }
-            }
-        }
-        return deduplicate(found)
-    }
-
-    private static func extractURLs(from provider: NSItemProvider) async -> [URL] {
-        let identifiers = [
-            UTType.fileURL.identifier,
-            UTType.url.identifier,
-            UTType.utf8PlainText.identifier,
-            UTType.plainText.identifier
-        ]
-        for identifier in identifiers where provider.hasItemConformingToTypeIdentifier(identifier) {
-            let urls = await loadItemURLs(from: provider, typeIdentifier: identifier)
-            if !urls.isEmpty { return urls }
-        }
-        return []
-    }
-
-    private static func loadItemURLs(from provider: NSItemProvider, typeIdentifier: String) async -> [URL] {
-        await withCheckedContinuation { continuation in
-            provider.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, _ in
-                var urls: [URL] = []
-                if let url = item as? URL {
-                    urls.append(url)
-                } else if let data = item as? Data {
-                    if let url = URL(dataRepresentation: data, relativeTo: nil), url.scheme != nil {
-                        urls.append(url)
-                    } else if let text = String(data: data, encoding: .utf8) {
-                        urls.append(contentsOf: extractLinks(from: text))
-                    }
-                } else if let text = item as? String {
-                    urls.append(contentsOf: extractLinks(from: text))
-                }
-                continuation.resume(returning: urls)
-            }
-        }
-    }
-
-    nonisolated static func extractLinks(from rawText: String) -> [URL] {
-        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        if let direct = parseURLFromText(trimmed) { return [direct] }
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
-            return []
-        }
-        let range = NSRange(trimmed.startIndex..., in: trimmed)
-        return detector.matches(in: trimmed, options: [], range: range).compactMap(\.url)
-    }
-
-    nonisolated private static func parseURLFromText(_ text: String) -> URL? {
-        guard let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return nil }
-        let validSchemes: Set<String> = ["http", "https", "file", "spotify"]
-        return validSchemes.contains(scheme) ? url : nil
-    }
-
-    nonisolated private static func expandDirectories(
-        in urls: [URL],
-        supportedExtensions: Set<String>
-    ) -> [URL] {
-        let fm = FileManager.default
-        let maxAudioFiles = 200
-        let maxDepth = 5
-        var result: [URL] = []
-        var totalAudioCount = 0
-        for url in urls {
-            var isDir: ObjCBool = false
-            if url.isFileURL, fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
-                let enumerator = fm.enumerator(
-                    at: url,
-                    includingPropertiesForKeys: [.isRegularFileKey],
-                    options: [.skipsHiddenFiles]
-                )
-                var dirAudio: [URL] = []
-                while let fileURL = enumerator?.nextObject() as? URL {
-                    if let level = enumerator?.level, level > maxDepth {
-                        enumerator?.skipDescendants()
-                        continue
-                    }
-                    if supportedExtensions.contains(fileURL.pathExtension.lowercased()) {
-                        dirAudio.append(fileURL)
-                        totalAudioCount += 1
-                        if totalAudioCount >= maxAudioFiles { break }
-                    }
-                }
-                result.append(contentsOf: dirAudio.isEmpty ? [url] : dirAudio)
-                if totalAudioCount >= maxAudioFiles { break }
-            } else {
-                result.append(url)
-            }
-        }
-        return result
-    }
-
-    private static func deduplicate(_ urls: [URL]) -> [URL] {
-        var seen = Set<String>()
-        var out: [URL] = []
-        for url in urls {
-            let normalized = url.isFileURL ? url.standardizedFileURL : url
-            let key = normalized.absoluteString
-            if seen.insert(key).inserted { out.append(normalized) }
-        }
-        return out
     }
 }

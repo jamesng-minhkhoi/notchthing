@@ -66,7 +66,7 @@ public final class PluginHostManager {
     }
 
     public static let currentHostVersion: String = {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.4.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.6.0"
     }()
 
     public func loadPlugin(from directoryURL: URL, autoApprovePermissions: Bool = false) throws -> PluginManifest {
@@ -204,11 +204,11 @@ public final class PluginHostManager {
         }
     }
 
-    /// Smart Drop Router: routes dropped payload to the first enabled plugin claiming that DropType.
+    /// Routes a dropped payload to `pluginId`, or to the first enabled plugin claiming that DropType.
     @discardableResult
-    public func routeDrop(_ payload: PluginDropPayload) -> String? {
+    public func routeDrop(_ payload: PluginDropPayload, to pluginId: String? = nil) -> String? {
         guard let target = manifests.first(where: {
-            ($0.dropTypes ?? []).contains(payload.kind)
+            (pluginId == nil || $0.id == pluginId) && ($0.dropTypes ?? []).contains(payload.kind)
                 && instances[$0.id]?.isFaulted == false
         }),
               let instance = instances[target.id] else {
@@ -298,6 +298,14 @@ public final class PluginHostManager {
         let accentOwner = active.first { leftNode != nil && $0.render.left == leftNode }
             ?? active.first { rightNode != nil && $0.render.right == rightNode }
         return CollapsedRender(left: leftNode, right: rightNode, priority: priority, accentColor: accentOwner?.render.accentColor)
+    }
+
+    /// What a plugin is in the middle of right now, such as a running timer. It outranks the music bars and any pin.
+    public func liveRender() -> CollapsedRender? {
+        manifests.compactMap { instances[$0.id]?.renderCollapsed() }
+            .filter { $0.live == true }
+            .enumerated()
+            .max { ($0.element.priority ?? 0, -$0.offset) < ($1.element.priority ?? 0, -$1.offset) }?.element
     }
 
     public func collapsedRender(for pluginId: String) -> CollapsedRender? {
